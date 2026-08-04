@@ -1,0 +1,37 @@
+# Caddy fetches and renews the Let's Encrypt certificate automatically, so
+# there is no certbot cron to forget about. www redirects to the bare domain.
+
+{
+	email {$ADMIN_EMAIL}
+}
+
+www.{$SITE_DOMAIN} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	# Fingerprinted build assets never change under the same name.
+	@immutable path /assets/* /draco/* /models/*
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+	# Uploads can be replaced from the dashboard, so keep these short.
+	@uploads path /uploads/*
+	header @uploads Cache-Control "public, max-age=3600"
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "SAMEORIGIN"
+		-Server
+	}
+
+	# Uploads are capped at 250 MB server-side; let the model files through.
+	request_body {
+		max_size 260MB
+	}
+
+	reverse_proxy app:5176
+}

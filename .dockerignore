@@ -1,0 +1,9 @@
+node_modules
+dist
+.git
+.env
+source-assets
+server/data
+server/uploads
+.crop-verify
+*.log

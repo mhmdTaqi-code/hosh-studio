@@ -4,10 +4,13 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const DATA_DIR = path.join(__dirname, "data");
+
+// Overridable so a container can point these at a mounted volume; the content
+// and the uploads must outlive any single deploy.
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const DB_PATH = path.join(DATA_DIR, "db.json");
 
-export const UPLOAD_DIR = path.join(__dirname, "uploads");
+export const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, "uploads");
 
 export const newId = () => crypto.randomBytes(8).toString("hex");
 

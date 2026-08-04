@@ -42,7 +42,12 @@ const upload = multer({
   }
 });
 
+const PRODUCTION = process.env.NODE_ENV === "production";
+
 const app = express();
+// Behind Caddy/nginx, req.ip must come from X-Forwarded-For or the contact-form
+// rate limit would see every visitor as the same proxy address.
+if (PRODUCTION) app.set("trust proxy", 1);
 app.use(express.json({ limit: "2mb" }));
 app.use(cookieParser());
 app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "1h" }));
@@ -51,7 +56,13 @@ app.use("/uploads", express.static(UPLOAD_DIR, { maxAge: "1h" }));
 
 app.post("/api/auth/login", (req, res) => {
   if (!checkPassword(req.body?.password)) return res.status(401).json({ error: "wrong password" });
-  res.cookie(COOKIE, issueToken(), { httpOnly: true, sameSite: "lax", maxAge: 1000 * 60 * 60 * 12 });
+  res.cookie(COOKIE, issueToken(), {
+    httpOnly: true,
+    sameSite: "lax",
+    // Over HTTPS the session cookie must never travel in the clear.
+    secure: PRODUCTION,
+    maxAge: 1000 * 60 * 60 * 12
+  });
   res.json({ ok: true });
 });
 
