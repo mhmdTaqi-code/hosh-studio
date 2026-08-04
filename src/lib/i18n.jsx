@@ -1,0 +1,127 @@
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
+
+const STRINGS = {
+  en: {
+    work: "Selected work",
+    workLead: "Systems that run, documented honestly.",
+    gallery: "Gallery",
+    galleryLead: "Architectural renders and 3D work.",
+    model: "The model",
+    modelLead: "A real project model, streamed into the browser. Drag to orbit, scroll to zoom.",
+    systems: "Systems",
+    systemsLead: "The stack as an annotated diagram — not a logo wall.",
+    about: "About",
+    contact: "Contact",
+    contactLead: "One primary action. Direct and simple.",
+    email: "Email me",
+    cv: "Download CV",
+    shaded: "Shaded",
+    wireframe: "Wireframe",
+    loading: "Loading",
+    noModel: "No model published yet",
+    noModelHint: "Upload one from the admin dashboard.",
+    awaitingRender: "Awaiting render",
+    knownLimitation: "Known limitation",
+    dragToOrbit: "Drag to orbit · scroll to zoom",
+    portraitMissing: "Portrait not set",
+    views: "Views",
+    drawings: "Drawings",
+    concept: "Concept",
+    board: "Presentation board",
+    boardHint: "The full panel — open it to pan and zoom at full resolution",
+    openBoard: "Open the full board",
+    close: "Close",
+    reset: "Reset",
+    zoomHint: "Scroll to zoom · drag to pan · double-click to fit",
+    viewProject: "View project",
+    year: "Year",
+    location: "Location",
+    yourName: "Your name",
+    yourEmail: "Your email",
+    yourMessage: "Message",
+    send: "Send message",
+    sending: "Sending…",
+    sent: "Message sent",
+    sentBody: "Thank you — I'll get back to you at the address you gave.",
+    sourceOnGithub: "Source on GitHub"
+  },
+  ar: {
+    work: "أعمال مختارة",
+    workLead: "أنظمة تشتغل، موثقة بصدق.",
+    gallery: "المعرض",
+    galleryLead: "رندرات معمارية وأعمال ثلاثية الأبعاد.",
+    model: "النموذج",
+    modelLead: "نموذج مشروع حقيقي، يُحمّل داخل المتصفح. اسحب للدوران، مرّر للتقريب.",
+    systems: "الأنظمة",
+    systemsLead: "الـ stack كمخطط مشروح — مو جدار شعارات.",
+    about: "عن",
+    contact: "تواصل",
+    contactLead: "فعل أساسي واحد. مباشر وبسيط.",
+    email: "راسلني",
+    cv: "حمّل السيرة",
+    shaded: "مظلل",
+    wireframe: "شبكي",
+    loading: "جارِ التحميل",
+    noModel: "لا يوجد نموذج منشور",
+    noModelHint: "ارفع واحداً من لوحة التحكم.",
+    awaitingRender: "بانتظار الرندر",
+    knownLimitation: "حد معروف",
+    dragToOrbit: "اسحب للدوران · مرّر للتقريب",
+    portraitMissing: "لم تُضبط الصورة",
+    views: "المناظر",
+    drawings: "المخططات",
+    concept: "الفكرة",
+    board: "لوحة العرض",
+    boardHint: "اللوحة كاملة — افتحها للتحريك والتقريب بالدقة الكاملة",
+    openBoard: "افتح اللوحة كاملة",
+    close: "إغلاق",
+    reset: "إعادة",
+    zoomHint: "مرّر للتقريب · اسحب للتحريك · نقرتان للاحتواء",
+    viewProject: "شوف المشروع",
+    year: "السنة",
+    location: "الموقع",
+    yourName: "اسمك",
+    yourEmail: "إيميلك",
+    yourMessage: "الرسالة",
+    send: "أرسل الرسالة",
+    sending: "جارِ الإرسال…",
+    sent: "وصلت الرسالة",
+    sentBody: "شكراً — راح أرد عليك على الإيميل اللي كتبته.",
+    sourceOnGithub: "الكود على GitHub"
+  }
+};
+
+export const SHEETS = [
+  { id: "work", en: "WORK", ar: "الأعمال" },
+  { id: "model", en: "MODEL", ar: "النموذج" },
+  { id: "systems", en: "SYSTEMS", ar: "الأنظمة" },
+  { id: "about", en: "ABOUT", ar: "عن" },
+  { id: "contact", en: "CONTACT", ar: "تواصل" }
+];
+
+const Ctx = createContext(null);
+
+export function I18nProvider({ children }) {
+  const [lang, setLang] = useState(() => localStorage.getItem("hosh-lang") || "en");
+
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+    localStorage.setItem("hosh-lang", lang);
+  }, [lang]);
+
+  const value = useMemo(
+    () => ({ lang, setLang, isAr: lang === "ar", t: (k) => STRINGS[lang][k] ?? k }),
+    [lang]
+  );
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useI18n() {
+  const ctx = useContext(Ctx);
+  if (!ctx) throw new Error("useI18n must be used inside <I18nProvider>");
+  return ctx;
+}
+
+/** Pick the Arabic field when present and the UI is Arabic, else fall back to English. */
+export const pick = (isAr, en, ar) => (isAr && ar ? ar : en);

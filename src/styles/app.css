@@ -1,0 +1,111 @@
+@import "./tokens.css";
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 16.5px;
+  line-height: 1.65;
+  color: var(--paper);
+  background: var(--ink-0);
+  -webkit-font-smoothing: antialiased;
+}
+
+[dir="rtl"] body,
+[lang="ar"] body { font-family: var(--font-arabic); }
+
+a { color: var(--kashani); text-decoration: none; }
+button { font: inherit; border-radius: var(--radius); }
+img { max-width: 100%; display: block; }
+
+.container {
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.sheet { padding: clamp(72px, 9vw, 112px) 0; background: var(--ink-0); }
+.sheet--light { background: var(--vellum-0); color: var(--ink-on-v); }
+
+.mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: var(--tracking-data-wide);
+  text-transform: uppercase;
+}
+
+/* Reveal — content settles into place, it does not float or bounce. */
+.rvl {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.8s var(--ease-draft), transform 0.8s var(--ease-draft);
+}
+.rvl[data-in="true"] { opacity: 1; transform: none; }
+
+/* Plans draw themselves stroke by stroke. */
+.draw path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: hosh-draw var(--dur-plan) var(--ease-draft) forwards;
+}
+@keyframes hosh-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .draw path { animation: none; stroke-dashoffset: 0; }
+  .rvl { opacity: 1; transform: none; }
+}
+
+/* Focus — visible, sharp, kashani. */
+:focus-visible {
+  outline: 2px solid var(--kashani);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------ admin */
+
+.admin { background: var(--ink-0); min-height: 100vh; }
+
+.field { display: block; margin-bottom: var(--s-2); }
+.field > span {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: var(--tracking-data-wide);
+  text-transform: uppercase;
+  color: var(--mute);
+  margin-bottom: 6px;
+}
+.field input,
+.field textarea,
+.field select {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--ink-2);
+  border: 1px solid var(--line-d-strong);
+  border-radius: 0;
+  color: var(--paper);
+  font-family: var(--font-body);
+  font-size: 15px;
+}
+.field input[type="file"] { padding: 8px; font-family: var(--font-mono); font-size: 12px; }
+.field textarea { min-height: 90px; resize: vertical; line-height: 1.55; }
+.field input:focus, .field textarea:focus, .field select:focus {
+  outline: none;
+  border-color: var(--kashani);
+}
+
+.panel {
+  background: var(--ink-1);
+  border: 1px solid var(--line-d);
+  padding: var(--s-3);
+  margin-bottom: var(--s-3);
+}
+
+.row { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: flex-end; }
+.row > * { flex: 1 1 220px; }
+
+@media (max-width: 860px) {
+  :root { --gutter: 20px; }
+}
