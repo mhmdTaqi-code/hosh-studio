@@ -1,5 +1,8 @@
 # HOSH Studio
 
+**Live preview:** <https://mhmdtaqi-code.github.io/hosh-studio/>
+
+
 Portfolio of **Mohammad Taqi** — Iraqi architect-developer working on BIM automation and
 generative AI. React front end, real 3D model viewer, and an admin dashboard so the site's
 content is edited from a browser instead of by editing code.
@@ -107,6 +110,15 @@ npm run image ~/Desktop/me.jpg portrait    # → public/img/portrait-{640,960,14
 ---
 
 ## Deploying
+
+There are two deploys, and they are not equivalent.
+
+**GitHub Pages** (`.github/workflows/pages.yml`, live on every push to `main`) is a *preview*.
+It has no server, so it reads the build-time snapshot in `public/content.json`; the dashboard
+and the contact form are deliberately absent there — the form becomes a mail link.
+
+**The Docker stack below** is the real thing: dashboard, uploads, contact form, all of it.
+
 
 The whole app — site, API, dashboard and uploads — runs as one Docker stack behind
 [Caddy](https://caddyserver.com), which obtains and renews the HTTPS certificate by itself.
