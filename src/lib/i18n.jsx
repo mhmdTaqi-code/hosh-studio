@@ -44,7 +44,8 @@ const STRINGS = {
     sent: "Message sent",
     sentBody: "Thank you — I'll get back to you at the address you gave.",
     sourceOnGithub: "Source on GitHub",
-    contactDirect: "Write to me directly — I read every message."
+    contactDirect: "Write to me directly — I read every message.",
+    modelUnavailable: "The 3D model could not be loaded here"
   },
   ar: {
     work: "أعمال مختارة",
@@ -89,7 +90,8 @@ const STRINGS = {
     sent: "وصلت الرسالة",
     sentBody: "شكراً — راح أرد عليك على الإيميل اللي كتبته.",
     sourceOnGithub: "الكود على GitHub",
-    contactDirect: "راسلني مباشرة — أقرأ كل رسالة."
+    contactDirect: "راسلني مباشرة — أقرأ كل رسالة.",
+    modelUnavailable: "تعذّر تحميل النموذج ثلاثي الأبعاد هنا"
   }
 };
 

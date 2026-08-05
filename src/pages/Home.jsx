@@ -4,6 +4,7 @@ import Footer from "../components/Footer.jsx";
 import ProjectCard from "../components/ProjectCard.jsx";
 import ProjectDetail from "../components/ProjectDetail.jsx";
 import ContactForm from "../components/ContactForm.jsx";
+import ErrorBoundary from "../components/ErrorBoundary.jsx";
 
 /* three.js + drei are ~800 kB of the bundle. Split them out so a visitor who
    never reaches sheet A-201 never downloads them. */
@@ -189,15 +190,24 @@ export default function Home() {
         </Reveal>
         <Reveal delay={100}>
           <div style={{ marginTop: 44 }}>
-            <Suspense
+            <ErrorBoundary
+              label="model viewer"
               fallback={
-                <div className="mono" style={{ height: 600, border: "1px solid var(--line-d)", background: "var(--ink-2)", display: "grid", placeItems: "center", color: "var(--faint)", fontSize: 11 }}>
-                  <bdi>3D · {t("loading").toUpperCase()}</bdi>
+                <div className="mono" style={{ height: 600, border: "1px solid var(--line-d)", background: "var(--ink-2)", display: "grid", placeItems: "center", color: "var(--faint)", fontSize: 11, textAlign: "center", padding: 20 }}>
+                  <bdi>{t("modelUnavailable")}</bdi>
                 </div>
               }
             >
-              <ModelViewer url={featured.url} scale={featured.scale || 1} height={600} />
-            </Suspense>
+              <Suspense
+                fallback={
+                  <div className="mono" style={{ height: 600, border: "1px solid var(--line-d)", background: "var(--ink-2)", display: "grid", placeItems: "center", color: "var(--faint)", fontSize: 11 }}>
+                    <bdi>3D · {t("loading").toUpperCase()}</bdi>
+                  </div>
+                }
+              >
+                <ModelViewer url={featured.url} scale={featured.scale || 1} height={600} />
+              </Suspense>
+            </ErrorBoundary>
             <div style={{ display: "flex", gap: 10, marginTop: 16, flexWrap: "wrap", alignItems: "center" }}>
               <Tag active>{featured.name}</Tag>
               <span className="mono" style={{ fontSize: 10, color: "var(--faint)" }}>

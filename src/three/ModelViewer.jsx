@@ -6,12 +6,14 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import * as THREE from "three";
 import { useI18n } from "../lib/i18n.jsx";
+import { asset } from "../lib/api.js";
 
-/* Draco-compressed GLB needs a decoder. It is served from /draco/gltf/ rather
-   than a CDN so the viewer keeps working offline and on a locked-down network. */
+/* Draco-compressed GLB needs a decoder. It is served from the app's own origin
+   rather than a CDN so the viewer keeps working offline and on a locked-down
+   network — via asset(), so a subpath deploy resolves it too. */
 const withDraco = (loader) => {
   const draco = new DRACOLoader();
-  draco.setDecoderPath("/draco/gltf/");
+  draco.setDecoderPath(asset("/draco/gltf/"));
   loader.setDRACOLoader(draco);
 };
 
