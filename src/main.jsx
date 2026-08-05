@@ -6,7 +6,9 @@ import "./styles/app.css";
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>
-    <BrowserRouter>
+    {/* Without the basename, a subpath deploy (GitHub Pages serves the repo at
+        /hosh-studio/) matches no route and renders a blank page. */}
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <App />
     </BrowserRouter>
   </React.StrictMode>
