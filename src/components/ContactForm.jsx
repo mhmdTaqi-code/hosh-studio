@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Button } from "./ui.jsx";
 import { useI18n } from "../lib/i18n.jsx";
 
-export default function ContactForm({ email, onLight = false }) {
+export default function ContactForm({ email, onLight = false, staticSite = false }) {
   const { t, isAr } = useI18n();
   const [form, setForm] = useState({ name: "", email: "", message: "", website: "" });
   const [state, setState] = useState({ status: "idle", error: "" });
@@ -47,6 +47,22 @@ export default function ContactForm({ email, onLight = false }) {
     color: onLight ? "var(--mute-on-v)" : "var(--mute)",
     marginBottom: 7
   };
+
+  // Nothing behind this deploy can accept a POST, so don't show a form that
+  // would only fail — hand the visitor a working mail link instead.
+  if (staticSite) {
+    return (
+      <div style={{ maxWidth: 620 }}>
+        <p style={{ fontSize: "var(--text-lead)", color: onLight ? "var(--ink-on-v)" : "var(--mute)", margin: "0 0 24px" }}>
+          {t("contactDirect")}
+        </p>
+        <Button as="a" href={`mailto:${email}`} arrow>{t("email")}</Button>
+        <p className="mono" style={{ fontSize: 11, color: "var(--faint)", marginTop: 16 }} dir="ltr">
+          {email}
+        </p>
+      </div>
+    );
+  }
 
   if (state.status === "sent") {
     return (

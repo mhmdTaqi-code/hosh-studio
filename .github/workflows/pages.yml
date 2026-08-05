@@ -1,0 +1,56 @@
+name: Deploy to GitHub Pages
+
+# A read-only public preview of the site. It serves the build-time content
+# snapshot, so the dashboard and contact form are absent here by design —
+# those need the Node server (see README → Deploying).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # The asset tools (sharp, fbx2gltf) have heavy postinstall steps and are
+      # not needed to build the site — their output is already committed.
+      - run: npm ci --ignore-scripts
+
+      - run: npm run build
+        env:
+          VITE_BASE: /hosh-studio/
+
+      # Pages has no SPA rewrite; serving index.html for unknown paths keeps
+      # client-side routes working on a hard refresh.
+      - run: cp dist/index.html dist/404.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

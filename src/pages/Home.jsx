@@ -9,12 +9,12 @@ import ContactForm from "../components/ContactForm.jsx";
    never reaches sheet A-201 never downloads them. */
 const ModelViewer = lazy(() => import("../three/ModelViewer.jsx"));
 import { Button, Callout, DataTable, DimensionLine, Reveal, Sheet, SheetHeading, Tag } from "../components/ui.jsx";
-import { api } from "../lib/api.js";
+import { api, asset } from "../lib/api.js";
 import { useI18n, pick } from "../lib/i18n.jsx";
 
 /* Ships with the repo so the model sheet is never empty before anything is uploaded.
    Draco-compressed GLB: 593 kB, down from the 22 MB FBX it was converted from. */
-const BUNDLED_MODEL = { url: "/models/3d.glb", name: "Spire of Time Tower", scale: 1 };
+const BUNDLED_MODEL = { url: asset("/models/3d.glb"), name: "Spire of Time Tower", scale: 1 };
 
 const SYSTEM_ROWS = {
   en: [
@@ -54,12 +54,12 @@ function Portrait({ src, name, role }) {
             {!src && (
               <source
                 type="image/webp"
-                srcSet={PORTRAIT_WIDTHS.map((w) => `/img/portrait-${w}.webp ${w}w`).join(", ")}
+                srcSet={PORTRAIT_WIDTHS.map((w) => `${asset(`/img/portrait-${w}.webp`)} ${w}w`).join(", ")}
                 sizes="(max-width: 900px) 320px, 34vw"
               />
             )}
             <img
-              src={src || "/img/portrait-960.jpg"}
+              src={src || asset("/img/portrait-960.jpg")}
               alt={`${name} — ${role}`}
               loading="lazy"
               decoding="async"
@@ -279,12 +279,12 @@ export default function Home() {
         </Reveal>
         <Reveal delay={100}>
           <div style={{ marginTop: 40 }}>
-            <ContactForm email={settings.email} />
+            <ContactForm email={settings.email} staticSite={content.static} />
           </div>
         </Reveal>
       </Sheet>
 
-      <Footer />
+      <Footer showAdmin={!content.static} />
 
       {openProject && <ProjectDetail project={openProject} onClose={() => setOpenProject(null)} />}
 

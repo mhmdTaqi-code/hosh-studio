@@ -22,8 +22,37 @@ const post = send("POST");
 const put = send("PUT");
 const del = send("DELETE");
 
+/** Vite serves the app under BASE_URL, which is "/" on the server and a
+ *  subpath on GitHub Pages. Content URLs are stored absolute ("/img/…"), so
+ *  they need the prefix applied before use. */
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, "");
+
+export const asset = (path) => (typeof path === "string" && path.startsWith("/") ? BASE + path : path);
+
+const withBase = (value) => {
+  if (typeof value === "string") return value.startsWith("/") ? BASE + value : value;
+  if (Array.isArray(value)) return value.map(withBase);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, withBase(v)]));
+  }
+  return value;
+};
+
 export const api = {
-  content: () => fetch("/api/content", { credentials: "same-origin" }).then(json),
+  /**
+   * Live content from the API, or the build-time snapshot when there is no
+   * server behind this deploy. `static: true` tells the UI to hide the parts
+   * that need a backend.
+   */
+  async content() {
+    try {
+      const live = await fetch("/api/content", { credentials: "same-origin" }).then(json);
+      return { ...live, static: false };
+    } catch {
+      const snapshot = await fetch(`${BASE}/content.json`).then(json);
+      return { ...(BASE ? withBase(snapshot) : snapshot), static: true };
+    }
+  },
   me: () => fetch("/api/auth/me", { credentials: "same-origin" }).then(json),
   login: (password) => post("/api/auth/login", { password }),
   logout: () => post("/api/auth/logout"),

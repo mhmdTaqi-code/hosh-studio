@@ -43,7 +43,8 @@ const STRINGS = {
     sending: "Sending…",
     sent: "Message sent",
     sentBody: "Thank you — I'll get back to you at the address you gave.",
-    sourceOnGithub: "Source on GitHub"
+    sourceOnGithub: "Source on GitHub",
+    contactDirect: "Write to me directly — I read every message."
   },
   ar: {
     work: "أعمال مختارة",
@@ -87,7 +88,8 @@ const STRINGS = {
     sending: "جارِ الإرسال…",
     sent: "وصلت الرسالة",
     sentBody: "شكراً — راح أرد عليك على الإيميل اللي كتبته.",
-    sourceOnGithub: "الكود على GitHub"
+    sourceOnGithub: "الكود على GitHub",
+    contactDirect: "راسلني مباشرة — أقرأ كل رسالة."
   }
 };
 

@@ -8,12 +8,13 @@
     "dev": "concurrently -n web,api -c cyan,magenta \"npm:dev:web\" \"npm:dev:api\"",
     "dev:web": "vite",
     "dev:api": "node server/index.js",
-    "build": "vite build",
+    "build": "node scripts/export-content.mjs && vite build",
     "preview": "vite preview",
     "start": "node server/index.js",
     "smoke": "node scripts/smoke.mjs",
     "image": "node scripts/optimize-image.mjs",
-    "model": "node scripts/build-model.mjs"
+    "model": "node scripts/build-model.mjs",
+    "content": "node scripts/export-content.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.114.3",
