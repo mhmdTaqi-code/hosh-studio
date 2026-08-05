@@ -33,9 +33,21 @@ jobs:
       # not needed to build the site — their output is already committed.
       - run: npm ci --ignore-scripts
 
+      # A custom domain serves from the root; the github.io URL serves the repo
+      # from /hosh-studio/. Adding public/CNAME is the only switch needed.
+      - id: base
+        run: |
+          if [ -f public/CNAME ]; then
+            echo "path=/" >> "$GITHUB_OUTPUT"
+            echo "Custom domain: $(cat public/CNAME)"
+          else
+            echo "path=/${GITHUB_REPOSITORY#*/}/" >> "$GITHUB_OUTPUT"
+            echo "No CNAME — building for the github.io subpath"
+          fi
+
       - run: npm run build
         env:
-          VITE_BASE: /hosh-studio/
+          VITE_BASE: ${{ steps.base.outputs.path }}
 
       # Pages has no SPA rewrite; serving index.html for unknown paths keeps
       # client-side routes working on a hard refresh.
