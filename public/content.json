@@ -3,24 +3,179 @@
     "ownerName": "Mohammad Taqi",
     "portrait": "",
     "email": "mdtqi2p@gmail.com",
-    "cvUrl": "",
+    "cvUrl": "/Mohammad-Taqi-Portfolio.pdf",
+    "links": {
+      "linkedin": "",
+      "behance": "",
+      "github": "https://github.com/mhmdTaqi-code"
+    },
     "hero": {
       "en": "The work is the courtyard.",
       "ar": "العمل هو الحوش."
     },
     "heroLead": {
-      "en": "BIM automation and generative AI, from inside the profession. Pick a brief — watch it become a plan.",
-      "ar": "أتمتة BIM وذكاء اصطناعي توليدي، من داخل المهنة. اختر وصفاً — وشاهده يتحول لمخطط."
+      "en": "Architect from Baghdad designing healthcare, mixed-use and civic buildings — and building the BIM and AI tools that draw them.",
+      "ar": "معماري من بغداد أصمم مباني صحية ومتعددة الاستخدامات ومدنية — وأبني أدوات BIM والذكاء الاصطناعي اللي ترسمها."
     },
     "about": {
-      "en": "Architecture taught me how buildings actually go together; code taught me how to make that knowledge executable. The intersection — architecture × software × AI — is not a coincidence, it's the whole point. TarkeebAI exists because drawing sets and data models are the same language.",
-      "ar": "العمارة علمتني كيف تتركب المباني فعلاً؛ والبرمجة علمتني كيف أجعل هذه المعرفة قابلة للتنفيذ. التقاطع — عمارة × برمجة × ذكاء اصطناعي — مو صدفة، هو الفكرة كلها. TarkeebAI موجود لأن مجموعات المخططات ونماذج البيانات لغة واحدة."
+      "en": "I studied architecture at Al-Nahrain University, College of Engineering, in Baghdad. Architecture taught me how buildings actually go together; code taught me how to make that knowledge executable. The intersection — architecture × software × AI — is not a coincidence, it's the whole point. TarkeebAI exists because drawing sets and data models are the same language.",
+      "ar": "درست العمارة في جامعة النهرين، كلية الهندسة، في بغداد. العمارة علمتني كيف تتركب المباني فعلاً؛ والبرمجة علمتني كيف أجعل هذه المعرفة قابلة للتنفيذ. التقاطع — عمارة × برمجة × ذكاء اصطناعي — مو صدفة، هو الفكرة كلها. TarkeebAI موجود لأن مجموعات المخططات ونماذج البيانات لغة واحدة."
     }
   },
   "projects": [
     {
-      "id": "seed-tower",
+      "id": "seed-hospital",
       "index": "01",
+      "title": "The Spine Hospital",
+      "titleAr": "مستشفى العمود الفقري",
+      "subtitle": "A healing building organised like the human spine",
+      "subtitleAr": "مبنى علاجي منظَّم مثل العمود الفقري للإنسان",
+      "year": "2026",
+      "location": "Baghdad, Iraq",
+      "locationAr": "بغداد، العراق",
+      "description": "A general hospital read as a body. One continuous circulation spine carries every department the way the spinal column carries the body: solid rectilinear blocks — the vertebrae — hold the clinical programme and express stability, while sculpted organic links between them carry movement, daylight and flexibility. Glazed connectors bring light into the core; planted courtyards with water give patients somewhere calm to recover. One legible axis — easy to find your way along, easy to extend, gentle to be inside.",
+      "descriptionAr": "مستشفى عام يُقرأ كجسد. محور حركة واحد متصل يحمل كل الأقسام مثل ما يحمل العمود الفقري الجسم: كتل صلبة مستطيلة — الفقرات — تحتضن البرنامج الطبي وتعبّر عن الثبات، وبينها وصلات عضوية منحوتة تحمل الحركة والضوء والمرونة. الوصلات الزجاجية تدخل الضوء الطبيعي للقلب، والأفنية المزروعة بالماء تعطي المريض مكان هادئ للتعافي. محور واحد واضح — سهل التنقل، قابل للتوسع، ومريح من الداخل.",
+      "tags": [
+        "REVIT",
+        "3DS MAX",
+        "HEALTHCARE",
+        "CONCEPT DESIGN"
+      ],
+      "limitation": "",
+      "href": "",
+      "cover": "/img/projects/hospital/hero-small.webp",
+      "renders": [
+        {
+          "url": "/img/projects/hospital/hero-full.webp",
+          "thumb": "/img/projects/hospital/hero-small.webp",
+          "label": "Main approach",
+          "labelAr": "المدخل الرئيسي"
+        },
+        {
+          "url": "/img/projects/hospital/massing-top-full.webp",
+          "thumb": "/img/projects/hospital/massing-top-small.webp",
+          "label": "The spine, end to end",
+          "labelAr": "العمود الفقري من طرف لطرف"
+        },
+        {
+          "url": "/img/projects/hospital/aerial-context-full.webp",
+          "thumb": "/img/projects/hospital/aerial-context-small.webp",
+          "label": "In its context",
+          "labelAr": "في محيطه"
+        },
+        {
+          "url": "/img/projects/hospital/courtyard-2-full.webp",
+          "thumb": "/img/projects/hospital/courtyard-2-small.webp",
+          "label": "Healing courtyard",
+          "labelAr": "فناء الاستشفاء"
+        },
+        {
+          "url": "/img/projects/hospital/courtyard-1-full.webp",
+          "thumb": "/img/projects/hospital/courtyard-1-small.webp",
+          "label": "Water and shade",
+          "labelAr": "الماء والظل"
+        },
+        {
+          "url": "/img/projects/hospital/reception-full.webp",
+          "thumb": "/img/projects/hospital/reception-small.webp",
+          "label": "Reception",
+          "labelAr": "الاستقبال"
+        },
+        {
+          "url": "/img/projects/hospital/mri-full.webp",
+          "thumb": "/img/projects/hospital/mri-small.webp",
+          "label": "MRI suite",
+          "labelAr": "غرفة الرنين المغناطيسي"
+        },
+        {
+          "url": "/img/projects/hospital/massing-persp-full.webp",
+          "thumb": "/img/projects/hospital/massing-persp-small.webp",
+          "label": "Vertebrae and links",
+          "labelAr": "الفقرات والوصلات"
+        },
+        {
+          "url": "/img/projects/hospital/elevation-render-full.webp",
+          "thumb": "/img/projects/hospital/elevation-render-small.webp",
+          "label": "Street elevation",
+          "labelAr": "الواجهة على الشارع"
+        },
+        {
+          "url": "/img/projects/hospital/massing-white-full.webp",
+          "thumb": "/img/projects/hospital/massing-white-small.webp",
+          "label": "Massing study",
+          "labelAr": "دراسة الكتل"
+        },
+        {
+          "url": "/img/projects/hospital/site-full.webp",
+          "thumb": "/img/projects/hospital/site-small.webp",
+          "label": "Site from above",
+          "labelAr": "الموقع من الأعلى"
+        }
+      ],
+      "plans": [
+        {
+          "url": "/img/projects/hospital/plan-ground.webp",
+          "label": "Ground floor · 1:500",
+          "labelAr": "الطابق الأرضي · ١:٥٠٠"
+        },
+        {
+          "url": "/img/projects/hospital/plan-first-typical.webp",
+          "label": "First floor and typical",
+          "labelAr": "الطابق الأول والمتكرر"
+        },
+        {
+          "url": "/img/projects/hospital/plans-departments.webp",
+          "label": "Emergency · Radiology · Operating theatres",
+          "labelAr": "الطوارئ · الأشعة · العمليات"
+        },
+        {
+          "url": "/img/projects/hospital/axo-exploded.webp",
+          "label": "Exploded axonometric",
+          "labelAr": "أيزومتري مفكك"
+        },
+        {
+          "url": "/img/projects/hospital/section-1.webp",
+          "label": "Section through the ward tower",
+          "labelAr": "مقطع عبر برج الردهات"
+        },
+        {
+          "url": "/img/projects/hospital/section-2.webp",
+          "label": "Long section",
+          "labelAr": "المقطع الطولي"
+        }
+      ],
+      "concept": [
+        {
+          "url": "/img/projects/hospital/concept-spine.webp",
+          "label": "The spine concept",
+          "labelAr": "فكرة العمود الفقري"
+        },
+        {
+          "url": "/img/projects/hospital/concept-ar.webp",
+          "label": "From spine to plan",
+          "labelAr": "من العمود الفقري إلى المخطط"
+        },
+        {
+          "url": "/img/projects/hospital/concept-evolution.webp",
+          "label": "Form evolution",
+          "labelAr": "تطور الكتلة"
+        },
+        {
+          "url": "/img/projects/hospital/sidebar-concept.webp",
+          "label": "Concept analysis",
+          "labelAr": "تحليل الفكرة"
+        }
+      ],
+      "board": {
+        "preview": "/img/projects/hospital/board-preview.webp",
+        "full": "/img/projects/hospital/board-full.webp"
+      },
+      "modelId": "",
+      "order": 0
+    },
+    {
+      "id": "seed-tower",
+      "index": "02",
       "title": "Spire of Time Tower",
       "titleAr": "برج نبض الزمن",
       "subtitle": "A journey from past to future — with City Center Mall",
@@ -167,11 +322,11 @@
         "full": "/img/projects/tower/board-full.webp"
       },
       "modelId": "",
-      "order": 0
+      "order": 1
     },
     {
       "id": "seed-tarkeeb",
-      "index": "02",
+      "index": "03",
       "title": "TarkeebAI",
       "titleAr": "تركيب AI",
       "subtitle": "Describe a house in plain language, get it modelled in Revit",
@@ -191,13 +346,20 @@
       ],
       "limitation": "Curved walls are approximated by straight segments.",
       "href": "https://github.com/mhmdTaqi-code/PlanForgeRevit",
-      "cover": "",
-      "renders": [],
+      "cover": "/img/projects/tarkeeb/cover-small.webp",
+      "renders": [
+        {
+          "url": "/img/projects/tarkeeb/cover-full.webp",
+          "thumb": "/img/projects/tarkeeb/cover-small.webp",
+          "label": "Brief → plan → Revit",
+          "labelAr": "وصف ← مخطط ← Revit"
+        }
+      ],
       "plans": [],
       "concept": [],
       "board": null,
       "modelId": "",
-      "order": 1
+      "order": 2
     }
   ],
   "models": [],

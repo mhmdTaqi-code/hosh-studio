@@ -104,6 +104,22 @@ function Portrait({ src, name, role }) {
   );
 }
 
+const LINK_LABELS = { linkedin: "LinkedIn", behance: "Behance", github: "GitHub" };
+
+function ProfileLinks({ links }) {
+  const set = Object.entries(links || {}).filter(([, url]) => url);
+  if (!set.length) return null;
+  return (
+    <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 32 }}>
+      {set.map(([key, url]) => (
+        <Button key={key} as="a" href={url} target="_blank" rel="noreferrer" variant="secondary" arrow>
+          {LINK_LABELS[key] || key}
+        </Button>
+      ))}
+    </div>
+  );
+}
+
 export default function Home() {
   const { t, isAr, lang } = useI18n();
   const [content, setContent] = useState(null);
@@ -137,7 +153,7 @@ export default function Home() {
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.55fr) minmax(0,1fr)", gap: "clamp(28px,5vw,64px)", alignItems: "center" }} className="hero-grid">
           <div>
             <div className="mono" style={{ fontSize: 13, color: "var(--mute)", marginBottom: 22 }}>
-              <bdi dir="auto">{settings.ownerName.toUpperCase()} — {isAr ? "معماري · مبرمج · بغداد" : "ARCHITECT · DEVELOPER · BAGHDAD"}</bdi>
+              <bdi dir="auto">{settings.ownerName.toUpperCase()} — {isAr ? "معماري · BIM و AI · بغداد" : "ARCHITECT · BIM & AI · BAGHDAD"}</bdi>
             </div>
             <h1
               style={{
@@ -156,14 +172,16 @@ export default function Home() {
               {settings.heroLead?.[lang] || settings.heroLead?.en}
             </p>
             <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-              <Button as="a" href="#model" arrow>{t("model")}</Button>
-              <Button as="a" href="#work" variant="secondary">{t("work")}</Button>
+              <Button as="a" href="#work" arrow>{t("work")}</Button>
+              {settings.cvUrl && (
+                <Button as="a" href={settings.cvUrl} target="_blank" rel="noreferrer" variant="secondary">{t("cv")}</Button>
+              )}
             </div>
           </div>
           <Portrait
             src={settings.portrait}
             name={settings.ownerName}
-            role={isAr ? "معماري ومبرمج" : "architect and developer"}
+            role={isAr ? "معماري" : "architect"}
           />
         </div>
         <DimensionLine label={isAr ? "بغداد · العراق" : "BAGHDAD · IRAQ"} style={{ marginTop: "clamp(40px,6vw,72px)" }} />
@@ -242,6 +260,23 @@ export default function Home() {
         </Sheet>
       )}
 
+      {/* About */}
+      <Sheet id="about" light>
+        <Reveal>
+          <SheetHeading title={t("about")} onLight />
+          <p style={{ fontSize: "var(--text-lead)", color: "var(--ink-on-v)", maxWidth: "64ch", margin: "28px 0 0" }}>
+            {settings.about?.[lang] || settings.about?.en}
+          </p>
+          {settings.cvUrl && (
+            <div style={{ marginTop: 28 }}>
+              <Button as="a" href={settings.cvUrl} target="_blank" rel="noreferrer" variant="secondary" onLight>
+                {t("cv")}
+              </Button>
+            </div>
+          )}
+        </Reveal>
+      </Sheet>
+
       {/* Systems */}
       <Sheet id="systems" light>
         <Reveal>
@@ -265,23 +300,6 @@ export default function Home() {
         </Reveal>
       </Sheet>
 
-      {/* About */}
-      <Sheet id="about" light>
-        <Reveal>
-          <SheetHeading title={t("about")} onLight />
-          <p style={{ fontSize: "var(--text-lead)", color: "var(--ink-on-v)", maxWidth: "64ch", margin: "28px 0 0" }}>
-            {settings.about?.[lang] || settings.about?.en}
-          </p>
-          {settings.cvUrl && (
-            <div style={{ marginTop: 28 }}>
-              <Button as="a" href={settings.cvUrl} target="_blank" rel="noreferrer" variant="secondary" onLight>
-                {t("cv")}
-              </Button>
-            </div>
-          )}
-        </Reveal>
-      </Sheet>
-
       {/* Contact */}
       <Sheet id="contact">
         <Reveal>
@@ -290,6 +308,7 @@ export default function Home() {
         <Reveal delay={100}>
           <div style={{ marginTop: 40 }}>
             <ContactForm email={settings.email} staticSite={content.static} />
+            <ProfileLinks links={settings.links} />
           </div>
         </Reveal>
       </Sheet>

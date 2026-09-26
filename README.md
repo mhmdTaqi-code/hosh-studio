@@ -1,6 +1,6 @@
 # HOSH Studio
 
-**Live preview:** <https://mhmdtaqi-code.github.io/hosh-studio/>
+**Live:** <https://mhmdtaqi.me>
 
 
 Portfolio of **Mohammad Taqi** — Iraqi architect-developer working on BIM automation and
