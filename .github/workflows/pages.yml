@@ -53,6 +53,14 @@ jobs:
       # client-side routes working on a hard refresh.
       - run: cp dist/index.html dist/404.html
 
+      # Site-survey map (repo: mhmdTaqi-code/maps) served at /maps/.
+      # Re-run this workflow after pushing to that repo to publish its changes.
+      - uses: actions/checkout@v4
+        with:
+          repository: mhmdTaqi-code/maps
+          path: dist/maps
+      - run: rm -rf dist/maps/.git dist/maps/tools
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
