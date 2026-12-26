@@ -3,7 +3,7 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "HOSH Studio — portfolio of Mohammad Taqi. React + Three.js front end with an admin dashboard for publishing projects, plans and 3D models.",
+  "description": "HOSH Studio — portfolio of Mohammed Taqi. React + Three.js front end with an admin dashboard for publishing projects, plans and 3D models.",
   "scripts": {
     "dev": "concurrently -n web,api -c cyan,magenta \"npm:dev:web\" \"npm:dev:api\"",
     "dev:web": "vite",

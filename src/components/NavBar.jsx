@@ -66,7 +66,7 @@ export default function NavBar() {
         height: 64
       }}
     >
-      <a href="#top" style={{ display: "flex" }} aria-label="mohammadtaqi home">
+      <a href="#top" style={{ display: "flex" }} aria-label="mohammedtaqi home">
         <Logo size={30} wordmark />
       </a>
       <div style={{ flex: 1, display: "flex", justifyContent: "flex-end", gap: 24, overflowX: "auto", scrollbarWidth: "none" }}>

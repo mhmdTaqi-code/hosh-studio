@@ -16,7 +16,7 @@ export const newId = () => crypto.randomBytes(8).toString("hex");
 
 const SEED = {
   settings: {
-    ownerName: "Mohammad Taqi",
+    ownerName: "Mohammed Taqi",
     portrait: "",
     email: "mdtqi2p@gmail.com",
     cvUrl: "/Mohammad-Taqi-Portfolio.pdf",

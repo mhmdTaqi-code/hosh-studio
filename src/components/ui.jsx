@@ -13,7 +13,7 @@ export function Logo({ size = 32, onLight = false, wordmark = false }) {
       </svg>
       {wordmark && (
         <span style={{ fontFamily: "var(--font-display)", fontWeight: 650, fontSize: size * 0.44, letterSpacing: "var(--tracking-display)", color: ink }}>
-          mohammadtaqi.
+          mohammedtaqi.
         </span>
       )}
     </span>

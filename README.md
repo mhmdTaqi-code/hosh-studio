@@ -3,7 +3,7 @@
 **Live:** <https://mhmdtaqi.me>
 
 
-Portfolio of **Mohammad Taqi** — Iraqi architect-developer working on BIM automation and
+Portfolio of **Mohammed Taqi** — Iraqi architect-developer working on BIM automation and
 generative AI. React front end, real 3D model viewer, and an admin dashboard so the site's
 content is edited from a browser instead of by editing code.
 
