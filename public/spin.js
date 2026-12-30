@@ -1,7 +1,5 @@
 // Two study models. Only the visible exterior is downloaded. A single clock draws
 // one card at a time; all the depth work for the sunlight is done on its first draw.
-import * as T from './tour/three.module.min.js'
-import {facade} from './front-material.js?v=72'
 import {beforeScene,resting,cooldown,pace} from './tour/preview-heat.js?v=2'
 // Both fronts face the camera. Ease at each end to avoid a mechanical bounce.
 function viewpoint(m){
@@ -12,6 +10,13 @@ function viewpoint(m){
 }
 const smallGPU=matchMedia('(pointer:coarse),(max-width:740px)')
 const still=matchMedia('(prefers-reduced-motion: reduce)')
+// Keep the portfolio usable on data saver and browsers without 3D support.
+// Both cards share the module load, started only for a visible model.
+const supportsModels=typeof WebGL2RenderingContext!=='undefined'&&typeof DecompressionStream!=='undefined'
+let engine
+function frontEngine(){
+ return engine??=Promise.all([import('./tour/three.module.min.js'),import('./front-material.js?v=72')])
+}
 const panels=new Map()
 let drawing=false,next=0,clock=0
 const resize=new ResizeObserver(entries=>{for(const {target} of entries){const m=panels.get(target);if(m)m.size=true}wake()})
@@ -20,7 +25,7 @@ const watch=new IntersectionObserver(entries=>{
   const m=panels.get(e.target)
   if(!m)continue
   m.visible=e.isIntersecting
-  if(m.visible&&!m.start&&!navigator.connection?.saveData){m.start=true;prepare(m).catch(()=>{m.failed=true;m.renderer?.dispose();m.canvas?.remove()})}
+  if(m.visible&&!m.start&&supportsModels&&!navigator.connection?.saveData){m.start=true;prepare(m).catch(()=>{m.failed=true;m.renderer?.dispose();m.canvas?.remove()})}
  }
  wake()
 })
@@ -57,7 +62,9 @@ function tick(now){
 const cool=beforeScene()
 async function prepare(m){
  const {med,el}=m
- const result=await fetch('./models/'+el.dataset.orbit+'-front.bin?v=74')
+ const [[T,{facade}],result]=await Promise.all([
+  frontEngine(),fetch('./models/'+el.dataset.orbit+'-front.bin?v=74')
+ ])
  if(!result.ok)throw Error('Unavailable model')
  const blob=await result.blob()
  const sig=new Uint8Array(await blob.slice(0,2).arrayBuffer())
