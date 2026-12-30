@@ -109,8 +109,8 @@ export function I18nProvider({ children }) {
   const [lang, setLang] = useState(() => {
     const requested = new URLSearchParams(window.location.search).get("lang");
     if (requested === "ar" || requested === "en") return requested;
-    try { return localStorage.getItem("hosh-lang") === "ar" ? "ar" : "en"; }
-    catch { return "en"; }
+    try { return localStorage.getItem("hosh-lang") === "en" ? "en" : "ar"; }
+    catch { return "ar"; }
   });
 
   useEffect(() => {

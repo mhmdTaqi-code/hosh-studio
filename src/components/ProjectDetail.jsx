@@ -88,7 +88,7 @@ export default function ProjectDetail({ project, onClose }) {
             onClick={() => open(renders, 0)}
             style={{ display: "block", width: "100%", padding: 0, border: "1px solid var(--line-d)", background: "var(--ink-2)", cursor: "zoom-in", overflow: "hidden" }}
           >
-            <img src={hero.url} alt={hero.label} style={{ width: "100%", display: "block" }} />
+            <img src={hero.url} alt={labelOf(hero, title)} style={{ width: "100%", display: "block" }} />
           </button>
         )}
 
@@ -110,7 +110,7 @@ export default function ProjectDetail({ project, onClose }) {
 
             {project.limitation && (
               <div style={{ marginTop: 24, maxWidth: "60ch" }}>
-                <Callout title={t("knownLimitation")}>{project.limitation}</Callout>
+                <Callout title={t("knownLimitation")}>{isAr && project.id === "seed-tarkeeb" ? "حالياً يمثّل البرنامج الجدران المنحنية بمقاطع مستقيمة قصيرة." : project.limitation}</Callout>
               </div>
             )}
 
