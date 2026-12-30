@@ -25,10 +25,22 @@ const watch=new IntersectionObserver(entries=>{
   const m=panels.get(e.target)
   if(!m)continue
   m.visible=e.isIntersecting
-  if(m.visible&&!m.start&&supportsModels&&!navigator.connection?.saveData){m.start=true;prepare(m).catch(()=>{m.failed=true;m.renderer?.dispose();m.canvas?.remove()})}
+  startIfVisible(m)
  }
  wake()
 })
+function startIfVisible(m) {
+ if(!m.visible || m.start || !supportsModels || navigator.connection?.saveData || document.querySelector?.('#model[data-images=true]'))return
+ m.start=true
+ prepare(m).catch(()=>unavailable(m))
+}
+function unavailable(m) {
+ m.failed=true
+ m.ready=false
+ m.canvas?.remove()
+ m.renderer?.dispose()
+ document.dispatchEvent(new Event('portfolio-model-error'))
+}
 function observe(){
  for(const [el,m] of panels)if(!el.isConnected){
   m.renderer?.dispose();m.renderer?.forceContextLoss();resize.unobserve(el);watch.unobserve(el);panels.delete(el)
@@ -47,9 +59,9 @@ function wake(){if(!drawing&&!document.hidden&&!cooldown()){drawing=true;request
 for(const ev of ['visibilitychange','pageshow','preview-resume'])addEventListener(ev,()=>{for(const m of panels.values())m.last=0;wake()})
 const stopped=()=>still.matches||document.querySelector('.project-motion[aria-pressed=true]')
 still.addEventListener('change',()=>{for(const m of panels.values())m.last=0;wake()})
-document.addEventListener('portfolio-motion',()=>{for(const m of panels.values())m.last=0;wake()})
+document.addEventListener('portfolio-motion',()=>{for(const m of panels.values()){m.last=0;startIfVisible(m)}wake()})
 function tick(now){
- if(document.hidden||cooldown()||document.querySelector('.plans-dialog,dialog[open]')){drawing=false;return}
+ if(document.hidden||cooldown()||document.querySelector('.plans-dialog,dialog[open],#model[data-images=true]')){drawing=false;return}
  const shown=Array.from(panels.values()).filter(m=>m.visible&&m.ready&&(!stopped()||m.size))
  if(!shown.length){drawing=false;return}
  if(now-clock>=pace(shown.length===1?(smallGPU.matches?59:47):(smallGPU.matches?31:24))){
@@ -59,8 +71,9 @@ function tick(now){
  }
  requestAnimationFrame(tick)
 }
-const cool=beforeScene()
+let cool
 async function prepare(m){
+ cool??=beforeScene({portfolio:true})
  const {med,el}=m
  const [[T,{facade}],result]=await Promise.all([
   frontEngine(),fetch('./models/'+el.dataset.orbit+'-front.bin?v=74')
@@ -97,7 +110,7 @@ async function prepare(m){
  const canvas=m.canvas=renderer.domElement
  canvas.setAttribute('aria-hidden','true')
  canvas.style.cssText='display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;background:radial-gradient(ellipse farthest-corner at 32% 19%,#fff9ec,#e6dfd2 58%,#c4bdad);opacity:0;transition:opacity .45s'
- canvas.addEventListener('webglcontextlost',()=>{m.ready=false;canvas.style.opacity='0'})
+ canvas.addEventListener('webglcontextlost',()=>{if(el.isConnected)unavailable(m)})
  const sun=new T.DirectionalLight(0xffedd1,3.98)
  sun.position.set(med?-351:352,med?-228:239,339)
  sun.castShadow=true
@@ -147,7 +160,7 @@ async function prepare(m){
   const h=.534*Math.max(max.y-min.y,(max.x-min.x)/m.aspect,med?169:248),cx=(min.x+max.x)*.5,cy=(min.y+max.y)*.5
   cam.left=cx-h*m.aspect;cam.right=cx+h*m.aspect;cam.top=cy+h;cam.bottom=cy-h;cam.updateProjectionMatrix()
   renderer.render(scene,cam)
-  if(broken){m.ready=false;renderer.dispose();return}
+  if(broken){unavailable(m);return}
   if(!canvas.parentNode){el.append(canvas);requestAnimationFrame(()=>canvas.style.opacity='1')}
  }
  m.ready=true;wake()

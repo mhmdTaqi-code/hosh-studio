@@ -39,12 +39,17 @@ async function read(){
 
 // On loopback, check the card before creating the first WebGL context.
 // Photos and the video stay available even if a separate job owns the GPU.
-export async function beforeScene(){
+export async function beforeScene({portfolio=false}={}){
  if(!enabled)return
  while(document.hidden)await new Promise(ok=>document.addEventListener('visibilitychange',ok,{once:true}))
  active=performance.now()
  await read()
  if(!hot)return
+ if(portfolio){
+  // Keep the home page and still images accessible while the GPU cools.
+  await new Promise(ok=>addEventListener('preview-resume',ok,{once:true}))
+  return
+ }
  const query=new URLSearchParams(location.search),key=location.hash.slice(1).split('/')[0]
  const hospital=query.has('hospital')||location.pathname.includes('/hospital/')
  const en=query.has('en')||document.documentElement.lang==='en'
