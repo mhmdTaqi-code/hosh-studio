@@ -21,6 +21,20 @@ const content = {
   gallery: db.gallery
 };
 
+// The prepared tour artwork lives alongside the static snapshot. Keep these
+// replacements on Pages builds without discarding other editorial updates.
+if (fs.existsSync(OUT)) {
+  const previous = JSON.parse(fs.readFileSync(OUT, "utf8"));
+  for (const project of content.projects) {
+    if (!["seed-hospital", "seed-tower"].includes(project.id)) continue;
+    const saved = previous.projects?.find((p) => p.id === project.id);
+    if (!saved?.cover || !saved.renders?.length || !saved.href) continue;
+    for (const field of ["title", "titleAr", "href", "cover", "renders"]) {
+      if (saved[field] != null) project[field] = saved[field];
+    }
+  }
+}
+
 fs.writeFileSync(OUT, JSON.stringify(content, null, 2), "utf8");
 console.log(
   `content.json  ${content.projects.length} projects · ` +

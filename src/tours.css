@@ -1,0 +1,182 @@
+/* The project index and the drawing viewer share one navigation language. */
+#top {
+  --ink-0:#101a19;
+  --ink-1:#172321;
+  --ink-2:#1e2b29;
+  --line-d:#31403d;
+  --line-d-strong:#42534f;
+  --mute:#b4c3bd;
+  --faint:#8c9d96;
+  --paper:#f7f3e9;
+  --accent:#eac69c;
+  --nav-height:74px;
+  --folio-gutter:clamp(24px,4.2vw,76px);
+  background:var(--ink-0);
+}
+#top section[id],#model {scroll-margin-block-start:var(--nav-height)}
+.folio-wrap {width:100%;max-width:1630px;margin-inline:auto;padding-inline:var(--folio-gutter)}
+.folio-icon {display:block;flex:none}
+[dir=rtl] .folio-arrow {transform:scaleX(-1)}
+.folio-nav,.plans-head {
+  position:sticky;top:0;z-index:20;
+  color:var(--paper);background:var(--ink-0);border-bottom:1px solid var(--line-d);
+}
+.folio-top,.plans-top {display:flex;align-items:center;gap:clamp(12px,3.5vw,68px);height:calc(var(--nav-height) - 1px)}
+.folio-nav a,.folio-nav button,.project-card button,.project-card a,.plans-head a,.plans-head button {
+  background:none;border:0;padding:0;color:inherit;cursor:pointer;text-decoration:none;
+  transition:color .18s,background-color .18s,border-color .18s;
+}
+.folio-brand {display:flex;align-items:center;gap:10px;font:620 19px/1.18 var(--font-display);letter-spacing:-.025em;margin-inline-end:auto}
+.folio-brand small {display:block;margin-top:4px;font:400 12px var(--font-body);letter-spacing:.02em;color:var(--mute)}
+[dir=rtl] .folio-brand,[dir=rtl] .folio-brand small,[dir=rtl] .projects-heading h1,
+[dir=rtl] .project-caption h2,[dir=rtl] .project-location span,[dir=rtl] .folio-place {
+  font-family:var(--font-arabic);letter-spacing:normal;
+}
+.folio-navlinks {display:flex;align-items:center;gap:clamp(21px,2.6vw,50px);font-size:15px;font-weight:500}
+.folio-navlinks a {display:flex;align-items:center;min-height:44px;color:var(--mute)}
+.folio-navlinks a[aria-current],.folio-navlinks a:hover,.plans-head a,.plans-head button:hover {color:var(--accent)}
+.folio-nav .folio-lang {font:500 14px/1.5 var(--font-body);border:1px solid #51615b;border-radius:22px;padding:7px 17px}
+.folio-nav .folio-lang[lang=ar] {font:500 15px/1.4 var(--font-arabic)}
+.folio-nav .folio-lang:hover,.plans-close:hover {background:var(--ink-2);border-color:var(--accent)}
+.folio-menu-toggle {display:none}
+
+/* Use the space available to the pair after the header and the title, including
+   in a narrow side panel. Both poster holders have explicit size before load. */
+#work {background:var(--ink-0)}
+#model {
+  display:flex;flex-direction:column;
+  height:clamp(514px,calc(100vh - var(--nav-height)),min(81vw,970px));
+  height:clamp(514px,calc(100svh - var(--nav-height)),min(81vw,970px));
+  padding-bottom:clamp(18px,3vh,42px);
+}
+.projects-heading {display:flex;align-items:center;gap:clamp(16px,2.2vw,38px);padding-block:clamp(16px,3.3vh,44px)}
+.projects-heading h1 {font:550 clamp(26px,3vw,49px)/1.17 var(--font-display);letter-spacing:-.035em;margin:0}
+.folio-rule {background:var(--line-d-strong);height:1px;flex:1}
+.folio-place,.project-location {font:500 12px/1.5 var(--font-mono);letter-spacing:.095em;text-transform:uppercase;color:var(--mute)}
+[dir=rtl] .folio-place,[dir=rtl] .project-location span {font-size:15px;line-height:1.3}
+.project-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(16px,2vw,32px);flex:1;min-height:0}
+.project-card {display:flex;flex-direction:column;min-height:0;min-width:0;color:var(--paper)}
+.project-open {display:flex;flex-direction:column;min-height:0;flex:1}
+.project-poster {display:block;position:relative;isolation:isolate;overflow:hidden;flex:1;min-height:0;background:#e9e3d8;border-radius:14px}
+.project-poster img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.project-poster[data-orbit=hospital] img {object-position:58% 52%}
+.project-poster[data-orbit=tower] img {object-position:54% top}
+.project-poster canvas {pointer-events:none}
+.project-caption,.project-location,.project-go,.project-actions,.project-actions>* {display:flex;align-items:center}
+.project-caption {gap:12px;justify-content:space-between;padding-block:clamp(13px,2vh,24px)}
+.project-location {gap:10px}
+.project-location bdi {display:flex;align-items:center;gap:10px;color:var(--accent)}
+.project-location bdi::after {content:'';width:22px;height:1px;background:#74827c}
+.project-caption h2 {font:560 clamp(22px,2.08vw,35px)/1.22 var(--font-display);margin:6px 0 0;letter-spacing:-.025em}
+.project-go {gap:12px;flex-shrink:0;background:var(--accent);color:#182521;padding:11px 18px;min-height:44px;font-size:15px;font-weight:600;line-height:1.35;border-radius:28px;transition:background-color .2s}
+.project-go {gap:7px;white-space:nowrap}
+.project-go bdi{font-size:.9em;margin-inline-end:-2px}
+@media(max-width:900px){.project-go{gap:5px;padding-inline:12px}.project-go svg{width:17px}}
+@media(max-width:360px){.project-go{padding-inline:9px}.project-go svg{display:none}}
+.project-open:hover .project-go,.project-open:focus-visible .project-go {background:#f8e2c6}
+.project-open:hover h2 {color:var(--accent)}
+.project-actions {gap:clamp(18px,2.6vw,40px);border-block-start:1px solid var(--line-d-strong);padding-block-start:5px}
+.project-actions>* {gap:9px;font-size:15px;font-weight:500;min-height:44px}
+.project-actions .folio-icon {color:var(--accent)}
+.project-actions>*:hover,.project-actions>*:focus-visible {color:var(--accent)}
+
+/* Project dossiers retain the full-resolution gallery, board and plan viewer. */
+.plans-head {z-index:5}
+.plans-switch,.plans-close,.plans-visit {display:flex;align-items:center}
+.plans-switch {gap:4px;background:var(--ink-2);padding:4px;border-radius:32px}
+.plans-top {gap:14px}
+.plans-top>:first-child {margin-inline-end:auto}
+.plans-switch button {font-size:15px;font-weight:500;min-height:40px;padding:7px 20px;border-radius:24px}
+.plans-switch button[aria-pressed=true] {background:var(--paper);color:var(--ink-0)}
+.plans-visit {font-size:15px;gap:10px;margin-inline-end:12px}
+.plans-head .plans-close,.folio-nav .folio-menu-toggle {justify-content:center;width:42px;height:42px;border:1px solid var(--line-d-strong);border-radius:50%;flex-shrink:0}
+.plans-dialog .container {max-width:1260px}
+.plans-dialog .container>button:first-child img {max-height:68vh;object-fit:contain}
+.plans-dialog .container>section>div+div {grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))!important}
+[dir=rtl] .plans-dialog .mono {font-family:var(--font-arabic);letter-spacing:normal}
+.plans-dialog figure figcaption {font:400 14px/1.4 var(--font-body)!important;text-transform:none;letter-spacing:normal;color:var(--mute)!important}
+[dir=rtl] .plans-dialog figure figcaption {font-family:var(--font-arabic)!important}
+#portfolio {border-top:1px solid var(--line-d)}
+.archive-grid {margin-top:32px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:24px}
+.archive-grid>button:only-child {display:grid!important;grid-template-columns:1fr 1.2fr;align-items:center}
+#top .sheet:not(.sheet--light) .mono {overflow-wrap:anywhere}
+@media(max-width:880px) {
+  #top {--nav-height:66px;--folio-gutter:22px}
+  .folio-top {gap:12px}
+  .folio-navlinks {display:none;position:absolute;top:100%;inset-inline:0;flex-direction:column;align-items:stretch;gap:0;background:var(--ink-1);padding:10px var(--folio-gutter);box-shadow:0 12px 36px #0003}
+  .folio-navlinks[data-active=true] {display:flex}
+  .folio-navlinks a {min-height:48px}
+  .folio-nav .folio-menu-toggle {display:flex;align-items:center}
+  .project-caption h2 {font-size:22px}
+  .project-go {gap:7px;padding:10px 13px;font-size:14px}
+  .project-actions {gap:20px}
+  .project-actions>* {gap:7px;font-size:14px}
+  .plans-switch button {font-size:14px;padding-inline:12px}
+  .plans-visit {font-size:14px;gap:6px;margin-inline-end:0}
+}
+@media(max-width:740px),(max-aspect-ratio: 4/5) {
+  #top {--nav-height:62px;--folio-gutter:clamp(12px,4.2vw,30px)}
+  .folio-top {gap:10px}
+  .folio-brand {font-size:17px;gap:6px}
+  .folio-brand img {width:34px;height:34px}
+  .folio-brand small {font-size:11px;margin-top:2px}
+  .folio-nav .folio-lang {padding-inline:13px}
+  #model {height:clamp(485px,calc(100vh - var(--nav-height)),max(885px,148vw));height:clamp(485px,calc(100svh - var(--nav-height)),max(885px,148vw));padding-block-end:10px}
+  .projects-heading {gap:12px;padding-block:15px}
+  .projects-heading h1 {font-size:clamp(21px,5.8vw,32px);line-height:1.3}
+  .folio-place {font-size:10px;letter-spacing:.05em}
+  .project-pair {grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(12px,1.8vh,18px)}
+  .project-poster {border-radius:10px}
+  .project-caption {padding-block:10px;gap:6px}
+  .project-caption h2 {margin-top:2px;font-size:clamp(20px,5.4vw,28px);line-height:1.26}
+  .project-location {font-size:10px;gap:6px}
+  [dir=rtl] .project-location span,[dir=rtl] .folio-place {font-size:13px}
+  .project-location bdi {gap:6px}
+  .project-location bdi::after {width:14px}
+  .project-go {min-height:39px}
+  .project-actions {padding-top:0;justify-content:space-between;gap:8px}
+  .project-actions>* {min-height:41px}
+  .plans-top {gap:5px}
+  .plans-switch button {font-size:13px;padding:4px 10px;min-height:36px}
+  .plans-visit {width:36px;height:42px;justify-content:center;flex-shrink:0}
+  .plans-visit span {display:none}
+  .plans-dialog .container {padding-top:22px!important}
+  .archive-grid>button:only-child {grid-template-columns:1fr}
+}
+@media(max-width:360px) {
+  .folio-brand {font-size:15px}
+  .folio-brand small {font-size:11px}
+  .folio-nav .folio-lang {padding-inline:10px}
+  .folio-top {gap:7px}
+  .project-caption h2 {font-size:17px}
+  .project-go {padding:9px 12px;font-size:13px}
+  .project-actions>* {font-size:13px}
+  .plans-switch button {font-size:12px;padding-inline:6px}
+  .plans-head .plans-close {width:34px;height:34px}
+  .plans-visit {width:30px}
+}
+@media(max-height:495px) and (min-width:610px) {
+  .project-pair {grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto}
+  #model {height:clamp(335px,calc(100svh - var(--nav-height)),455px);padding-block-end:6px}
+  .projects-heading {padding-block:8px}
+  .projects-heading h1 {font-size:22px}
+  .project-caption {padding-block:8px}
+  .project-caption h2 {font-size:18px;margin:0}
+  .project-go {padding:6px 12px;min-height:36px;font-size:13px}
+  .project-actions {padding:0;gap:12px}
+  .project-actions>* {font-size:13px;gap:5px}
+}
+
+@font-face{font-family:LocalPlex;src:url(/tour/fonts/IBMPlexSansArabic-Regular.ttf);font-weight:400;font-display:swap}
+@font-face{font-family:LocalPlex;src:url(/tour/fonts/IBMPlexSansArabic-Medium.ttf);font-weight:500 800;font-display:swap}
+[dir=rtl] body{--font-arabic:'IBM Plex Sans Arabic',LocalPlex,system-ui,sans-serif}
+.project-motion{width:38px;height:38px;border:1px solid #50615d;background:transparent;color:var(--accent);border-radius:50%;display:grid;place-items:center;flex-shrink:0;cursor:pointer}
+.project-motion svg{stroke-width:2.2}
+.project-motion:hover,.project-motion[aria-pressed=true]{color:#152420;background:var(--accent)}
+.project-actions{justify-content:space-between;gap:10px}
+.project-actions a{white-space:nowrap}
+.project-actions bdi{font-size:14px;font-weight:600}
+@media(prefers-reduced-motion:reduce){.project-motion{display:none}}
+@media(max-width:940px){.project-actions a{font-size:13px;gap:5px}.project-actions svg{width:17px}.project-actions bdi{font-size:13px}}
+@media(max-width:600px){.project-motion{height:34px;width:34px}.project-actions{gap:5px}.projects-heading{gap:10px}.project-caption{padding:8px 0}.project-actions a{font-size:14px}}
+@media(max-width:370px),(max-height:495px) and (min-width:610px) and (max-width:750px){.project-actions a{font-size:12px}.project-actions{gap:4px}.project-actions svg{width:15px}.folio-place{display:none}}

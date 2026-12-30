@@ -1,0 +1,1292 @@
+import {doorways,collect} from './hinges.js?v=9'
+import {liftBank} from './lift.js?v=7'
+import {machines,removeTreads} from './conveyors.js?v=69'
+import {approachLane,boarding,beginRide,advance} from './ride-path.js?v=66'
+let lifts,doors,movingStairs
+import {sectors} from './sectors.js?v=7'
+import {motorpool} from './motorpool.js?v=2'
+let visibility,depot
+import {nearbyImage} from './nearview.js?v=13'
+import {paper,flags} from './plot.js?v=1'
+import {grounding} from './contact.js?v=1'
+import {approach,closeBy,furnish} from './terrace.js?v=6'
+import * as T from 'three'
+import {riverLight} from './hydro.js?v=3'
+import {enrich,illumination,sundown} from './sunrooms.js?v=16'
+import {readField} from './footing.js?v=24'
+import {load as mallMesh} from './maquette-load.js?v=42'
+import {load as clinicMesh} from '../hospital/read.js?v=68'
+import {light} from './maquette-light.js?v=9'
+import {loadBatches,motionBudget} from './walk-budget.js?v=76'
+const q=new URLSearchParams(location.search)
+const $=s=>document.getElementById(s),en=q.has('en')||q.get('lang')==='en',t=(a,b)=>en?b:a
+const keyMode=matchMedia('(pointer:fine)').matches
+// A mouse can be the primary pointer on tablets, foldables and hybrid laptops.
+const touchScreen=matchMedia('(any-pointer:coarse),(pointer:coarse),(max-width:760px),(max-width:1050px) and (max-height:505px)')
+let usedTouch=false,touchMode=false
+const touchAvailable=()=>q.has('touch')||usedTouch||touchScreen.matches||navigator.maxTouchPoints>0
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches
+const clamp=T.MathUtils.clamp,pi=Math.PI,vec=(x=0,y=0,z=0)=>new T.Vector3(x,y,z)
+const host=$('game'),menu=$('menu'),box=$('content'),status=document.querySelector('.status')
+const english=en?'?en=1':''
+const lite=q.has('lite')||(!q.has('full')&&(!keyMode||touchAvailable()||(navigator.deviceMemory||8)<6))
+const mobileBudget=lite&&touchAvailable()
+const dynamicScale=motionBudget()
+let walkingScale=1
+const [seats,passengers,bed]=await Promise.all([fetch('./passages/seats.json',{cache:'no-cache'}).then(r=>r.json()),collect(),fetch('./passages/bedlifts.json?v=1').then(a=>a.json())])
+const sites={
+ centralcab:['مصعد الردهة','Central lift · B','clinic0',15.077,114.116,15.06,118.018,.042,'centralcab'],
+ cabin:['داخل مصعد الردهة','Inside lift B','clinic0',15.064,119.257,15.412,121.446,-.052,'cabin'],
+ centralcab1:['مصعد الردهة · الأول','Central lift · B · L1','clinic1',15.077,114.116,15.06,118.018,.042,'garden'],
+ eastcab:['مصعد الجناح الشرقي','East lift · C','clinic0',83.457,117.66,83.445,121.6,.042,'eastglazing'],
+ eastcab1:['مصعد الجناح الشرقي · الأول','East lift · C · L1','clinic1',83.594,128.48,83.567,131.698,.042,'eastwindow'],
+ eastlounge:['انتظار الجناح الشرقي','East waiting lounge','clinic0',80.28,101.249,84.234,96.672,-.194,'eastlounge'],
+ eastentry:['باب خدمات المرضى','Patient services door','clinic0',68.58,80.554,68.58,88.17,.057,'eastglazing'],
+ southward:['واجهة الرقود من الشارع','Ward wing from the street','clinic0',23.156,39.6,37.546,70.831,.401,'fold'],
+ lifts:['مصاعد المستشفى','Hospital lifts','clinic0',53.509,102.073,53.774,100.218,.136,'welcome'],
+ lifts1:['مصاعد المستشفى · الأول','Hospital lifts · L1','clinic1',53.509,102.073,53.774,100.218,.136,'garden'],
+ lifts2:['مصاعد الرقود','Inpatient lifts','clinic2',53.509,102.073,53.774,100.218,.136,'room'],
+ hospitalstep:['سلّم المستشفى المتحرك','Lobby escalator','clinic0',-25.36,96.186,-12.83,96.18,.114,'steps'],
+ hospitaldown:['النزول للاستقبال','Down to reception','clinic1',-9.659,94.886,-18.73,94.876,-.33,'steps'],
+ malldown:['النزول إلى الأتريوم','Down to the atrium','gallery1',255.906,162.137,268,162.137,-.283,'entry'],
+ upperdown:['النزول من الشرفة','Down from the balcony','gallery2',278.495,166.539,268,166.539,-.314,'skywalk'],
+ upperstep:['سلّم الشرفة','Upper escalator','gallery1',260.921,168.461,276.,168.41,.211,'bridgewalk'],
+ high4:['السطح السفلي','Transfer terrace','high4',129.91,174.84,129.841,171.424,-.06,'l4'],
+ garagehall:['ردهة مصاعد السرداب','Garage lifts','parking',133.11,176.179,131.753,173.902,-.087,'b1'],
+ gate:['مدخل العطيفية','Atifiya entrance','clinic0',-16,55,-15.93,77.86,.146,'gate'],
+ wardwest:['شباك الرقود الغربي','West ward window','clinic2',21.448,85.37,18.75,85.742,-.049,'inpatientband'],
+ clinicwindow:['شباك العيادات','Clinic window','clinic1',-66.32,59.846,-66.27,57.24,.01,'south'],
+ south:['أجنحة العيادات','Clinic wings','clinic0',-120,34,-94.37,79.312,.124,'south'],
+ portico:['مدخل الحديقة','Garden entry','clinic0',-94.104,74.95,-93.99,88.371,.22,'portico'],
+ westglass:['ركن الحديقة','Garden corner','clinic0',-132.897,158,-106.791,141.242,.182,'westglass'],
+ eastglazing:['الجام يمّ المدخل الشرقي','East entrance glass','clinic0',68.581,72.26,76.301,87.471,.135,'eastglazing'],
+ eastwindow:['جام الجناح الشرقي من الداخل','East wing outlook','clinic1',75.158,90.775,74.42,87.373,-.117,'eastwindow'],
+ fold:['منحنى الرقود','Inpatient bay','clinic0',33.7,45,53.437,72.13,.506,'fold'],
+ frontage:['شارع المحكمة','Al Mahkama','clinic0',-81.14,1.317,-15.36,77.353,.147,'main'],
+ firstaid:['مدخل الطوارئ','Emergency entrance','clinic0',-181.249,51.462,-179.69,72.569,.124,'emergency'],
+ ambulance:['ساحة الإسعاف','Ambulance court','clinic0',-188.313,135.51,-186.63,113.919,.064,'ambulance'],
+ grounds:['حديقة المستشفى','Hospital grounds','clinic0',-136,161,-83.16,126.6,.042,'park'],
+ mudallal:['شارع جامع المدلّل','Mudallal street','clinic0',-215.229,261.097,-193.811,361.09,.011,'mudallal'],
+ marketwalk:['بيوت العطيفية والجامع','Homes and minaret','clinic0',-207.981,286.065,-187.88,357.05,.036,'mudallal'],
+ grocer:['جامع عبد اللطيف المدلّل','Abd al Latif al Mudallal','clinic0',-180.944,335.619,-188.64,356.11,.441,'mudallal'],
+ balconywalk:['بيت الشرفة','The curved balcony','clinic0',-213.572,276.171,-221.88,286.54,.207,'mudallal'],
+ inlay:['واجهة المعينات','Stone and inlay','clinic0',-205.959,272.814,-198.58,283.256,.188,'mudallal'],
+ atifiya:['دور العطيفية','Atifiya homes','clinic0',-146.164,211.983,-148.693,226.31,.136,'mudallal'],
+ lanes:['الزقاق السكني','Residential lane','clinic0',-15.011,239.056,-23.51,255.262,.091,'lanehomes'],
+ orchards:['من جهة النهر','Riverside row','clinic0',45.32,241.3,34.1,262,.1,'riverrow'],
+ localrow:['خلف شارع المحكمة','Behind Al Mahkama','clinic0',-27.985,-74.729,-22.674,-83.715,.151,'bustan'],
+ karkhdoor:['باب مستشفى الكرخ','Karkh gate','clinic0',-420.553,18.59,-420.66,31.32,.161,'karkhdoor'],
+ karkher:['طوارئ الكرخ','Karkh emergency','clinic0',-385.63,242.16,-379.53,229.44,.113,'karkher'],
+ depot:['ساحة الإسعاف المقابلة','Ambulance depot','clinic0',-289.11,17.3,-305.06,34.29,.076,'depot'],
+ bustan:['كوفي البستان','Al Bustan','clinic0',-99.62,-20.819,-105.514,-29.511,-.076,'bustan'],
+ fitness:['گولدن فتنس','Golden Fitness','clinic0',-96.416,-37.69,-96.426,-44.995,.329,'shops'],
+ buratha:['تقاطع براثا','Buratha junction','clinic0',-453.56,11.88,-477.818,-.426,.111,'pass'],
+ jami:['جامع براثا','Buratha Mosque','clinic0',-581.33,-100.56,-606.2,-59.6,.196,'masjid'],
+ manawi:['مناوي باشا','Manawi Pasha','clinic0',131.104,324.772,147.1,334.398,-.138,'manawi'],
+ quay:['كورنيش دجلة','Tigris bank','clinic0',185,277.1,413.4,428.6,-.065,'river'],
+ staff:['إطلالة الرقود','Ward view','clinic2',27.268,141.451,26.69,144.56,-.062,'wards'],
+ link:['الممر إلى البرج','Tower passage','gallery0',174.022,188.916,133.591,184.899,.009,'passage'],
+ westcourt:['بهو البرج','Tower atrium','gallery0',154.526,188.912,138.313,193.112,.117,'spine'],
+ westbridge:['شرفة البرج','Tower gallery','gallery1',153.687,183.338,134.81,195.708,-.114,'bridgewalk'],
+ westsky:['الأتريوم الغربي','West lightwell','gallery2',140.641,203.354,144.416,188.471,-.173,'skywalk'],
+ elevators:['مصاعد البرج','Tower lifts','gallery0',129.663,174.164,131.561,171.42,.11,'lounge'],
+ elevators1:['مصاعد البرج · الأول','Tower lifts · L1','gallery1',129.663,174.164,131.561,171.42,.11,'lounge'],
+ elevators2:['مصاعد البرج · الثاني','Tower lifts · L2','gallery2',129.663,174.164,131.561,171.42,.11,'lounge'],
+ windows:['زجاج الكافيه','Café windows','gallery0',197.42,195.872,197.895,206.19,-.046,'galleriacafe'],
+ waterway:['تراس النافورة','Garden terrace','gallery0',183.952,171.21,173.48,124.51,-.064,'garden'],
+ hall:['الصالة والنافورة','Fountain court','gallery0',276.336,179.195,235.084,172.717,.081,'spine'],
+ glass:['تحت السكاي لايت','Under the skylight','gallery0',228.228,179.178,207.919,182.812,.122,'passage'],
+ escalator:['سلّم المول المتحرك','Mall escalator','gallery0',276.56,164.037,261.122,164.037,.083,'liftentry'],
+ bridge:['جسر الصالة','Gallery bridge','gallery1',213.477,186.709,194.145,178.46,-.077,'bridgewalk'],
+ sky:['الشرفة العلوية','Upper gallery','gallery2',246.238,180.749,260.756,172.7,.239,'skywalk'],
+ parvis:['ساحة المدخل','Entry plaza','square',181.386,220.521,181.392,195.934,.151,'parvis'],
+ gatefront:['أبواب البرج','Tower entrance','square',181.389,211.115,181.39,195.96,.207,'gates'],
+ forecourt:['خارج البرج','Leaving the tower','square',181.34,209.527,181.394,230.091,-.041,'parvis'],
+ entrance:['عتبة البرج','Entrance hall','gallery0',206.973,200.167,206.975,205.743,.179,'threshold'],
+ foyer:['بهو الدخول','Entry lobby','gallery0',206.974,199.281,205.525,181.44,-.019,'portico'],
+ square:['حديقة البرج','Tower garden','square',139.592,113.874,145.21,127.26,.12,'garden'],
+ parking:['السرداب','Parking','parking',324.589,115.315,324.317,142.539,-.06,'b1'],
+ bayseat:['جلسة الإطلالة','Window lounge','high14',85.719,140.603,87.665,139.53,-.361,'lounge'],
+ high14:['إطلالة بغداد','Baghdad view','high14',85.688,140.375,...seats['14'].slice(2),-.102,'lounge'],
+ welcome:['استقبال المستشفى','Hospital reception','clinic0',-18.437,80.11,-15.967,87.219,-.031,'welcome'],
+ scan:['الرنين المغناطيسي','MRI suite','clinic0',29.925,124.054,23.346,121.174,-.114,'scan'],
+ garden:['حديقة الاستشفاء','Healing garden','clinic1',-96.201,114.561,-97.911,136.025,-.057,'garden'],
+ cascade:['الشلّال','Waterfall','clinic1',-96.724,144.77,-97.286,149.22,-.038,'garden'],
+ cascade0:['شلّال الأرضي','Ground floor cascade','clinic0',-96.724,144.77,-97.286,149.22,-.038,'garden'],
+ garden0:['حديقة الأرضي','Indoor garden','clinic0',-96.201,114.561,-97.911,136.025,-.029,'garden'],
+ teaup:['شرفة الكافتيريا','Café gallery','clinic1',-37.021,97.471,-34.277,91.546,-.373,'tea'],
+ therapy:['التأهيل الحركي','Rehabilitation','clinic1',64.317,98.665,68.239,91.215,-.127,'carewing'],
+ opd:['العيادات الخارجية','Outpatient clinics','clinic1',58.692,130.415,74.329,132.016,-.041,'wards'],
+ tea:['الكافتيريا','Café','clinic0',-37.307,95.063,-35.19,73.01,-.077,'tea'],
+ emergency:['الطوارئ','Emergency','clinic0',-179.687,74.21,-179.46,91.49,.015,'emergency'],
+ reeds:['لوحة دجلة','The Tigris mural','clinic2',52.697,108.319,50.897,106.623,-.016,'carewing'],
+ wardwalk:['ممر الرقود','Ward corridor','clinic2',51.906,104.719,52.14,125.164,-.023,'carewing'],
+ wardwindow:['شباك الغرفة','Patient window','clinic2',61.478,106.516,84.163,113.64,-.102,'room'],
+ bedview:['من الطابق التاسع','Upper window','clinic2',61.478,106.516,84.163,113.64,-.242,'wards'],
+ room:['غرف المرضى','Patient rooms','clinic2',58.531,108.949,60.194,104.642,-.074,'room']
+}
+const tower=['gatefront','entrance','foyer','hall','glass','link','westcourt','elevators','windows','waterway','escalator','malldown','upperstep','upperdown','bridge','westbridge','sky','westsky','high4','high14','bayseat','square','parking','garagehall']
+const hospital=['welcome','gate','south','clinicwindow','portico','westglass','fold','southward','eastglazing','eastentry','eastlounge','eastwindow','centralcab','eastcab','wardwest','lifts','hospitalstep','hospitaldown','tea','teaup','scan','opd','therapy','garden0','garden','cascade','lifts1','lifts2','wardwalk','reeds','room','wardwindow','bedview','staff','emergency','firstaid','ambulance','grounds']
+const surrounds=['frontage','mudallal','balconywalk','inlay','marketwalk','grocer','atifiya','lanes','orchards','localrow','karkhdoor','karkher','depot','bustan','fitness','buratha','jami','manawi','quay']
+const fields=new Map(),cache=new Map(),entries=new Map(),buttons={}
+let twilight=q.has('sunset'),evening,viewZoom=1,goalZoom=1
+let daylight,scene,cam,gpu,lamp,field,site='',place,mode,lv,clinic=false,ready=false,job=0,force=true,rest=false
+let x=0,y=0,z=0,yaw=0,pitch=0,xv=0,yv=0,bob=0,time=0,turning=false,assisted=null,path=[],auto=false
+let stick={x:0,y:0},drag=null,swipe=null,lastClick=null,lastMoved=0,motion=0,fx=0,fy=0,infoTimer,helpTimer,updateID=0
+let mapLast=0,pace=0,phase=0,cap=lite?1280:1670,dirty=true,destMark=null,locked=false
+const held=new Set(),zones=['gallery','clinic','high','parking','square']
+const setText=(k,s)=>$(k).querySelector('b').textContent=s
+function ui(){
+ if(en){document.documentElement.dir='ltr';document.documentElement.lang='en';document.title='Walk through the project | Mohammed Taqi'}
+ for(const [k,name]of Object.entries({
+  guide:t('طريقة المشي','How to walk'),reset:t('الرجوع لنقطة البداية','Return to start'),back:t('رجوع للجولة','Back to tour'),full:t('ملء الشاشة','Full screen'),close:t('إغلاق','Close'),radar:t('المخطط ومسار المشي','Floor map and route'),game:t('المشي داخل المشروع','Walk through the project'),lift:t('تغيير الطابق','Change floors'),name:t('الانتقال إلى مكان آخر','Jump to another place')
+ })){const e=$(k);e.title=name;e.setAttribute('aria-label',name)}
+ host.removeAttribute('title')
+ if(!document.documentElement.requestFullscreen||document.fullscreenEnabled===false)$('full').hidden=true
+ setText('where',t('الوجهات','Places'))
+ mouseState()
+ syncTouch()
+}
+function syncTouch(){
+ touchMode=touchAvailable()
+ document.body.classList.toggle('touch-ui',touchMode)
+ $('help').querySelector('span').textContent=touchMode?t('حرّك الدائرة للمشي واسحب بإصبع ثانٍ للتلفّت','Move with the stick. Drag with a second finger to look around.'):t('للمشي، اسحب لتلفت حولك','to walk, drag to look around')
+ joy.setAttribute('aria-label',t('حرّك عصا المشي','Drag to walk'))
+ joy.querySelector('span').textContent=t('اسحب للمشي','Drag to walk')
+ if(!touchMode)releaseStick()
+}
+function tell(text,delay=2945){
+ clearTimeout(infoTimer);hideHelp()
+ $('message').textContent=text;$('message').classList.add('on')
+ infoTimer=setTimeout(()=>$('message').classList.remove('on'),delay)
+}
+function hideHelp(){clearTimeout(helpTimer);$('help').classList.remove('on')}
+function keyFromURL(){
+ const id=location.hash.slice(1)
+ if(/^clinic[2-9]_(wardwalk|room|reeds|wardwindow|staff|lifts2)$/.test(id)||sites[id]||/^high([5-9]|[12][0-9]|3[0-9])$/.test(id)||/^clinic[2-9]$/.test(id))return id
+ return q.has('hospital')?'welcome':'hall'
+}
+function row(id){
+ if(sites[id])return sites[id]
+ if(id.startsWith('clinic')){
+  const n=+id[6]
+  if(id[7]==='_')return sites[id.slice(8)]
+  return [t('الرقود · ','Inpatients · ')+n,'Inpatients · '+n,'clinic2',...sites.room.slice(3)]
+ }
+ const i=+id.slice(4)
+ const position=seats[i]|| (i>34?[86.166,154.44,84.88,124.54]:i<12?[80.212,143.451,79.389,108.827]:[79.314,143.181,244.624,-306.911])
+ return [i===39?'السطح':'البرج · '+(i-1),i===39?'Roof':'Tower · '+(i-1),id,...position,-.084,'l'+i]
+}
+let outsideField=null,bistroList=null,furnitureBook
+async function arrangeSeats(field,key){
+ // One reusable floor mesh serves eight inpatient levels. The chairs retain
+ // their actual world heights, and the campus seat list remains independent.
+ if(field.teaBase===undefined)field.teaBase=field.tea||[]
+ const index=key==="clinic2"?"clinic"+lv:key
+ if(index===field.seatIndex)return
+ const data=await(furnitureBook??=fetch('./passages/seating.json?v=5').then(r=>r.ok?r.json():{}).catch(()=>({})))
+ field.tea=field.teaBase.concat(furnish(field,data[index]||[]))
+ field.seatIndex=index
+}
+function seatPositions(){
+ return bistroList??=fetch('passages/terraces.json?v=4').then(a=>a.json()).catch(()=>[])
+}
+async function campus(){
+ if(!outsideField){
+  outsideField=Promise.all([getField('atifiya'),getField('clinic0'),fetch('passages/quays.json?v=3').then(a=>a.json()),seatPositions(),fetch('passages/riverplan.json?v=1').then(r=>r.json()).catch(()=>null)]).then(([large,fine,rules,chairs,atlas])=>{
+   large.inset=fine;large.rules=rules;large.tea=furnish(large,[...chairs,...gardenSeats(0)]);large.atlas=atlas
+   large.paper=paper(large,large.makePaper(),large.stride)
+   return large
+  })
+ }
+ return outsideField
+}
+function contains(vertices,x,y){
+ let ok=false
+ for(let i=0,p=vertices[vertices.length-1];i<vertices.length;p=vertices[i++]){
+  const a=vertices[i]
+  if((p[1]>y)!==(a[1]>y)&&x<(a[0]-p[0])*(y-p[1])/(a[1]-p[1])+p[0])ok=!ok
+ }
+ return ok
+}
+// The five limestone risers and both sloping approaches use the exterior SKP datum.
+function plazaHeight(X,Y){
+ if(Y>207.1||Y<195.095||X<153.48||X>202.56)return .247
+ if(Y<198.53)return .835
+ if(Y<=202.974&&X>=155.193&&X<=201.72){
+  if(X<169.776)return .247+.588*clamp((X-155.193)/14.583,0,1)
+  if(X>192.423)return .247+.588*clamp((201.719-X)/9.296,0,1)
+ }
+ const inset=Math.min(206.973-Y,X-168.511-(Y-200)*.02375,193.746-X-(Y-200)*.003435)
+ const h=clamp((inset+.16)/.408,0,5)
+ return .247+.588*(.46*h+.54*clamp(Math.floor(inset/.408)+1,0,5))*.2
+}
+function ground(X,Y){
+ if(mode==='square')return plazaHeight(X,Y)
+ const rules=field.rules
+ if(!rules)return z
+ if(X>110&&X<162&&Y>300&&Y<354){
+  const a=X-144.8065,b=Y-333.0331,u=-.51631*a+.8564*b,v=-.8564*a-.51631*b
+  if(Math.abs(u)<1.889&&v>14.435&&v<19.705){
+   const h=Math.min(1,Math.max(0,(v-14.435)/1.503),Math.max(0,(19.705-v)/1.606))
+   return -.484+.615*(h*.67+.33*Math.ceil(4*h)*.25)
+  }
+ }
+ for(const [a,b,dir,len,w] of rules.steps){
+  const h=(Y-b)*dir,r=Math.abs(a-X)
+  if(a===-110.4059){
+   if(r>1.515||h<-.17||h>3.01)continue
+   return .008-.427*clamp((h-1.642)/1.314,0,1)
+  }
+  if(a===68.58){
+   if(h<-.15||h>len+1.12||X<a-2.55||X>a+5.01)continue
+   if(h<1.886)return .021
+   if(X>a+2.523)return .023-.455*clamp((h-1.77)/(len-.69),0,1)
+   const stair=1-clamp((h-2.307)/(len-2.112),0,1)
+   return -.432+.459*(.61*stair+.39*Math.ceil(3*stair)/3)
+  }
+  if(r>w/2+3.13||h<-.254||h>len+1.1)continue
+  if(h<1.886)return .019
+  if(r>w/2+.217)return .023-.455*clamp((h-1.77)/(len-.69),0,1)
+  const s=1-clamp((h-2.112)/(len-2.112),0,1)
+  return -.432+.459*(.62*s+.38*Math.ceil(s*3)/3)
+ }
+ if(rules.outline.some(a=>contains(a,X,Y)))return 0
+ if(contains(rules.land,X,Y))return -.456
+ if(Y>3&&Y<25||Math.abs(X+474)<12)return -.577
+ return -.507
+}
+function outdoor(){return field?.rules&&(z<-.19||x>104)}
+function deck(){
+ if(mode==='high')return lv===39?t('السطح','Roof'):'L'+String(lv-1).padStart(2,'0')
+ if(mode==='parking')return 'B1'
+ if(mode==='square')return t('الساحة','Plaza')
+ return lv?t('الطابق ','Level ')+lv:t('الأرضي','Ground')
+}
+function setup(){
+ scene=new T.Scene()
+ cam=new T.PerspectiveCamera(62,1,.052,2450)
+ cam.up.set(0,0,1)
+ gpu=new T.WebGLRenderer({canvas:host,alpha:false,antialias:false,powerPreference:q.has('full')?'default':'low-power'})
+ lamp=light(gpu,scene,cam,lite,!q.has('plain'))
+ if(!q.has('raw'))depot=motorpool(scene,mallMesh,()=>{visibility.invalidate();dirty=true},lite)
+ visibility=sectors(cam,gpu,entries,()=>dirty=true,q.has("stats")&&!q.has("raw"),depot)
+ gpu.shadowMap.autoUpdate=false
+ doors=doorways(scene,passengers,reduce,lite)
+ lifts=liftBank(scene,passengers[3],reduce,{
+  t,box,show,bed,close:()=>{menu.close();cancel();dirty=true},go:goTo,readout:$('panelReadout'),
+  transport:(id,arrival)=>{
+   history.replaceState(null,'','#'+id)
+   openPlace(id,false,arrival).catch(fallback)
+  },
+  failed:()=>tell(t('تعذّر تجهيز الطابق، جرّب مرة ثانية','Could not load this floor. Try again.')),
+  load:id=>{
+   const key=row(id)[2]
+   const need=key==='parking'?['T/walkb1']:key==='high4'?['T/landing','T/continuation','T/spire']:key.startsWith('high')?['T/spire','T/walkdecks']:key.startsWith('gallery')?['T/interior','T/continuation','T/spire']:[]
+   return Promise.all([key==='clinic0'?campus():getField(key),...need.map(getGroup)])
+  }
+ })
+ movingStairs=machines(scene,reduce,lite)
+ const loader=new T.TextureLoader()
+ evening=loader.load('./light/evening.jpg',()=>dirty=true)
+ evening.mapping=T.EquirectangularReflectionMapping;evening.colorSpace=T.SRGBColorSpace
+ daylight=loader.load('./light/morning.webp',()=>dirty=true)
+ daylight.mapping=T.EquirectangularReflectionMapping;daylight.colorSpace=T.SRGBColorSpace
+ scene.backgroundRotation.x=pi/2;scene.backgroundRotation.z=-1.718
+ scene.environmentIntensity=.41
+ resize()
+ host.addEventListener('webglcontextlost',e=>{e.preventDefault();ready=false;fallback(new Error('WebGL'))})
+ host.addEventListener('webglcontextrestored',()=>location.reload())
+}
+function lensAngle(){
+ const cross=site==='mudallal'||site==='marketwalk'
+ cam.fov=clamp((2*180/pi)*Math.atan(Math.tan((cross?77:82)*pi/360)/Math.max(1,cam.aspect)),cross?45.7:56,83)
+}
+function resize(){
+ if(!gpu)return
+ cam.zoom=viewZoom
+ cam.aspect=innerWidth/innerHeight
+ lensAngle()
+ cam.updateProjectionMatrix()
+ gpu.setPixelRatio(Math.min(devicePixelRatio,cap/Math.max(innerWidth,innerHeight),1.48)*walkingScale)
+ gpu.setSize(innerWidth,innerHeight,false);lamp.resize();dirty=true;visibility.invalidate()
+}
+const gardenSeats=n=>[[-103.759,131.252,-1],[-92.437,129.387,1],[-92.649,113.371,1]].flatMap(([a,b,s])=>
+ [-1,1].map(u=>[a+s*.255,b+u*.811,n*5+.039,s*pi*-.5+u*s*.512,'lounge']))
+const getField=id=>{
+ if(!fields.has(id))fields.set(id,id==='clinic1'?Promise.all([readField(id),seatPositions()]).then(([deck,chairs])=>{
+  const balcony=chairs.filter(a=>a[4]==='cafe').map(([x,y,z,a,k])=>[x,y,z+5,a,k])
+  deck.tea=furnish(deck,[...gardenSeats(1),...balcony])
+  return deck
+ }):readField(id))
+ return fields.get(id)
+}
+async function getGroup(id){
+ const [scope,file]=id.split('/')
+ if(!cache.has(id)){
+  const p=(scope==='H'?clinicMesh:mallMesh)(scope==='H'&&file==='structure'?'passages':file,lite||file==='district'||file==='crossings')
+  cache.set(id,p.catch(error=>{cache.delete(id);throw error}))
+ }
+ const g=await cache.get(id)
+ if(!entries.has(id)){
+  entries.set(id,g);scene.add(g);g.visible=false
+  for(const o of g.children){
+   if(id==='T/interior')removeTreads(o)
+   if(!q.has('plain'))enrich(o,id==='T/walkdecks'||id==='T/landing'?'T/plan':id,lite,()=>dirty=true)
+   if(o.material.name==='shine'){o.material.emissive.set('#ffe4bc');o.material.emissiveIntensity=.74}
+   if(o.material.name==='heliolite'&&scope==='H'){o.material.opacity=.108;o.material.metalness=.15;o.material.envMapIntensity=.63;o.material.depthWrite=false}
+   if(o.material.name==='laminate'){o.material.opacity=scope==='H'?.093:.177;o.material.envMapIntensity=.745}
+   if(scope==='H'&&o.name.includes('Doors'))o.castShadow=false
+   if(scope==='H'&&o.name.includes('Hardware'))o.castShadow=false
+   if(file==='rahman'||file==='district'&&(!/^Mudallal|^Atifiya . (?:iron|brick|house|canopies|lemon|roofs|street fa|forecourts)|Urban footprints . near|^Karkh|^Buratha|^Riverwalk|^Corniche|^Terrace|^Phoenix|^Canopy|^hazel|^olive-tree|Bustan|Near field|Golden Fitness/i.test(o.name)&&o.userData.role!=='traffic'))o.castShadow=false
+  }
+  if(id==='H/district')grounding(g)
+  depot?.add(g)
+ }
+ return g
+}
+function sources(){
+ if(mode==='gallery')return ['T/interior','T/continuation','T/spire']
+ if(mode==='parking')return ['T/walkb1']
+ if(mode==='square')return ['T/spire','T/b1']
+ if(mode==='high')return lv===4?['T/spire','T/landing','T/continuation']:['T/spire','T/walkdecks']
+ return ['H/shell','H/structure','H/equipment','H/inside','H/grounds']
+}
+let nearWell=false
+const well=()=>clinic&&lv<=1&&(Math.abs(y-95.53)<14&&Math.abs(x+17.086)<17||Math.abs(y-92.33)<19&&Math.abs(x+35.14)<11||Math.abs(y-130.07)<24&&Math.abs(x+97.286)<15)
+const betweenRuns=(X,Y)=>256.82<X&&X<279.81&&161.667<Y&&Y<169.197
+function configure(extra=[]){
+ const names=sources().concat(extra)
+ nearWell=well()
+ for(const [id,g]of entries){
+  g.visible=names.includes(id)
+  if(!g.visible)continue
+  for(const o of g.children){
+   let on=true
+   const {role,level:l}=o.userData
+   if(id==='H/structure'){
+    if(/Doors|Hardware/.test(o.name))on=false
+    else on=role==='plate'?lv===0||l===lv||l===lv+1:l===lv||lv===0&&l>0&&/Partitions|Structure/.test(o.name)
+    if((nearWell||assisted?.r.med)&&l<=1&&!/Doors|Hardware/.test(o.name))on=true
+    if((nearWell||assisted?.r.med)&&role==='plate'&&l===2)on=true
+   }
+   if(id==='H/equipment'||id==='H/inside')on=l===lv||!!((nearWell||assisted?.r.med)&&l<=1)
+   if(id==='T/walkdecks')on=l===lv
+   if(mode==='high'&&lv===4&&id==='T/continuation')on=l===3&&/Skylight/.test(o.name)
+   if(id==='T/interior'){
+    if(/Loadbearing outline|34\.754m|Low-iron insulating/.test(o.name))on=false
+    if(/walker|hiker/.test(o.name)&&!o.userData.still){
+      const M=new T.Matrix4()
+      if(o.isInstancedMesh){
+       for(let k=0;k<o.count;k++){
+        o.getMatrixAt(k,M)
+        if(betweenRuns(M.elements[12],M.elements[13]))o.setMatrixAt(k,M.makeTranslation(0,0,-525))
+       }
+       o.instanceMatrix.needsUpdate=true
+      }else o.userData.onStairs=betweenRuns(o.position.x,o.position.y)
+      o.userData.still=true
+    }
+    if(o.userData.onStairs)on=false
+   }
+   if(id==='T/spire'&&mode==='square'&&o.name.includes('Arrival • sliding leaves'))on=false
+   if(id==='T/spire'&&mode==='gallery'){
+    on=['site','water','gardens','traffic','vehicle'].includes(role)
+    if(/Colonnade|Arcade piers|Bronze shoes/i.test(o.name))on=true
+   }
+   if(id==='T/spire'&&o.material.name==='envelope'){
+    if(!o.userData.fullGlass){
+      o.userData.fullGlass=o.material
+      const pane=o.material.clone()
+      pane.name='envelope';pane.transparent=true;pane.depthWrite=false;pane.forceSinglePass=true
+      pane.color.set('#98bed0');pane.opacity=.122;pane.metalness=.305;pane.roughness=.102;pane.envMapIntensity=.71
+      o.userData.thin=pane
+    }
+    o.material=mode==='high'?o.userData.thin:o.userData.fullGlass
+    o.castShadow=mode!=='high'
+   }
+   if(id==='T/b1'&&mode==='square')on=role==='ramp'||role==='parking'
+   o.visible=on
+  }
+ }
+ visibility.invalidate()
+ scene.fog=new T.FogExp2('#e7e1d7',mode==='parking'?.002:mode==='gallery'?.001139:.000572)
+}
+function radiance(){
+ riverLight(twilight)
+ const street=outdoor()&&mode==='clinic'
+ const bistro=street&&closeBy(field.tea,x,y)
+ lamp.exposure(vec(x,y,z+1.6),mode==='square'?69:mode==='gallery'?42:bistro?16:23,z-.26,true,mode!=='square'&&!street,bistro)
+ scene.background=twilight?evening:daylight;scene.backgroundIntensity=twilight?.912:1.07
+ const S=scene.children.find(o=>o.isDirectionalLight&&o.castShadow)
+ S.color.set(twilight?'#ffb770':'#fff0dd')
+ if(twilight)S.intensity=mode==='square'?2.215:1.667
+ const H=scene.children.find(o=>o.isHemisphereLight)
+ H.intensity=mode==='parking'?1.56:clinic?1.629:mode==='gallery'?1.628:1.243
+ if(street&&!twilight){H.intensity=1.172;S.intensity=3.273}
+ H.color.set(clinic?'#fff3e6':mode==='gallery'?'#fff8ed':'#e3edf3')
+ H.groundColor.set(mode==='parking'?'#cec1ae':clinic?'#ddc7a9':'#d3bea2')
+ scene.environmentIntensity=mode==='square'?.44:mode==='high'?.548:clinic?.435:.512
+ if(street){H.color.set('#e8edfe');H.groundColor.set('#d9c5a6');scene.environmentIntensity=.342}
+ if(twilight){
+   H.intensity*=clinic?.917:.796
+   H.color.set(clinic?'#ffecd8':'#ecddf2')
+   H.groundColor.set('#946655')
+   scene.environmentIntensity*=.733
+ }
+ sundown(twilight)
+ const roofed=!street&&mode!=='square'&&lv!==39
+ lamp.lighting?.(field.rules?0:z,roofed,roofed?(mode==='parking'?.16:mode==='clinic'?.89:1.):0.,twilight)
+ fx=x;fy=y;gpu.shadowMap.needsUpdate=true;dirty=true
+}
+function label(){
+ const med=mode==='clinic'
+ const fromStair=['escalator','malldown','upperstep','upperdown','hospitalstep','hospitaldown'].includes(site)
+ const down=['malldown','upperdown','hospitaldown'].includes(site)
+ for(const link of document.querySelectorAll('#projects a')){
+  const isH=link.id==='toH'
+  link.textContent=isH?t('المستشفى','Hospital'):t('البرج','Tower')
+  link.setAttribute('aria-current',isH===med?'page':'false')
+  link.href=isH===med?'../review/?lang='+(en?'en':'ar')+'#'+(med?'hospital':'tower')+'/'+(fromStair?'steps':place[8]):'walk.html?v=66'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(fromStair?(isH?(down?'hospitaldown':'hospitalstep'):(down?'malldown':'escalator')):isH?'welcome':'hall')
+ }
+
+ setText('name',place[+en]);setText('lift',deck())
+ const via=q.get('via')||''
+ const k=site===q.get('start')&&/^[a-z][a-z0-9-]{0,31}$/.test(via)?via:place[8]
+ $('back').href='../review/?lang='+(en?'en':'ar')+'#'+(med?'hospital':'tower')+'/'+(fromStair?'steps':k)
+ $('headline').textContent=place[+en]
+}
+function cancel(keepInput=false){
+ routeID++;pending=null;xv=yv=0
+ if(keepInput!==true)clearManualInput()
+ if(auto)path=[];auto=false;goalName='';turnGoal=null
+}
+async function openPlace(id,first=false,arrival=null,portal=null){
+ const serial=++job
+ if(menu.open)menu.close()
+ const old=mode
+ cancel(portal?.walk===false);sitting=null;settle=0;$('takeSeat').hidden=true;assisted=null;inLift=false;nearby=null;path=[];ready=false;hideHelp()
+ site=id;place=row(id);lensAngle();cam.updateProjectionMatrix()
+ const fieldKey=place[2]
+ mode=zones.find(k=>fieldKey.startsWith(k))
+ // Improve far-ground depth at the elevated lookout. Near clearance remains within the pedestrian radius.
+ cam.near=mode==='high'?.135:.069;cam.updateProjectionMatrix()
+ lv=id==='wardwest'?8:id==='staff'||id==='bedview'?9:+(/^clinic[2-9](?:_|$)/.test(id)?id[6]:fieldKey.slice(mode.length))
+ clinic=mode==='clinic'
+ label()
+ if(!arrival&&(first||old!==mode))$('loading').classList.remove('off')
+ status.textContent=t('تهيئة الممرات','Preparing walkways')
+ const nearStreet=clinic&&(surrounds.includes(id)||['eastlounge','eastentry','eastglazing','eastwindow','southward'].includes(id))
+ const building=sources()
+ const primary=mobileBudget?loadBatches(building,getGroup,()=>serial===job):Promise.all(building.map(getGroup))
+ const district=nearStreet&&!mobileBudget?getGroup('H/district').catch(()=>null):null
+ const results=await Promise.all([fieldKey==='clinic0'?campus():getField(fieldKey),primary,district])
+ // An exterior destination needs the neighbourhood in its very first frame.
+ if(serial===job&&nearStreet&&mobileBudget)await getGroup('H/district').catch(()=>null)
+ if(serial!==job)return
+ field=results[0]
+ await arrangeSeats(field,fieldKey)
+ if(serial!==job)return
+ status.textContent=t('تحضير الإضاءة','Preparing the light')
+ z=field.z+(mode==='clinic'&&lv>2?5*(lv-2):0)
+ if(!q.has('plain'))illumination(fieldKey,fieldKey==='clinic0'?0:z,()=>dirty=true)
+ const p=portal&&field.nearest(...portal.from,2)||field.nearest(place[3],place[4],13,4)||field.nearest(place[3],place[4],32)
+ if(!p)throw Error('No clear space in '+fieldKey)
+ ;[x,y]=p
+ if(field.rules||mode==='square')z=ground(x,y)
+ const datum=fieldKey==='clinic0'?0:z
+ visibility.zone(fieldKey,datum)
+ pitch=place[7];yaw=Math.atan2(place[5]-x,place[6]-y);bob=pace=phase=0
+ movingStairs.zone(mode,lv);doors.zone(fieldKey,mode==='square'?.835:datum)
+ const cabin=lifts.zone(fieldKey,lv,datum,arrival)
+ if(cabin){
+  x=cabin.x;y=cabin.y;z=datum;yaw=cabin.yaw;pitch=cabin.pitch
+  tell(t('وصلت إلى ','Arrived on ')+deck(),1453)
+ }
+ doors.tick(x,y,z,portal?.instant?1:0);lifts.tick(x,y,z,0,false)
+ const extras=mode==='parking'?[]:clinic?['H/district']:['T/district','T/rahman','T/crossings']
+ configure(extras.filter(key=>entries.has(key)));radiance()
+ dirty=true;ready=true;rest=false
+ updateCamera()
+ if(!document.hidden&&!cooldown())lamp.paint(false)
+ mapNow();wakeWalk()
+ $('loading').classList.add('off');host.focus({preventScroll:true})
+ if(portal?.walk)goTo(place[3],place[4],id)
+ if(first&&q.has("sit")&&site==="manawi")takeSeat()
+ if(!assisted&&!sitting)escalators()
+ stairHint()
+ if(!nearby&&first&&!interaction&&!closeBy(field.tea,x,y)){$('help').classList.add('on');helpTimer=setTimeout(hideHelp,6480)}
+ // Escalators and lifts request their landing grid on boarding. On smaller
+ // devices avoid decoding the other two 13 MB floors on every new visit.
+ if(mode==='gallery'&&!mobileBudget){
+  for(const id of ['gallery0','gallery1','gallery2'])getField(id).catch(console.warn)
+ }
+ for(const extra of extras){
+  if(entries.has(extra))continue
+  if(mobileBudget)await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+  if(serial!==job)return
+  try{await getGroup(extra)}catch(e){console.warn(e);continue}
+  if(serial===job){configure(extras);gpu.shadowMap.needsUpdate=true;dirty=true;wakeWalk()}
+ }
+}
+function fallback(err){
+ console.error(err);ready=false
+ const e=$('loading');e.className='error'
+ $('headline').textContent=t('تعذّر فتح المشي هنا','Walk unavailable')
+ status.textContent=t('تگدر تكمل الجولة بالصور من هذا الجهاز.','Continue with the rendered views on this device.')
+ const a=document.createElement('a');a.href=$('back').href;a.textContent=t('افتح الجولة','Open the tour');e.append(a)
+}
+function visit(id){
+ if(menu.open)menu.close()
+ if(location.hash==='#'+id)openPlace(id).catch(fallback)
+ else location.hash=id
+}
+addEventListener('hashchange',()=>openPlace(keyFromURL()).catch(fallback))
+addEventListener('baghdad-surface',()=>dirty=true)
+addEventListener('resize',resize)
+function mapNow(){(field.inset&&z>-.026&&field.inset.safe(x,y)?field.inset:field).draw($('map'),x,y,yaw,path);mapLast=performance.now()}
+
+// The local longitudinal axis of each 5 m rise is transformed with the linked escalator.
+let inLift=false,nearby=null
+const readyExtras=()=>['H/district','T/district','T/rahman','T/crossings'].filter(k=>entries.get(k)?.visible)
+function escalators(dx=0,dy=0){
+ if((mode!=='gallery'&&!clinic)||assisted||lifts.riding||sitting)return false
+ const n=nearby=approachLane(clinic,lv,x,y)
+ if(!boarding(n,dx,dy))return false
+ const {r,side}=n
+ const goal=mode+(lv+side)
+ cancel(true);path=[];auto=false
+ const journey=assisted=beginRide(n,z)
+ journey.looked=false
+ journey.name=side>0?r.down:r.up
+ journey.dest=lv+side
+ nearby=null;dirty=true
+ const next=goal==='clinic0'?campus():getField(goal)
+ next.then(async target=>{
+  if(assisted!==journey)return
+  await arrangeSeats(target,goal)
+  if(assisted===journey)journey.next=target
+ }).catch(()=>{
+  if(assisted!==journey)return
+  assisted=null;visit(side>0?r.up:r.down)
+  tell(t('تعذّر تحميل الطابق','Could not load floor'))
+ })
+ if(clinic)configure(readyExtras())
+ hideHelp();$('message').classList.remove('on')
+ return true
+}
+function ride(dt){
+ const a=assisted
+ const p=advance(a,dt)
+ x=p.x;y=p.y;z=p.z
+ bob*=Math.exp(-dt*9);pace=0
+ if(!a.looked&&!drag&&!reduce){
+  const onward=a.dir*pi*.5
+  yaw+=shortest(onward-yaw)*(1-Math.exp(-dt*3.6))
+  const aim=a.side>0?.19:-.417
+  pitch+=((-.068+(aim+.068)*p.look)-pitch)*(1-Math.exp(-dt*3.25))
+ }
+ if(!p.done||!a.next)return
+ const n=a.next.nearest(x,y,1.02)
+ if(!n){visit(a.name);return}
+ lv=a.dest;field=a.next;[x,y]=n;z=clinic?5*lv:field.z
+ const key=mode+lv
+ if(!q.has('plain'))illumination(key,z,()=>dirty=true)
+ site=a.name;place=row(site)
+ history.replaceState(null,'','#'+site)
+ assisted=null;nearby=null;cancel(true)
+ visibility.zone(key,z);movingStairs.zone(mode,lv);doors.zone(key,z);lifts.zone(key,lv,z)
+ configure(readyExtras());radiance();label()
+ // Keep looking in the same direction. Never spin a rider around on arrival.
+ setText('name',t('بسطة السلّم','Landing')+' · '+deck())
+ tell(t('وصلت إلى ','Arrived on ')+deck(),1800)
+}
+function aimAtStairs(screenX){
+ if(!nearby||Math.sin(yaw)*nearby.dir<.34||Math.abs(screenX-innerWidth/2)>innerWidth*.26)return false
+ const {r,side,dir,threshold}=nearby
+ goTo(r.x-dir*(threshold-.23),r.y+r.lane*side)
+ return true
+}
+function stairHint(){
+ const el=$('onBelt'),a=assisted||nearby
+ if(!a||sitting||pending||lifts.riding||!ready||!assisted&&(Math.sin(yaw)*a.dir<.26||Math.abs(a.offset)>a.r.lane*2+.62)){
+  el.hidden=true;return
+ }
+ hideHelp()
+ el.hidden=false;el.classList.toggle('riding',!!assisted)
+ const up=a.side>0
+ const next=lv+a.side
+ const target=next===0?t('الأرضي','Ground'):t('الطابق ','Level ')+next
+ const key=(assisted?'r':a.aligned?'a':'w')+target
+ if(el.dataset.stage!==key){
+  el.dataset.stage=key
+  el.querySelector('i').textContent=up?'↗':'↘'
+  el.querySelector('b').textContent=assisted?(up?t('صعود إلى ','Up to '):t('نزول إلى ','Down to '))+target:
+   a.aligned?(up?t('امشِ للأمام للصعود','Walk forward to ride up'):t('امشِ للأمام للنزول','Walk forward to ride down')):
+   t('اتبع السهم الأخضر','Follow the green arrow')
+ }
+ const p=assisted?(a.travel+a.gap)/(a.finish+a.gap):0
+ el.style.setProperty('--trip',String(p))
+}
+const shortest=u=>Math.atan2(Math.sin(u),Math.cos(u))
+function step(dx,dy){
+ const count=Math.max(1,Math.ceil(Math.hypot(dx,dy)*(field.inset?16:field.res)*1.7))
+ dx/=count;dy/=count
+ const prevX=x,prevY=y
+ for(let j=0;j<count;j++){
+  // The two lanes are separated by a handrail. Never pull a pedestrian
+  // across it, or allow a wrong-way approach to clip into the escalator.
+  if((clinic||mode==='gallery')&&nearby){
+   const n=approachLane(clinic,lv,x+dx,y+dy)
+   if(n&&Math.abs(n.offset+n.side*n.r.lane)<n.r.lane+.58&&n.gap<n.r.lip+.25&&dx*n.dir>0)dx=0
+  }
+  if(!doors.allows(x,y,x+dx,y+dy)||!lifts.allows(x,y,x+dx,y+dy))break
+  if(field.safe(x+dx,y+dy)){x+=dx;y+=dy;continue}
+  if(field.safe(x+dx,y)){x+=dx;continue}
+  if(field.safe(x,y+dy)){y+=dy;continue}
+  // Slide tangentially along a diagonal wall.
+  const h=field.step
+  let nx=field.room(x+h,y)-field.room(x-h,y),ny=field.room(x,y+h)-field.room(x,y-h)
+  const length=nx*nx+ny*ny
+  if(length>0){
+   const d=(dx*nx+dy*ny)/length
+   const a=x+dx-d*nx,b=y+dy-d*ny
+   if(field.safe(a,b)){x=a;y=b}
+  }
+ }
+ return Math.hypot(prevX-x,prevY-y)
+}
+let sitting=null,settle=0,pending=null
+function chairHint(){
+ const button=$('takeSeat')
+ button.hidden=!ready||assisted||(!sitting&&!pending&&!(closeBy(field.tea,x,y)))
+ if(button.hidden)return
+ const label=pending?t('توقّف','Stop'):sitting?.standing?t('جلوس','Sit'):sitting?t('انهض','Stand up'):t('اقعد على كرسي','Take a seat')
+ if(button.querySelector('b').textContent!==label)button.querySelector('b').textContent=label
+ button.setAttribute('aria-pressed',String(!!sitting&&!sitting.standing))
+ if($('help').classList.contains('on'))hideHelp()
+}
+function takeSeat(){
+ if(!ready||assisted||menu.open)return
+ if(sitting){sitting.standing=!sitting.standing;turnGoal=null;dirty=true;chairHint();return}
+ if(pending){cancel();dirty=true;chairHint();return}
+ if(!(closeBy(field.tea,x,y)))return
+ const dest=approach(field,x,y,yaw)
+ if(!dest){tell(t('اقترب من جانب الكرسي','Move beside a chair'));return}
+ cancel()
+ pending=dest.chair;auto=true;path=dest.path;dirty=true;motion=0
+ if(!path.length)arrived()
+ chairHint()
+}
+$('takeSeat').onclick=takeSeat
+function posture(dt,f,d){
+ if(!sitting)return false
+ if(f||d||path.length){sitting.standing=true;turnGoal=null}
+ const a=settle
+ settle=clamp(settle+(sitting.standing?-1:1)*(reduce?1:dt*1.16),0,1)
+ if(a!==settle)dirty=true
+ if(!settle)sitting=null
+ return !!sitting
+}
+function atGarden(){return clinic&&lv<=1&&x>-106.87&&x<-88.4&&y>112&&y<150.6}
+let interaction=''
+function actionHint(){
+ let hint='',icon='iGame'
+ interaction=''
+ if(assisted||lifts.riding||!ready||pending||sitting&&!sitting.standing){}
+ else if(lifts.near&&!auto){
+  hint=lifts.hint();interaction='cabin';icon='iLayers'
+ }
+ else if(nearby){
+  // The non-interactive direction hint replaces the old action button.
+ }else if(auto&&path.length&&['@enter','@exit','foyer','forecourt'].includes(goalName)){
+  hint=t('توقّف','Stop');interaction='stop';icon='iClose'
+ }else if(!auto&&mode==='square'&&Math.abs(x-181.389)<6.132&&y>195.273&&y<215.713&&Math.cos(yaw)<-.26){
+  hint=t('ادخل برج الزمن','Enter the tower');interaction='@enter'
+ }else if(!auto&&mode==='gallery'&&lv===0&&Math.abs(x-206.976)<3.323&&y>199.186&&y<206.51&&Math.cos(yaw)>.29){
+  hint=t('اخرج للساحة','Exit to the plaza');interaction='@exit'
+ }else if(atGarden()){
+  if(auto&&path.length){hint=t('توقّف','Stop');interaction='stop';icon='iClose'}
+  else{
+   const dest=y>142.9?'garden':'cascade'
+   hint=dest==='garden'?t('ارجع لمدخل الحديقة','Return to garden entry'):t('تمشّى للشلّال','Walk to waterfall')
+   interaction=dest+(lv===0?'0':'')
+  }
+ }
+ const button=$('engage')
+ button.hidden=!hint
+ if(!hint)return
+ if(button.querySelector('b').textContent!==hint){
+  setText('engage',hint)
+  button.querySelector('use').setAttribute('href','#'+icon)
+ }
+ if($('help').classList.contains('on'))hideHelp()
+}
+function engage(){
+ if(!ready||assisted||menu.open||!interaction)return
+ if(interaction==='@enter'||interaction==='@exit'){
+  if(reduce)visit(interaction==='@enter'?'foyer':'forecourt')
+  else if(interaction==='@enter')goTo(181.389,195.872,'@enter')
+  else goTo(206.974,205.381,'@exit')
+  return
+ }
+ if(interaction==='stop'){cancel();dirty=true;return}
+ if(interaction==='cabin'){lifts.engage();return}
+ const a=row(interaction)
+ if(a)goTo(a[3],a[4],interaction)
+}
+$('engage').onclick=engage
+function updateCamera(){
+ chairHint();actionHint();stairHint()
+ const sway=reduce||assisted?0:pace*.0136*Math.sin(phase*.5)
+ cam.position.set(x+Math.cos(yaw)*sway,y-Math.sin(yaw)*sway,z+1.607+(reduce?0:bob))
+ if(sitting){
+  const k=settle*settle*(3-2*settle)
+  cam.position.x+=(sitting.x+sitting.u*.036-cam.position.x)*k
+  cam.position.y+=(sitting.y+sitting.v*.036-cam.position.y)*k
+  cam.position.z+=(sitting.z+1.184-cam.position.z)*k
+ }
+ cam.lookAt(cam.position.x+Math.sin(yaw)*Math.cos(pitch),cam.position.y+Math.cos(yaw)*Math.cos(pitch),cam.position.z+Math.sin(pitch))
+ cam.updateMatrixWorld()
+ if(!q.has('raw')&&!lifts.closed)visibility.update()
+}
+const down=k=>held.has(k)?1:0
+function move(dt,now){
+ if(menu.open||document.hidden)return false
+ if(lifts.riding){
+  const v=lifts.during(dt,{x,y,yaw,pitch})
+  if(v){x=v.x;y=v.y;yaw=v.yaw;pitch=v.pitch}
+  return true
+ }
+ if(assisted){for(let rest=dt;assisted&&rest>0;rest-=.032)ride(Math.min(rest,.032));return true}
+ let f=down('KeyW')+down('ArrowUp')-down('KeyS')-down('ArrowDown')+stick.y
+ let d=down('KeyD')-down('KeyA')+stick.x
+ inLift=lifts.near
+ const rot=down('ArrowRight')-down('ArrowLeft')+down('KeyE')-down('KeyQ')
+ const elevation=down('PageUp')-down('PageDown')
+ if(rot)yaw+=dt*rot*1.368
+ if(elevation)pitch=clamp(pitch+dt*elevation,-1.371,1.384)
+ const fast=held.has('ShiftLeft')||held.has('ShiftRight')
+ let speed=fast?4.256:1.761
+ const length=Math.max(1,Math.hypot(f,d));f/=length;d/=length
+ let tx=(f*Math.sin(yaw)+d*Math.cos(yaw))*speed,ty=(f*Math.cos(yaw)-d*Math.sin(yaw))*speed
+ if(f||d||rot||elevation){routeID++;pending=null;path=[];auto=false;goalName='';turnGoal=null;hideHelp()}
+ if(turnGoal){
+  const a=shortest(turnGoal[0]-yaw),b=turnGoal[1]-pitch,k=reduce?1:1-Math.exp(-dt*5.7)
+  yaw+=reduce?a:clamp(a*k,-dt*1.89,dt*1.89)
+  pitch+=b*k;dirty=true
+  if(Math.abs(a)+Math.abs(b)<.003)turnGoal=null
+ }
+ if(posture(dt,f,d))return !!(rot||elevation)
+ if(path.length){
+  const [px,py]=path[0],distance=Math.hypot(px-x,py-y)
+  if(distance<.086){if(field.safe(px,py)&&field.segment(x,y,px,py)){x=px;y=py}xv=yv=0;path.shift();if(!path.length)arrived()}
+  else{
+   speed=Math.min(distance/Math.max(.00001,dt),fast?4.41:atGarden()?1.615:2.428)
+   tx=(px-x)/distance*speed;ty=(py-y)/distance*speed
+   if(!drag&&now-lastMoved>930){
+    const glance=goalName==='@in'&&path.length===1&&distance<1.74&&!reduce?lifts.glance:null
+    yaw+=clamp(shortest((glance??Math.atan2(tx,ty))-yaw),-dt*2.621,dt*2.621)
+    if(glance!==null)pitch+=(-.119-pitch)*(1-Math.exp(-dt*4.372))
+   }
+   xv=tx;yv=ty
+  }
+ }
+ const a=1-Math.exp(-dt*(f||d?9.81:13.248))
+ xv+=(tx-xv)*a;yv+=(ty-yv)*a
+ const onFoot=Math.hypot(xv,yv)>.013
+ if(!onFoot){xv=yv=0}
+ if(onFoot&&escalators(xv,yv))return true
+ const delta=onFoot?step(xv*dt,yv*dt):0
+ if(path.length&&delta<dt*.071&&Math.hypot(tx,ty)>.153){
+  if((motion+=dt)>1.262){pending=null;path=[];auto=false;tell(t('توقّف المسار عند حاجز','An obstacle blocks this route'))}
+ }else motion=0
+ const plank=atGarden()&&Math.abs(x+97.286)<.556&&[116.59,125.121,128.047,139.06].some(u=>Math.abs(y-u-.42)<.635)
+ if(!auto&&(f||d)&&delta>.00001){
+  if(mode==='square'&&Math.abs(x-181.389)<.94&&y<195.999&&y>195.28&&ty<-.121){
+   crossEntry(true,false);return true
+  }
+  if(mode==='gallery'&&lv===0&&Math.abs(x-206.974)<1.321&&y>205.312&&y<205.957&&ty>.121){
+   crossEntry(false,false);return true
+  }
+ }
+ const targetZ=(field.rules||mode==='square'?ground(x,y):clinic&&lv===1?5:z)+(plank?.115:0)
+ const settling=Math.abs(bob)>.00032||Math.abs(z-targetZ)>.00045
+ if(field.rules||mode==='square'||clinic&&lv===1)z+=(targetZ-z)*(reduce?1:1-Math.exp(-dt*13.4))
+ pace+=(Math.min(1,delta/Math.max(dt,.001))*.98-pace)*(1-Math.exp(-dt*15))
+ phase+=delta*(fast?4.248:6.01)
+ bob=pace*(.0168*Math.sin(phase)+.0038*Math.cos(2*phase))
+ if(nearWell!==well()){configure(readyExtras());radiance()}
+ if(Math.hypot(x-fx,y-fy)>(field.rules?8.645:14.634))radiance()
+ return !!(onFoot||rot||elevation||settling||path.length)
+}
+let studyLine
+function inspectRoom(){
+ if(!q.has('survey'))return
+ if(!studyLine){
+  studyLine=document.createElement('output')
+  studyLine.style.cssText='position:fixed;bottom:4px;left:0;max-width:92%;font:12px/16px monospace;background:#123c;color:white;white-space:pre;direction:ltr;z-index:9;pointer-events:none'
+  document.body.append(studyLine)
+ }
+ const sight=new T.Raycaster()
+ sight.setFromCamera(new T.Vector2(0,0),cam);sight.far=17
+ const list=[]
+ scene.traverseVisible(e=>{if(e.isMesh&&!['foliage','urban','traffic'].includes(e.userData.role))list.push(e)})
+ const hits=sight.intersectObjects(list,false).slice(0,5)
+ const picture=list.find(k=>k.material.name==='watercolour')
+ studyLine.textContent='Level '+lv+' • '+cam.position.toArray().map(i=>i.toFixed(3)).join(' ')+' | art '+(picture?.count??'off')+' map '+(picture?.material.map?.image?.width||0)+' '+(picture?.material.name||'')+'\n'+hits.map(({distance:d,object:e})=>d.toFixed(3)+' m  '+e.name+' / '+e.material.name).join('\n')
+}
+import {beforeScene,cooldown,pace as frameInterval} from './preview-heat.js?v=3'
+addEventListener('preview-rest',()=>{clearManualInput();if(document.pointerLockElement===host)document.exitPointerLock?.()})
+let idleTimer=0
+function queueWalk(){
+ if(!updateID&&ready&&!document.hidden&&!menu.open&&!cooldown())updateID=requestAnimationFrame(frame)
+}
+// Let a quiet mobile scene sleep between occasional checks for late textures.
+// Touch input always wakes it immediately, with no accumulated motion.
+function wakeWalk(){
+ if(idleTimer){clearTimeout(idleTimer);idleTimer=0}
+ if(!updateID)time=performance.now()-16
+ queueWalk()
+}
+function resumeWalk(){dirty=true;time=performance.now();wakeWalk()}
+addEventListener('preview-resume',resumeWalk)
+addEventListener('pageshow',resumeWalk)
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){
+  cancelAnimationFrame(updateID);updateID=0
+  clearTimeout(idleTimer);idleTimer=0
+ }else resumeWalk()
+})
+if(mobileBudget)for(const type of ['pointerdown','pointermove','wheel','keydown','resize','click'])
+ addEventListener(type,wakeWalk,{capture:true,passive:true})
+function frame(now){
+ updateID=0
+ if(!ready||cooldown()||document.hidden||menu.open)return
+ if(now-time<frameInterval(lite?31.2:20.3))return queueWalk()
+ // Manual collision checks use bounded steps. Belts keep wall-clock time even
+ // on a slow phone. Break the interval into small steps without drawing each one.
+ const elapsed=Math.max(.00001,Math.min(1.25,(now-time)*.001))
+ const dt=assisted?elapsed:Math.min(.088,elapsed)
+ time=now
+ if(Math.abs(viewZoom-goalZoom)>.001){
+  viewZoom+= (goalZoom-viewZoom)*(reduce?1:1-Math.exp(-dt*14.2))
+  cam.zoom=viewZoom;cam.updateProjectionMatrix();dirty=true
+ }
+ const walk=move(dt,now)
+ if(!ready)return
+ if(mobileBudget){
+  const scale=dynamicScale(now,elapsed*1000,walk||now-lastMoved<100||lifts.riding)
+  if(scale!==walkingScale){walkingScale=scale;resize()}
+ }
+ const clock=doors.tick(x,y,z,dt)
+ const cab=lifts.tick(x,y,z,dt,auto)
+ const belt=movingStairs.tick(x,y,z,now,walk||dirty,assisted,elapsed,!!nearby&&nearby.dir*Math.sin(yaw)>.25)
+ const moved=walk||dirty||cab||belt||clock
+ if(!walk&&!assisted&&!sitting&&!lifts.riding&&ready)escalators()
+ if(moved){
+  updateCamera()
+  if(lifts.closed){
+   // Only the sealed cabin is visible here. Leave the preloaded floor outside the draw pass.
+   const hidden=[]
+   for(const g of entries.values())if(g.visible){hidden.push(g);g.visible=false}
+   try{lamp.paint(false)}finally{for(const g of hidden)g.visible=true}
+  }else lamp.paint(false)
+  if((walk||dirty||cab)&&now-mapLast>(mobileBudget?65:37))mapNow()
+  rest=false;dirty=false
+  lastRendered=now
+ }else if(!rest&&now-lastRendered>175){
+  lamp.paint(true);mapNow();rest=true;inspectRoom()
+ }
+ if(mobileBudget&&rest&&!dirty&&!held.size&&!drag&&!locked&&swipe===null&&!path.length&&!assisted&&!lifts.riding){
+  idleTimer=setTimeout(()=>{idleTimer=0;queueWalk()},180)
+ }else queueWalk()
+}
+let lastRendered=0
+function head(dx,dy){
+ if(assisted&&(dx||dy))assisted.looked=true
+ turnGoal=null
+ yaw+=dx;pitch=clamp(pitch-dy,-1.354,1.413)
+ lastMoved=performance.now();dirty=true;hideHelp()
+}
+let goalName='',turnGoal=null
+// The surveyed arrival and the Revit vestibule have independent coordinate systems.
+function crossEntry(inside,walk){
+ const id=inside?'foyer':'forecourt'
+ history.pushState(null,'','#'+id)
+ openPlace(id,false,null,{walk,instant:true,from:inside?[206.974,205.149]:[181.396,196.476]}).catch(fallback)
+}
+function arrived(){
+ auto=false;xv=yv=0;dirty=true
+ if(pending){
+  sitting={...pending,standing:false};pending=null;settle=0
+  const court=sitting.kind==='lounge'&&atGarden()
+  const focus=court?Math.atan2(-97.286-sitting.x,(sitting.y<120?120.16:133.95)-sitting.y):sitting.yaw
+  turnGoal=[court?sitting.yaw+clamp(shortest(focus-sitting.yaw),-1.11,1.11):focus,sitting.kind==='bench'?-.057:sitting.kind==='lounge'?(court?-.162:mode==='high'?-.104:-.051):sitting.kind==='cafe'?-.207:sitting.x<0?-.341:-.351]
+  return
+ }
+ const name=goalName;goalName=''
+ if(name==='@enter'||name==='@exit'){crossEntry(name==='@enter',true);return}
+ if(name==='@in'||name==='@out'){
+  if(name==='@out'){
+   if(lifts.glance!==null)turnGoal=[pi,-.034]
+   else if(clinic)turnGoal=[lv<2?-1.455:Math.atan2(51.977-x,103.77-y),-.047]
+   else if(mode==='high'&&lv===14)turnGoal=[2.827,-.082]
+   tell(deck(),1024)
+  }
+  return
+ }
+ if(!name){tell(t('وصلت','Arrived'),1090);return}
+ const goal=row(name)
+ site=name;place=goal;label()
+ history.replaceState(null,'','#'+name)
+ tell(t('وصلت إلى ','Reached ')+goal[+en],1670)
+ if(!drag&&performance.now()-lastMoved>580){
+  turnGoal=[Math.atan2(goal[5]-x,goal[6]-y),goal[7]]
+ }
+}
+let routeID=0,worker,retire,finish
+function stopRouter(){clearTimeout(retire);worker?.terminate();worker=null;finish=null}
+function smallGrid({grid,w,h,key,radius,res,z,origin}){return {grid,w,h,key,radius,res,z,origin}}
+function goTo(a,b,goal=''){
+ pending=null;if(sitting)sitting.standing=true
+ const route=++routeID
+ const fo=field,ox=x,oy=y
+ function take(p){
+  if(route!==routeID||!ready||field!==fo||assisted||lifts.riding||Math.hypot(x-ox,y-oy)>.27)return
+ if(!p){tell(t('ماكو مسار مفتوح لهنا بهذا الطابق','No open path on this level'));return}
+ goalName=goal;turnGoal=null;motion=0
+ path=p;auto=true;dirty=true;mapNow()
+  if(!path.length)arrived()
+  else tell(t('اضغط أي زر حركة حتى تتوقف','Move manually to stop'),1627)
+ }
+ if(field.inset&&Math.hypot(x-a,y-b)>24&&typeof Worker==='function'){
+  path=[];auto=false;motion=0;xv=yv=0
+  const sync=()=>{if(route===routeID)take(fo.route(ox,oy,a,b))}
+  try{
+   clearTimeout(retire)
+   const grids=worker?null:[smallGrid(fo),smallGrid(fo.inset)]
+   if(!worker){
+    worker=new Worker(new URL('./waypoints.js?v=4',import.meta.url),{type:'module'})
+    worker.onmessage=({data})=>{
+     clearTimeout(retire);retire=setTimeout(stopRouter,19600)
+     if(data.id===routeID)finish?.(data.path)
+    }
+    worker.onerror=()=>{const retry=finish;stopRouter();retry?.(undefined)}
+   }
+   finish=p=>p===undefined?sync():take(p)
+   worker.postMessage({id:route,grids,points:[ox,oy,a,b]})
+   tell(t('جاري تحديد المسار…','Finding a route…'),1744)
+   return
+  }catch{stopRouter()}
+ }
+ take(field.route(x,y,a,b))
+}
+addEventListener('pagehide',stopRouter)
+function pointAt(clientX,clientY){
+ if(!ready||assisted||lifts.riding)return
+ if(aimAtStairs(clientX))return
+ const v=new T.Vector3(clientX/innerWidth*2-1,1-clientY/innerHeight*2,.64).unproject(cam).sub(cam.position).normalize()
+ if(v.z>=-.039){tell(t('اختار نقطة على الأرض','Choose a point on the floor'));return}
+ const d=(z-cam.position.z)/v.z
+ goTo(x+d*v.x,y+d*v.y)
+}
+const joy=$('joystick')
+// Stick and camera own different pointer IDs. Never filter on isPrimary,
+// otherwise the second thumb is lost. The window listeners also work on a
+// webview that drops pointer capture as the finger leaves the original target.
+function capture(el,e){
+ if(e.cancelable)e.preventDefault()
+ try{el.setPointerCapture?.(e.pointerId)}catch{}
+}
+function releaseStick(e){
+ if(e&&swipe!==e.pointerId)return
+ stick.x=stick.y=0;swipe=null
+ joy.classList.remove('held')
+ joy.firstElementChild.style.transform=''
+}
+function clearManualInput(){
+ held.clear();drag=null;lastClick=null;goalZoom=1
+ releaseStick()
+}
+if(touchScreen.addEventListener)touchScreen.addEventListener('change',syncTouch)
+else touchScreen.addListener?.(syncTouch)
+addEventListener('pointerdown',e=>{
+ if(e.pointerType!=='touch'||usedTouch)return
+ usedTouch=true
+ if(!touchMode)syncTouch()
+ if(locked)unlock()
+},true)
+for(const el of [host,joy])el.addEventListener('contextmenu',e=>e.preventDefault())
+host.addEventListener('pointerdown',e=>{
+ if(ready&&e.button===2){e.preventDefault();goalZoom=2.371;return}
+ if(!ready||menu.open||locked||drag||e.button!==0||swipe===e.pointerId)return
+ if(e.pointerType!=='touch')host.focus({preventScroll:true})
+ capture(host,e)
+ drag={id:e.pointerId,x:e.clientX,y:e.clientY,len:0,solo:swipe===null};hideHelp()
+})
+addEventListener('pointermove',e=>{
+ if(swipe===e.pointerId){setStick(e);return}
+ if(!drag||drag.id!==e.pointerId||locked)return
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+ drag.x=e.clientX;drag.y=e.clientY;drag.len+=Math.hypot(dx,dy)
+ const sens=e.pointerType==='touch'?.00574:.00421
+ head(dx*sens,dy*sens)
+})
+addEventListener('pointerup',e=>{if(e.button===2)goalZoom=1})
+addEventListener('blur',()=>{goalZoom=1})
+function endDrag(e){
+ if(!drag||e.pointerId!==drag.id)return
+ if(drag.solo&&swipe===null&&drag.len<6&&e.type==='pointerup'){
+  const now=performance.now()
+  if(lastClick&&now-lastClick.time<407&&Math.hypot(e.clientX-lastClick.x,e.clientY-lastClick.y)<38){
+   pointAt(e.clientX,e.clientY);lastClick=null
+  }else lastClick={time:now,x:e.clientX,y:e.clientY}
+ }else lastClick=null
+ drag=null
+}
+for(const type of ['pointercancel','pointerup'])addEventListener(type,e=>{
+ releaseStick(e);endDrag(e)
+},true)
+host.addEventListener('lostpointercapture',endDrag)
+joy.addEventListener('lostpointercapture',releaseStick)
+host.addEventListener('dblclick',e=>{if(locked)pointAt(innerWidth/2,innerHeight/2)})
+function mouseState(){
+ locked=document.pointerLockElement===host
+ document.body.classList.toggle('aim',locked)
+ setText('lock',locked?t('تحرير · Esc','Release · Esc'):t('ثبّت الماوس','Mouse look'))
+ $('lock').classList.toggle('on',locked);drag=null
+}
+function unlock(){if(locked)document.exitPointerLock?.()}
+function mouseToggle(){
+ if(locked){unlock();return}
+ try{
+  const p=host.requestPointerLock()
+  p?.catch(()=>tell(t('اسحب بالماوس حتى تلتفت','Drag to look around')))
+ }catch(e){tell(t('اسحب بالماوس حتى تلتفت','Drag to look around'))}
+}
+document.addEventListener('pointerlockchange',mouseState)
+document.addEventListener('pointerlockerror',()=>tell(t('اسحب بالماوس حتى تلتفت','Drag to look around')))
+document.addEventListener('mousemove',e=>{if(locked&&!menu.open)head(e.movementX*.00226,e.movementY*.00226)})
+function setStick(e){
+ if(swipe!==e.pointerId)return
+ const r=joy.getBoundingClientRect()
+ if(!r.width){releaseStick();return}
+ let dx=e.clientX-r.left-r.width*.5,dy=e.clientY-r.top-r.height*.5
+ // Reject small hand tremors and gently align a forward push down a narrow lane.
+ if(Math.abs(dx)<.135*Math.abs(dy))dx=0
+ if(Math.abs(dy)<.135*Math.abs(dx))dy=0
+ const length=Math.hypot(dx,dy),radius=r.width*.302
+ const effort=clamp((length/radius-.11)/.89,0,1)/Math.max(1,length)
+ stick.x=dx*effort;stick.y=-dy*effort
+ joy.firstElementChild.style.transform='translate('+stick.x*radius+'px,'+(-stick.y*radius)+'px)'
+}
+joy.addEventListener('pointerdown',e=>{
+ if(!ready||menu.open||lifts.riding||swipe!==null||drag?.id===e.pointerId||e.button!==0)return
+ capture(joy,e)
+ if(drag)drag.solo=false
+ lastClick=null;swipe=e.pointerId
+ joy.classList.add('held');setStick(e);hideHelp()
+})
+addEventListener('orientationchange',clearManualInput)
+addEventListener('pagehide',clearManualInput)
+addEventListener('blur',cancel);document.addEventListener('visibilitychange',()=>{cancel();time=performance.now()})
+addEventListener('keydown',e=>{
+ if(menu.open||e.ctrlKey||e.altKey||e.metaKey||!ready||lifts.riding)return
+ const c=e.code
+ if(['KeyW','KeyA','KeyS','KeyD','KeyQ','KeyE','ShiftLeft','ShiftRight','PageUp','PageDown','ArrowRight','ArrowLeft','ArrowUp','ArrowDown'].includes(c)){
+  if(c==='KeyE'&&interaction){if(!e.repeat)engage()}
+  else if(c==='KeyE'&&inLift){if(!e.repeat)levels()}
+  else held.add(c)
+  e.preventDefault();return
+ }
+ if(e.repeat)return
+ if(c==='Escape'){cancel();unlock()}
+ if(c==='KeyV'){e.preventDefault();nearPhoto()}
+ if(c==='KeyM')fullMap()
+ if(c==='KeyR')visit(site)
+ if(c==='KeyF')mouseToggle()
+ if(c==='KeyT')changeSun()
+ if(c==='KeyL')levels()
+ if(c==='KeyH')guide()
+ if(c==='KeyC'&&!e.repeat){e.preventDefault();takeSeat()}
+})
+addEventListener('keyup',e=>held.delete(e.code))
+$('lock').onclick=mouseToggle
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})
+$('reset').onclick=()=>visit(site)
+function show(title,cls=''){
+ if(!ready||lifts.riding||assisted)return false
+ unlock()
+ if(cls==='near-photo'){
+  clearManualInput();xv=yv=0
+ }else cancel()
+ hideHelp();box.replaceChildren();box.className=cls
+ menu.querySelector('strong').textContent=title;menu.showModal();menu.scrollTop=0
+ return true
+}
+function el(k,s,node=box){const e=document.createElement(k);e.textContent=s;node.append(e);return e}
+function option(key,h,d=''){
+ const e=el('button',h)
+ if(d)el('span',d,e)
+ if(site===key)e.classList.add('sel')
+ e.onclick=()=>visit(key)
+}
+function places(){
+ if(!show(t('اختار مكان','Choose a place')))return
+ el('h3',t('السلّم المتحرّك','Escalators'))
+ for(const key of clinic?['hospitalstep','hospitaldown']:['escalator','malldown','upperstep','upperdown']){
+   const down=key.endsWith('down')
+   const upper=key.startsWith('upper')
+   option(key,down?t('نزول','Ride down'):t('صعود','Ride up'),upper?(down?'L2 → L1':'L1 → L2'):(down?'L1 → G':'G → L1'))
+ }
+ for(const items of clinic?[hospital,surrounds]:[tower]){
+  el('h3',items===surrounds?t('محيط المستشفى','Around the hospital'):items===tower?t('برج الزمن','Tower of Time'):t('مستشفى العمود الفقري','The Spine Hospital'))
+  for(const key of items){
+   if(["hospitalstep","hospitaldown","escalator","malldown","upperstep","upperdown"].includes(key))continue
+   const a=row(key),k=a[2]
+   option(key,a[+en],items===surrounds?'↗':key==='wardwest'?'L8':key==='staff'||key==='bedview'?'L9':k==='parking'?'B1':k.startsWith('high')?key==='high4'?'L3':'L13':k==='square'?'':k.endsWith('0')?'G':'L'+k.slice(-1))
+  }
+ }
+}
+function sunTip(){
+ const s=twilight?t('ضوء النهار','Daylight'):t('ضوء المساء','Evening light')
+ const u=$('sun')
+ u.title=s;u.setAttribute('aria-label',s)
+ u.setAttribute('aria-pressed',String(twilight))
+ u.querySelector('use').setAttribute('href',twilight?'#iSun':'#iMoon')
+}
+function changeSun(){
+ if(!ready)return
+ twilight=!twilight;sunTip();radiance()
+ tell(twilight?t('ضوء المساء','Evening light'):t('ضوء النهار','Daylight'),1368)
+}
+$('sun').onclick=changeSun
+sunTip()
+function levels(){
+ if(lifts.inside){lifts.panel();return}
+ if(!show(t('تغيير الطابق','Change floors'),'floors'))return
+ const label=(a,b)=>t(a,b)
+ if(lifts.available){
+  const to=el('button',t('امشِ للمصعد','Walk to lift'))
+  to.className='summon'
+  to.onclick=()=>{menu.close();lifts.route(x,y)}
+ }
+ if(clinic){
+  option('gate',label('المدخل','Entrance'),'↗')
+  option('welcome',label('الأرضي','Ground'),'G')
+  option('garden',label('الحديقة','Garden'),'+5 m')
+  for(let i=2;i<=9;i++)option(i===2?'room':'clinic'+i,'L'+i,'+'+i*5+' m')
+ }else{
+  option('parking',label('السرداب','Garage'),'B1')
+  const west=inLift||mode==='high'||(mode==='gallery'&&x<162)
+  if(west){
+   option('elevators',label('بهو المصعد','Lift lobby'),'G')
+   option('elevators1',label('مصاعد البرج','Tower lifts'),'L1')
+   option('elevators2',label('مصاعد البرج','Tower lifts'),'L2')
+  }
+  option('hall',label('الصالة','Gallery'),'G')
+  option('bridge',label('الجسر','Bridge'),'L1')
+  option('sky',label('الشرفة','Balcony'),'L2')
+  option('square',label('الحديقة','Garden'),label('خارجي','Plaza'))
+  option('high4',t('السطح السفلي','Transfer terrace'),'L3 · +15 m')
+  for(let i=5;i<=39;i++)option('high'+i,i===39?label('السطح','Roof'):'L'+String(i-1).padStart(2,'0'),'+'+(i===5?30:((i+1)*5+.1)).toFixed(1)+' m')
+ }
+ menu.querySelector('.sel')?.scrollIntoView({block:'center'})
+}
+function fullMap(area=!!outdoor()){
+ const plan=field.inset&&!area?field.inset:field
+ const district=area&&field.rules
+ const title=district?t('العطيفية والمجاورات','Atifiya neighbourhood'):t('موقعك · ','Your position · ')+deck()
+ if(!show(title,'planview'))return
+ const tips=el('div','');tips.className='tips'
+ if(field.rules){
+  const b=el('button',area?t('مخطط الأرضي','Ground floor'):t('خريطة المنطقة','Neighbourhood'),tips)
+  b.onclick=()=>{menu.close();fullMap(!area)}
+ }
+ el('p',t('اختار رقم أو اضغط على الممر حتى تمشي إله. الحركة اليدوية توقف المسار.','Select a number or tap a path to walk there. Move manually to stop.'),tips)
+ const c=el('canvas',''),size=plan.makePaper()
+ c.className='bigmap';c.width=1460;c.height=Math.round(1460*size.height/size.width)
+ plan.draw(c,x,y,yaw,path,false)
+ const keys=mode==='gallery'?[['westcourt','westbridge','westsky'][lv],'elevators'+(lv||''),['windows','bridge','sky'][lv],['hall','bridge','sky'][lv]]
+  :field.rules?(area?['gate','karkhdoor','mudallal','buratha','jami','bustan','manawi','quay','firstaid','lanes','orchards']:['welcome','tea','garden0','scan','eastglazing','emergency']):mode==='clinic'?(lv===1?['garden','cascade','teaup','opd','clinicwindow','eastwindow','therapy','lifts1','hospitaldown']:['lifts2','wardwalk','reeds','room','wardwindow',...(lv===8?['wardwest']:[]),'staff']):[]
+ const points=[],row=el('div','')
+ row.className='targets'
+ for(const key of new Set(keys)){
+  const spot=sites[key]
+  if(!spot)continue
+  const [, , ,X,Y]=spot
+  const b=el('button','',row)
+  el('em',String(points.length+1),b)
+  b.append(document.createTextNode(key==='wardwindow'&&lv===9?sites.bedview[+en]:spot[+en]))
+  const choose=()=>{menu.close();goTo(X,Y,mode==='clinic'&&lv>=2?'clinic'+lv+'_'+key:key)}
+  b.onclick=choose;points.push({x:X,y:Y,choose})
+ }
+ flags(c,plan,points,[x,y],en)
+ if(district){
+  const credits=el('a','© OpenStreetMap · Microsoft',box)
+  credits.href='../hospital/sources.html';credits.className='mapcredits'
+ }
+ c.onclick=e=>{
+  const rc=c.getBoundingClientRect(),s=Math.min(rc.width/c.width,rc.height/c.height)
+  const a=.5+(e.clientX-rc.x-rc.width*.5)/s/c.width,b=.5-(e.clientY-rc.y-rc.height*.5)/s/c.height
+  if(a<0||b<0||a>1||b>1)return
+  let best=null,limit=Math.max(22,Math.min(65,19/s))
+  for(const p of points){
+   const d=Math.hypot(a*c.width-p.u,b*c.height-p.v)
+   if(d<limit){limit=d;best=p}
+  }
+  if(best){best.choose();return}
+  menu.close();goTo(plan.x+a*plan.w/plan.res,plan.y+b*plan.h/plan.res)
+ }
+}
+function nearPhoto(){
+ if(!ready||menu.open||assisted)return
+ let best=site,distance=Infinity
+ if(mode==='gallery'||mode==='clinic'){
+  const floor=clinic?'clinic'+Math.min(2,lv):'gallery'+lv
+  for(const [name,pt]of Object.entries(sites)){
+   if(pt[2]!==floor||name==='wardwest'&&lv!==8||(name==='staff'||name==='bedview')&&lv!==9||name==='wardwindow'&&lv===9)continue
+   const d=Math.hypot(x-pt[3],y-pt[4])
+   if(d<distance){best=name;distance=d}
+  }
+ }
+ const byName={elevators:'liftentry',elevators1:'liftentry',elevators2:'liftentry',escalator:'entry',westcourt:'spine',westsky:'skywalk'}
+ const key=sitting?.kind==='terrace'&&sitting.x>100&&sitting.y>290?'chai':mode==='high'? (lv===39?'skysite':'lounge'):clinic&&distance>119?'site':byName[best]||row(best)[8]
+ if(show(t('صور قريبة','Views nearby'),'near-photo'))nearbyImage({key,menu,box,clinic,t,en})
+}
+$('inspect').onclick=nearPhoto
+setText('inspect',t('شوف اللقطة','See view'))
+$('inspect').title=t('شوف اللقطة وارجع لمكانك','See the view and return here')
+$('inspect').setAttribute('aria-label',$('inspect').title)
+function guide(){
+ if(!show(t('شلون تمشي؟','How to walk')))return
+ if(touchMode){
+  for(const [title,text] of [
+   [t('المشي والتلفّت','Walk and look around'),t('حرّك الدائرة أسفل اليسار بإبهامك. اسحب الجزء الفارغ من الشاشة بإصبع ثانٍ حتى تلتفت وأنت تمشي. ارفع إبهامك حتى تتوقّف.','Move the bottom-left stick with one thumb. Drag the scene with your other thumb to turn as you walk. Release the stick to stop.')],
+   [t('بين الطوابق','Between floors'),t('ادفع الدائرة للأمام باتجاه السهم الأخضر حتى يصعدك السلّم أو ينزّلك تلقائياً. عند المصعد اضغط زر الدخول، اختار الطابق واضغط زر الخروج بعد الوصول.','Push forward toward the green arrow to ride the escalator automatically. At a lift, tap Enter, choose a floor and tap Exit when you arrive.')],
+   [t('الوصول إلى مكان','Find a place'),t('اضغط مرتين على الأرض حتى تمشي إلها، أو اختار مسار من الخريطة أسفل اليمين. اضغط «الوجهات» للانتقال مباشرةً.','Double-tap the floor to walk there or pick a route on the bottom-right map. Tap Places to jump directly to another stop.')],
+   [t('الجلوس والصور','Seats and photos'),t('اقترب من المقعد واضغط زر الجلوس. تحرّك حتى تنهض. لمشاهدة صورة قريبة اضغط زر الكاميرا.','Approach a seat and tap the seat button. Move to stand up. Use the camera button for nearby images.')]
+  ]){el('h3',title);el('p',text)}
+  return
+ }
+ for(const [a,b,c,d]of [
+  ['المشي والتلفّت','Move and look','استخدم W A S D أو الأسهم. اضغط Shift لتسرّع. اسحب بالماوس حتى تلتفت، أو اضغط F لتثبيته و Esc حتى تحرّره.','Use WASD or arrows. Hold Shift to move faster. Drag to turn, or use F for mouse look and Esc to release.'],
+  ...(clinic?[['استراحة','Take a seat','اضغط C أو زر الكرسي بالاستقبال أو الكافتيريا أو مظلّات الحديقة أو بالبستان ومناوي. تحرّك حتى تنهض.','Press C or tap a seat at reception, in the café, at a garden shelter, at Al Bustan or at Manawi. Move to stand.']]:[]),
+  ['صور قريبة','View a scene','اضغط V أو زر الكاميرا وقرّب التفاصيل بإصبعين أو بعجلة الماوس. كمّل المشي يرجعك لنفس موقعك.','Press V or tap the camera for nearby views. Pinch or scroll for detail. Resume returns you to the same spot.'],
+  ['بالموبايل','On your phone','حرّك الدائرة بإيد واسحب الشاشة بالإيد الثانية.','Move the joystick and drag the screen with a second finger to look around.'],
+  ['اختار مسارك','Find a route','انقر مرتين على الأرض أو اختار مكان من الخريطة M. استخدم زر الوجهات للانتقال لمكان ثاني.','Double-tap the floor or choose a point on the map with M. Use Places for another scene.'],
+  ['بين الطوابق','Between floors','بالبرج والمستشفى، قرّب من المصعد واضغط E. اختار طابقك من داخل الكابينة، وبعد الوصول اطلع بـ E. امشِ باتجاه السهم الأخضر ووقف على الدرجة. السلّم يوصلك تلقائياً. زر L يفتح قائمة الطوابق.','Press E at a lift to enter, select a floor, then press E to exit. Follow the green arrow onto the escalator. It carries you automatically. L opens the floor list.']
+ ]){el('h3',t(a,b));el('p',t(c,d))}
+}
+$('where').onclick=$('name').onclick=places;$('radar').onclick=()=>fullMap();$('lift').onclick=levels;$('guide').onclick=guide
+$('close').onclick=()=>menu.close();menu.addEventListener('click',e=>{if(e.target===menu){const r=menu.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)menu.close()}})
+menu.onclose=()=>{host.focus({preventScroll:true});resumeWalk()}
+ui()
+$('projects').setAttribute('aria-label',t('بدّل المشروع','Change project'))
+$('more').title=t('أدوات المشي','Walk controls')
+$('more').setAttribute('aria-label',$('more').title)
+function more(on){$('tools').hidden=!on;$('more').setAttribute('aria-expanded',String(on))}
+$('more').onclick=()=>more($('tools').hidden)
+document.addEventListener('click',e=>{if(!e.target.closest('#more'))more(false)})
+document.addEventListener('keydown',e=>{if(e.code==='Escape')more(false)})
+try{await beforeScene();setup();await openPlace(keyFromURL(),true)}catch(e){fallback(e)}

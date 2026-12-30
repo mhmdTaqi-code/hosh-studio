@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
+import { ProjectHeader } from "../tours.js";
 import { Tag, DimensionLine, Button, Callout } from "./ui.jsx";
 import Lightbox from "./Lightbox.jsx";
 import { useI18n, pick } from "../lib/i18n.jsx";
@@ -77,29 +78,8 @@ export default function ProjectDetail({ project, onClose }) {
   const hero = renders[0];
 
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 60, background: "var(--ink-0)", overflowY: "auto", overscrollBehavior: "contain" }}>
-      {/* Sticky title block */}
-      <header
-        style={{
-          position: "sticky", top: 0, zIndex: 5, background: "rgba(19,17,16,.94)", backdropFilter: "blur(10px)",
-          borderBottom: "1px solid var(--line-d)", display: "flex", alignItems: "center", gap: 16,
-          padding: "0 var(--gutter)", height: 64
-        }}
-      >
-        <span className="mono" style={{ fontSize: 12, color: "var(--kashani)", flexShrink: 0 }}>
-          <bdi>{project.index || "—"}</bdi>
-        </span>
-        <span style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 16, letterSpacing: "var(--tracking-display)", color: "var(--paper)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-          {title}
-        </span>
-        <button
-          onClick={onClose}
-          className="mono"
-          style={{ marginInlineStart: "auto", flexShrink: 0, fontSize: 11, letterSpacing: "var(--tracking-data-wide)", textTransform: "uppercase", padding: "8px 14px", cursor: "pointer", background: "transparent", color: "var(--mute)", border: "1px solid var(--line-d-strong)" }}
-        >
-          {t("close")} ✕
-        </button>
-      </header>
+    <div role="dialog" aria-modal="true" aria-label={title} className="plans-dialog" style={{ position: "fixed", inset: 0, zIndex: 60, background: "var(--ink-0)", overflowY: "auto", overscrollBehavior: "contain" }}>
+      <ProjectHeader react={React} ar={isAr} project={project} onClose={onClose} />
 
       <div className="container" style={{ paddingTop: 44, paddingBottom: 96 }}>
         {/* Hero */}

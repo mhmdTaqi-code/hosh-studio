@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101a19">
+<title>بغداد · جولات محمد تقي</title>
+<link rel="icon" href="../logo.svg">
+<link rel="stylesheet" href="review.css?v=72">
+</head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+<defs>
+<symbol id="arr" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+<symbol id="paper" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 13h4m3 0h5m0 0V3m0 10v3m0 3v2"/></symbol>
+<symbol id="mesh" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm0 20V12L3 7m9 5 9-5"/></symbol>
+<symbol id="step" viewBox="0 0 24 24"><circle cx="13.7" cy="3.5" r="1.67"/><path d="m5 13 1.6-4.4 5-2 2.1 4.7 4.6 1.5M4.3 21l4.1-4.1 3.2-10.3-1.6 7.6 4.7 2.8 1.4 5.2"/></symbol>
+<symbol id="watch" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path fill="currentColor" stroke="none" d="m10 7.5 6.8 4.5-6.8 4.5z"/></symbol>
+<symbol id="photo" viewBox="0 0 24 24"><path d="M3 7h4l1.6-2.6h6.8L17 7h4v12H3z"/><circle cx="12" cy="12.5" r="3.6"/></symbol>
+</defs>
+</svg>
+<header>
+ <a href="../?lang=ar#work" id="home"><img src="../logo.svg" width="43" height="43" alt=""><span>محمد تقي<small>العمارة في بغداد</small></span></a>
+ <nav aria-label="المشروع"><button type="button" id="h" aria-pressed="true">مستشفى العمود الفقري</button><button type="button" id="t" aria-pressed="false">برج الزمن</button></nav>
+ <a class="portfolio" href="../?lang=ar#work">كل المشاريع <svg><use href="#arr"/></svg></a>
+</header>
+<main>
+ <section class="hero" aria-label="المشهد المختار">
+  <a id="zoom" class="frame" href="../hospital/#site/view"><img id="picture" alt=""><span class="credit">تصميم محمد تقي</span><span class="enlarge"><svg><use href="#photo"/></svg><span id="viewLarge">عرض الصورة</span></span></a>
+  <div class="notes">
+   <div class="address"><span id="district">العطيفية</span><i></i><span id="position">الأرضي</span></div>
+   <div aria-live="polite" aria-atomic="true">
+    <h1 id="subject"></h1>
+    <p id="caption"></p>
+   </div>
+   <a id="walk" class="primary" href="../tour/walk.html?v=66&amp;hospital&amp;lite&amp;via=site&amp;start=welcome#welcome"><svg><use href="#step"/></svg><span>المشي</span><svg><use href="#arr"/></svg></a>
+   <div id="directions"></div><div class="more">
+    <a id="view" href="../hospital/?v=66#site/view"><svg><use href="#photo"/></svg>جولة الصور</a>
+    <a id="model" href="../hospital/?v=66&amp;lite#site"><svg><use href="#mesh"/></svg>المجسّم</a>
+    <a id="plans" href="../plans/?lang=ar#hospital/ground"><svg><use href="#paper"/></svg>المخططات</a>
+    <a id="film" href="../hospital/?v=66&amp;look=film#site/view"><svg><use href="#watch"/></svg>الفيلم</a>
+   </div>
+  </div>
+
+ </section>
+ <div class="striptitle"><div><span id="kicker">محطّات المستشفى</span><span id="count" dir="ltr"></span></div>
+ <div class="steps"><button id="prev" type="button" aria-label="السابق"><svg><use href="#arr"/></svg></button><button id="next" type="button" aria-label="التالي"><svg><use href="#arr"/></svg></button></div>
+ </div>
+ <div id="strip" role="group" aria-label="محطات المشي"></div>
+</main>
+<footer><span>صور العرض تصوّر معماري، وبعضها مولّد بالذكاء الاصطناعي. المشي يفتح المجسّم التفاعلي.</span><a href="../hospital/sources.html" id="refs">مراجع الموقع</a></footer>
+<script src="review.js?v=75" defer></script>
+</body></html>

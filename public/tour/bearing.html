@@ -1,0 +1,59 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f2ea">
+<title>برج بغداد من المنصور · برج الزمن</title>
+<link rel="stylesheet" href="bearing.css?v=4">
+<link rel="icon" href="../logo.svg">
+</head>
+<body>
+<header><a id="back" href="vista.html#lounge"><svg viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></svg><span>ارجع للجولة</span></a><span id="project">برج الزمن</span><button id="lang">EN</button></header>
+<main>
+ <section class="theatre">
+  <div class="lead"><div><small id="caption"></small><h1 id="title">برج بغداد من المنصور</h1></div><a id="open" target="_blank" rel="noopener"><span></span><svg viewBox="0 0 24 24"><path d="M14 3h7v7M12 12l9-9M10 21H3v-7M3 21l9-9"/></svg></a></div>
+  <nav id="choose" aria-label="زاوية النظر"></nav>
+  <div id="screen" tabindex="0" role="button">
+   <img id="frame" draggable="false" alt=""><span id="busy" hidden></span>
+   <video id="lens" playsinline muted preload="none" hidden></video>
+   <button type="button" id="playZoom" hidden><svg viewBox="0 0 18 18"><path d="M4 2 16 9 4 16Z"/></svg><span></span></button>
+   <span id="status"></span>
+   <a id="inTour" href="vista.html#lounge"><span></span><svg viewBox="0 0 24 24"><path d="M4 12h16M11 5l-7 7 7 7"/></svg></a>
+  </div>
+  <div class="elevations">
+   <label for="level" id="rise"></label><input id="level" type="range" min="0" max="5" value="2"><output id="height" for="level" dir="ltr"></output>
+  </div>
+  <div class="data" aria-live="polite"><h2 id="subtitle"></h2><p id="note"></p></div>
+  <div id="list"></div>
+  <figure id="transect" hidden>
+    <div class="sectionHead"><h2 id="sectionTitle"></h2><small id="sectionScale"></small></div>
+    <div id="profile">
+     <svg id="ray" viewBox="0 0 1600 260" role="img"></svg>
+     <span id="axisLeft"></span><span id="axisMid"></span><span id="axisRight"></span>
+    </div>
+    <div class="profileKey"><span id="seen"></span><span id="unseen"></span></div>
+    <figcaption id="finding"></figcaption>
+  </figure>
+ </section>
+ <aside>
+  <div class="plan">
+   <img id="base" src="sight.svg?v=59" alt="">
+   <svg id="path" viewBox="0 0 1000 1740" aria-hidden="true"></svg>
+   <span id="camera"></span><span id="mosque"></span><span id="tower"></span>
+   <b class="north"><svg viewBox="0 0 26 39"><path d="m13 1 12 34-12-6L1 35Z" fill="currentColor"/><path d="M13 1v28l12 6Z" fill="#496d61"/></svg>N</b>
+   <div class="scale"><b></b>200 m</div>
+  </div>
+  <div class="attribution" dir="ltr"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · <a href="https://github.com/microsoft/GlobalMLBuildingFootprints" target="_blank" rel="noopener">Microsoft footprints</a></div>
+ </aside>
+</main>
+<footer><p id="disclosure"></p>
+ <div><a href="https://www.google.com/maps/@33.3032588,44.3542643,315m/data=!3m1!1e3" target="_blank" rel="noopener" id="pin"></a>
+ <a href="https://www.openstreetmap.org/way/1091808365" target="_blank" rel="noopener" id="osm"></a>
+ <a href="https://www.faoco.moch.gov.iq/index.php/ar/node/90" target="_blank" rel="noopener" id="fao"></a>
+ <a href="https://rai71.uobaghdad.edu.iq/?page_id=2311" target="_blank" rel="noopener" id="photo"></a>
+ <a href="https://worldradiomap.com/iq/baghdad" target="_blank" rel="noopener" id="radio"></a></div>
+</footer>
+<script type="module" src="bearing.js?v=4"></script>
+</body>
+</html>

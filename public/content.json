@@ -42,74 +42,89 @@
         "CONCEPT DESIGN"
       ],
       "limitation": "",
-      "href": "",
-      "cover": "/img/projects/hospital/hero-small.webp",
+      "href": "/hospital/",
+      "cover": "/img/projects/hospital/gallery/site-1280-fc88ad8e76.webp",
       "renders": [
         {
-          "url": "/img/projects/hospital/hero-full.webp",
-          "thumb": "/img/projects/hospital/hero-small.webp",
-          "label": "Main approach",
-          "labelAr": "المدخل الرئيسي"
+          "url": "/img/projects/hospital/gallery/site-1863-fc88ad8e76.webp",
+          "thumb": "/img/projects/hospital/gallery/site-1280-fc88ad8e76.webp",
+          "label": "Spine Hospital at dusk",
+          "labelAr": "مستشفى العمود الفقري عند الغروب"
         },
         {
-          "url": "/img/projects/hospital/massing-top-full.webp",
-          "thumb": "/img/projects/hospital/massing-top-small.webp",
-          "label": "The spine, end to end",
-          "labelAr": "العمود الفقري من طرف لطرف"
+          "url": "/img/projects/hospital/gallery/fold-1254-9ea6642158.webp",
+          "thumb": "/img/projects/hospital/gallery/fold-800-9ea6642158.webp",
+          "label": "The curved bay of the ward tower",
+          "labelAr": "النافذة المنحنية في برج الرقود"
         },
         {
-          "url": "/img/projects/hospital/aerial-context-full.webp",
-          "thumb": "/img/projects/hospital/aerial-context-small.webp",
-          "label": "In its context",
-          "labelAr": "في محيطه"
+          "url": "/img/projects/hospital/gallery/eastglazing-1672-eff76c17c3.webp",
+          "thumb": "/img/projects/hospital/gallery/eastglazing-800-eff76c17c3.webp",
+          "label": "Patient services entrance and glazing",
+          "labelAr": "مدخل خدمات المرضى والواجهة الزجاجية"
         },
         {
-          "url": "/img/projects/hospital/courtyard-2-full.webp",
-          "thumb": "/img/projects/hospital/courtyard-2-small.webp",
-          "label": "Healing courtyard",
-          "labelAr": "فناء الاستشفاء"
+          "url": "/img/projects/hospital/gallery/eastlounge-1672-e1e601995e.webp",
+          "thumb": "/img/projects/hospital/gallery/eastlounge-800-e1e601995e.webp",
+          "label": "East wing waiting lounge",
+          "labelAr": "صالة انتظار الجناح الشرقي"
         },
         {
-          "url": "/img/projects/hospital/courtyard-1-full.webp",
-          "thumb": "/img/projects/hospital/courtyard-1-small.webp",
-          "label": "Water and shade",
-          "labelAr": "الماء والظل"
+          "url": "/img/projects/hospital/gallery/main-1934-db69023391.webp",
+          "thumb": "/img/projects/hospital/gallery/main-800-db69023391.webp",
+          "label": "Al Mahkama Street elevation",
+          "labelAr": "الواجهة على شارع المحكمة"
         },
         {
-          "url": "/img/projects/hospital/reception-full.webp",
-          "thumb": "/img/projects/hospital/reception-small.webp",
-          "label": "Reception",
-          "labelAr": "الاستقبال"
+          "url": "/img/projects/hospital/gallery/gate-1672-747a472603.webp",
+          "thumb": "/img/projects/hospital/gallery/gate-800-747a472603.webp",
+          "label": "Main entrance canopy",
+          "labelAr": "مظلّة المدخل الرئيسي"
         },
         {
-          "url": "/img/projects/hospital/mri-full.webp",
-          "thumb": "/img/projects/hospital/mri-small.webp",
+          "url": "/img/projects/hospital/gallery/welcome-2048-e31d031f5c.webp",
+          "thumb": "/img/projects/hospital/gallery/welcome-800-e31d031f5c.webp",
+          "label": "Reception hall",
+          "labelAr": "بهو الاستقبال",
+          "hiRes": "https://raw.githubusercontent.com/mhmdTaqi-code/hosh-studio/main/originals/hospital/renders/zoom/welcome/full.jpg?v=e31d031f5c"
+        },
+        {
+          "url": "/img/projects/hospital/gallery/centralcab-1672-d2d0007ba5.webp",
+          "thumb": "/img/projects/hospital/gallery/centralcab-800-d2d0007ba5.webp",
+          "label": "Lobby lift B",
+          "labelAr": "مصعد الردهة B"
+        },
+        {
+          "url": "/img/projects/hospital/gallery/cabin-1672-b2b715eaf6.webp",
+          "thumb": "/img/projects/hospital/gallery/cabin-800-b2b715eaf6.webp",
+          "label": "Inside the lift",
+          "labelAr": "داخل المصعد"
+        },
+        {
+          "url": "/img/projects/hospital/gallery/garden-2048-dff9ab67c5.webp",
+          "thumb": "/img/projects/hospital/gallery/garden-800-dff9ab67c5.webp",
+          "label": "Healing garden under glass",
+          "labelAr": "حديقة الاستشفاء تحت السقف الزجاجي",
+          "hiRes": "https://raw.githubusercontent.com/mhmdTaqi-code/hosh-studio/main/originals/hospital/renders/zoom/garden/full.jpg?v=dff9ab67c5"
+        },
+        {
+          "url": "/img/projects/hospital/gallery/scan-1672-9ec185a985.webp",
+          "thumb": "/img/projects/hospital/gallery/scan-800-9ec185a985.webp",
           "label": "MRI suite",
           "labelAr": "غرفة الرنين المغناطيسي"
         },
         {
-          "url": "/img/projects/hospital/massing-persp-full.webp",
-          "thumb": "/img/projects/hospital/massing-persp-small.webp",
-          "label": "Vertebrae and links",
-          "labelAr": "الفقرات والوصلات"
+          "url": "/img/projects/hospital/gallery/room-2048-8743e39594.webp",
+          "thumb": "/img/projects/hospital/gallery/room-800-8743e39594.webp",
+          "label": "Patient room",
+          "labelAr": "غرفة الرقود",
+          "hiRes": "https://raw.githubusercontent.com/mhmdTaqi-code/hosh-studio/main/originals/hospital/renders/zoom/room/full.jpg?v=8743e39594"
         },
         {
-          "url": "/img/projects/hospital/elevation-render-full.webp",
-          "thumb": "/img/projects/hospital/elevation-render-small.webp",
-          "label": "Street elevation",
-          "labelAr": "الواجهة على الشارع"
-        },
-        {
-          "url": "/img/projects/hospital/massing-white-full.webp",
-          "thumb": "/img/projects/hospital/massing-white-small.webp",
-          "label": "Massing study",
-          "labelAr": "دراسة الكتل"
-        },
-        {
-          "url": "/img/projects/hospital/site-full.webp",
-          "thumb": "/img/projects/hospital/site-small.webp",
-          "label": "Site from above",
-          "labelAr": "الموقع من الأعلى"
+          "url": "/img/projects/hospital/gallery/emergency-1672-630811be4a.webp",
+          "thumb": "/img/projects/hospital/gallery/emergency-800-630811be4a.webp",
+          "label": "Ambulance entrance",
+          "labelAr": "مدخل سيارات الإسعاف"
         }
       ],
       "plans": [
@@ -176,8 +191,8 @@
     {
       "id": "seed-tower",
       "index": "02",
-      "title": "Spire of Time Tower",
-      "titleAr": "برج نبض الزمن",
+      "title": "Tower of Time",
+      "titleAr": "برج الزمن",
       "subtitle": "A journey from past to future — with City Center Mall",
       "subtitleAr": "رحلة من الماضي إلى المستقبل — مع مول سيتي سنتر",
       "year": "2026",
@@ -192,60 +207,92 @@
         "HIGH RISE"
       ],
       "limitation": "",
-      "href": "",
-      "cover": "/img/projects/tower/hero-small.webp",
+      "href": "/tour/",
+      "cover": "/img/projects/tower/gallery/northface-1280-2098231ab6.webp",
       "renders": [
         {
-          "url": "/img/projects/tower/hero-full.webp",
-          "thumb": "/img/projects/tower/hero-small.webp",
-          "label": "The spire beside the mosque",
-          "labelAr": "البرج بجانب الجامع"
+          "url": "/img/projects/tower/gallery/northface-2048-2098231ab6.webp",
+          "thumb": "/img/projects/tower/gallery/northface-1280-2098231ab6.webp",
+          "label": "Tower of Time and Al-Rahman Mosque",
+          "labelAr": "برج الزمن وجامع الرحمن",
+          "hiRes": "https://raw.githubusercontent.com/mhmdTaqi-code/hosh-studio/main/originals/tour/visions/zoom/northface/full.jpg?v=2098231ab6"
         },
         {
-          "url": "/img/projects/tower/watercolor-aerial.webp",
-          "label": "The spire in its district",
-          "labelAr": "البرج في محيطه"
+          "url": "/img/projects/tower/gallery/skysite-2048-4673ceb636.webp",
+          "thumb": "/img/projects/tower/gallery/skysite-800-4673ceb636.webp",
+          "label": "The tower in Al-Mansour",
+          "labelAr": "البرج في حي المنصور",
+          "hiRes": "https://raw.githubusercontent.com/mhmdTaqi-code/hosh-studio/main/originals/tour/visions/zoom/skysite/full.jpg?v=4673ceb636"
         },
         {
-          "url": "/img/projects/tower/aerial-full.webp",
-          "thumb": "/img/projects/tower/aerial-small.webp",
-          "label": "Aerial over the district",
-          "labelAr": "منظر جوي"
+          "url": "/img/projects/tower/gallery/gates-1672-c50d4f820a.webp",
+          "thumb": "/img/projects/tower/gallery/gates-800-c50d4f820a.webp",
+          "label": "Main entrance",
+          "labelAr": "المدخل الرئيسي"
         },
         {
-          "url": "/img/projects/tower/watercolor-site.webp",
-          "label": "Site, from above",
-          "labelAr": "الموقع من الأعلى"
+          "url": "/img/projects/tower/gallery/reception-1672-edd2b860d9.webp",
+          "thumb": "/img/projects/tower/gallery/reception-800-edd2b860d9.webp",
+          "label": "Tower reception",
+          "labelAr": "استقبال البرج"
         },
         {
-          "url": "/img/projects/tower/atrium-full.webp",
-          "thumb": "/img/projects/tower/atrium-small.webp",
+          "url": "/img/projects/tower/gallery/entry-1672-a834fff0eb.webp",
+          "thumb": "/img/projects/tower/gallery/entry-800-a834fff0eb.webp",
+          "label": "Escalators and water cascade",
+          "labelAr": "السلالم المتحركة والشلّال"
+        },
+        {
+          "url": "/img/projects/tower/gallery/spine-2048-a000b0bdd3.webp",
+          "thumb": "/img/projects/tower/gallery/spine-800-a000b0bdd3.webp",
           "label": "Mall atrium",
-          "labelAr": "أتريوم المول"
+          "labelAr": "أتريوم المول",
+          "hiRes": "https://raw.githubusercontent.com/mhmdTaqi-code/hosh-studio/main/originals/tour/visions/zoom/spine/full.jpg?v=a000b0bdd3"
         },
         {
-          "url": "/img/projects/tower/restaurant-full.webp",
-          "thumb": "/img/projects/tower/restaurant-small.webp",
-          "label": "Restaurant, city edge",
-          "labelAr": "المطعم على حافة المدينة"
+          "url": "/img/projects/tower/gallery/skywalk-1672-f5c6d86bac.webp",
+          "thumb": "/img/projects/tower/gallery/skywalk-800-f5c6d86bac.webp",
+          "label": "Skylight above the upper walkway",
+          "labelAr": "السقف الزجاجي فوق الممر العلوي"
         },
         {
-          "url": "/img/projects/tower/cafe-full.webp",
-          "thumb": "/img/projects/tower/cafe-small.webp",
-          "label": "Café beneath the structure",
-          "labelAr": "الكافيه تحت الإنشاء"
+          "url": "/img/projects/tower/gallery/gardenroom-2048-ae17c49bb5.webp",
+          "thumb": "/img/projects/tower/gallery/gardenroom-800-ae17c49bb5.webp",
+          "label": "The café",
+          "labelAr": "المقهى",
+          "hiRes": "/tour/renders/gardenroom.jpg?v=ae17c49bb5"
         },
         {
-          "url": "/img/projects/tower/cinema-full.webp",
-          "thumb": "/img/projects/tower/cinema-small.webp",
-          "label": "Cinema",
-          "labelAr": "السينما"
+          "url": "/img/projects/tower/gallery/cinemahall-2048-88d19de59c.webp",
+          "thumb": "/img/projects/tower/gallery/cinemahall-800-88d19de59c.webp",
+          "label": "Cinema auditorium",
+          "labelAr": "قاعة السينما",
+          "hiRes": "/tour/renders/cinemahall.jpg?v=88d19de59c"
         },
         {
-          "url": "/img/projects/tower/massing-full.webp",
-          "thumb": "/img/projects/tower/massing-small.webp",
-          "label": "Massing model",
-          "labelAr": "ماكيت الكتل"
+          "url": "/img/projects/tower/gallery/dining-1344-7a3a38ef48.webp",
+          "thumb": "/img/projects/tower/gallery/dining-800-7a3a38ef48.webp",
+          "label": "Dining above Baghdad",
+          "labelAr": "المطعم المطلّ على بغداد"
+        },
+        {
+          "url": "/img/projects/tower/gallery/r1-1456-fb7250099d.webp",
+          "thumb": "/img/projects/tower/gallery/r1-800-fb7250099d.webp",
+          "label": "Parking ramp",
+          "labelAr": "منحدر المواقف"
+        },
+        {
+          "url": "/img/projects/tower/gallery/b1-1456-ef6071702c.webp",
+          "thumb": "/img/projects/tower/gallery/b1-800-ef6071702c.webp",
+          "label": "Basement parking",
+          "labelAr": "مواقف السرداب"
+        },
+        {
+          "url": "/img/projects/tower/gallery/lounge-2048-05f1e93420.webp",
+          "thumb": "/img/projects/tower/gallery/lounge-800-05f1e93420.webp",
+          "label": "View towards Al-Rahman Mosque",
+          "labelAr": "إطلالة على جامع الرحمن",
+          "hiRes": "https://raw.githubusercontent.com/mhmdTaqi-code/hosh-studio/main/originals/tour/visions/zoom/lounge/full.jpg?v=05f1e93420"
         }
       ],
       "plans": [

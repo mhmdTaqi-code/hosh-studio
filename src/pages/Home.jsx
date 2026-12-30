@@ -1,21 +1,12 @@
-import { lazy, Suspense, useEffect, useState } from "react";
-import NavBar from "../components/NavBar.jsx";
+import React, { useEffect, useState } from "react";
+import { PortfolioNav, TourPicker, isFeatured } from "../tours.js";
 import Footer from "../components/Footer.jsx";
 import ProjectCard from "../components/ProjectCard.jsx";
 import ProjectDetail from "../components/ProjectDetail.jsx";
 import ContactForm from "../components/ContactForm.jsx";
-import ErrorBoundary from "../components/ErrorBoundary.jsx";
-
-/* three.js + drei are ~800 kB of the bundle. Split them out so a visitor who
-   never reaches sheet A-201 never downloads them. */
-const ModelViewer = lazy(() => import("../three/ModelViewer.jsx"));
-import { Button, Callout, DataTable, DimensionLine, Reveal, Sheet, SheetHeading, Tag } from "../components/ui.jsx";
+import { Button, Callout, DataTable, DimensionLine, Reveal, Sheet, SheetHeading } from "../components/ui.jsx";
 import { api, asset } from "../lib/api.js";
-import { useI18n, pick } from "../lib/i18n.jsx";
-
-/* Ships with the repo so the model sheet is never empty before anything is uploaded.
-   Draco-compressed GLB: 593 kB, down from the 22 MB FBX it was converted from. */
-const BUNDLED_MODEL = { url: asset("/models/3d.glb"), name: "Spire of Time Tower", scale: 1 };
+import { useI18n } from "../lib/i18n.jsx";
 
 const SYSTEM_ROWS = {
   en: [
@@ -121,7 +112,7 @@ function ProfileLinks({ links }) {
 }
 
 export default function Home() {
-  const { t, isAr, lang } = useI18n();
+  const { t, isAr, lang, setLang } = useI18n();
   const [content, setContent] = useState(null);
   const [error, setError] = useState("");
   const [openProject, setOpenProject] = useState(null);
@@ -133,7 +124,7 @@ export default function Home() {
   if (error) {
     return (
       <div className="mono" style={{ padding: 40, color: "var(--mute)" }}>
-        Could not reach the content API — is <code>npm run dev:api</code> running? ({error})
+        {isAr ? "تعذّر تحميل المشاريع. أعد تحميل الصفحة." : "Unable to load projects. Reload this page."}
       </div>
     );
   }
@@ -141,21 +132,21 @@ export default function Home() {
     return <div className="mono" style={{ padding: 40, color: "var(--faint)" }}>{t("loading")}…</div>;
   }
 
-  const { settings, projects, models, gallery } = content;
-  const featured = models.find((m) => m.featured) || models[0] || BUNDLED_MODEL;
+  const { settings, projects, gallery } = content;
+  const archive = projects.filter((project) => !isFeatured(project));
 
   return (
     <div id="top">
-      <NavBar />
+      <PortfolioNav react={React} ar={isAr} setLang={setLang} name={settings.ownerName} />
+      <TourPicker react={React} ar={isAr} projects={projects} />
 
-      {/* A-000 — hero */}
-      <Sheet>
+      <Sheet id="portfolio">
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1.55fr) minmax(0,1fr)", gap: "clamp(28px,5vw,64px)", alignItems: "center" }} className="hero-grid">
           <div>
             <div className="mono" style={{ fontSize: 13, color: "var(--mute)", marginBottom: 22 }}>
               <bdi dir="auto">{settings.ownerName.toUpperCase()} — {isAr ? "معماري · BIM و AI · بغداد" : "ARCHITECT · BIM & AI · BAGHDAD"}</bdi>
             </div>
-            <h1
+            <h2
               style={{
                 fontFamily: isAr ? "var(--font-arabic)" : "var(--font-display)",
                 fontWeight: 650,
@@ -167,7 +158,7 @@ export default function Home() {
               }}
             >
               {settings.hero?.[lang] || settings.hero?.en}
-            </h1>
+            </h2>
             <p style={{ fontSize: "var(--text-lead)", color: "var(--mute)", maxWidth: "52ch", margin: "0 0 32px" }}>
               {settings.heroLead?.[lang] || settings.heroLead?.en}
             </p>
@@ -187,54 +178,20 @@ export default function Home() {
         <DimensionLine label={isAr ? "بغداد · العراق" : "BAGHDAD · IRAQ"} style={{ marginTop: "clamp(40px,6vw,72px)" }} />
       </Sheet>
 
-      {/* Work */}
-      <Sheet id="work">
-        <Reveal>
-          <SheetHeading title={t("work")} lead={t("workLead")} />
-        </Reveal>
-        <Reveal delay={100}>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(310px,1fr))", gap: 24, marginTop: 48 }}>
-            {projects.map((p) => (
-              <ProjectCard key={p.id} project={p} onOpen={setOpenProject} />
-            ))}
-          </div>
-        </Reveal>
-      </Sheet>
-
-      {/* The model */}
-      <Sheet id="model">
-        <Reveal>
-          <SheetHeading title={t("model")} lead={t("modelLead")} />
-        </Reveal>
-        <Reveal delay={100}>
-          <div style={{ marginTop: 44 }}>
-            <ErrorBoundary
-              label="model viewer"
-              fallback={
-                <div className="mono" style={{ height: 600, border: "1px solid var(--line-d)", background: "var(--ink-2)", display: "grid", placeItems: "center", color: "var(--faint)", fontSize: 11, textAlign: "center", padding: 20 }}>
-                  <bdi>{t("modelUnavailable")}</bdi>
-                </div>
-              }
-            >
-              <Suspense
-                fallback={
-                  <div className="mono" style={{ height: 600, border: "1px solid var(--line-d)", background: "var(--ink-2)", display: "grid", placeItems: "center", color: "var(--faint)", fontSize: 11 }}>
-                    <bdi>3D · {t("loading").toUpperCase()}</bdi>
-                  </div>
-                }
-              >
-                <ModelViewer url={featured.url} scale={featured.scale || 1} height={600} />
-              </Suspense>
-            </ErrorBoundary>
-            <div style={{ display: "flex", gap: 10, marginTop: 16, flexWrap: "wrap", alignItems: "center" }}>
-              <Tag active>{featured.name}</Tag>
-              <span className="mono" style={{ fontSize: 10, color: "var(--faint)" }}>
-                <bdi>{(featured.format || featured.url.split(".").pop()).toUpperCase()} · {models.length ? `${models.length} PUBLISHED` : "BUNDLED"}</bdi>
-              </span>
+      {archive.length > 0 && (
+        <Sheet id="other">
+          <Reveal>
+            <SheetHeading title={isAr ? "مشاريع أخرى" : "Other projects"} />
+          </Reveal>
+          <Reveal delay={100}>
+            <div className="archive-grid">
+              {archive.map((project) => (
+                <ProjectCard key={project.id} project={project} onOpen={setOpenProject} />
+              ))}
             </div>
-          </div>
-        </Reveal>
-      </Sheet>
+          </Reveal>
+        </Sheet>
+      )}
 
       {/* Gallery — only when there is something in it. An empty grid of
           "awaiting render" boxes says less than no section at all. */}
@@ -315,7 +272,7 @@ export default function Home() {
 
       <Footer showAdmin={!content.static} />
 
-      {openProject && <ProjectDetail project={openProject} onClose={() => setOpenProject(null)} />}
+      {openProject && <ProjectDetail key={openProject.id} project={openProject} onClose={() => setOpenProject(null)} />}
 
       <style>{`
         @media (max-width: 900px){

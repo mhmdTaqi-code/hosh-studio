@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>بغداد من الطريق • المنصور والعطيفية</title>
+<link rel="icon" href="../logo.svg"><link rel="stylesheet" href="roads.css?v=2">
+<script>if(new URLSearchParams(location.search).has('en')){document.documentElement.lang='en';document.documentElement.dir='ltr'}</script>
+</head>
+<body>
+<header>
+<a id="back" href="sources.html"><svg viewBox="0 0 24 24"><path d="M21 12H3m8-8-8 8 8 8"/></svg><span data-ar="رجوع" data-en="Back">رجوع</span></a>
+<div class="heading"><h1 data-ar="جسور بغداد وأنفاقها" data-en="Baghdad crossings">جسور بغداد وأنفاقها</h1><span dir="ltr">MOHAMMED TAQI　/　BAGHDAD</span></div>
+<a id="lang" href="?en" lang="en">EN</a>
+</header>
+<main>
+<section id="atlas" aria-label="الخريطة">
+ <svg id="streets" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><g id="base"></g><g id="project"></g><g id="chosen"></g></svg>
+ <div id="sites"></div><div id="markers"></div>
+ <nav id="tools"><button id="focus" data-en="Zoom to crossing" data-ar="قرّب للموقع">قرّب للموقع</button><button id="zoom">+</button><button id="reduce">−</button></nav>
+ <span class="north" dir="ltr">N<svg viewBox="0 0 20 24"><path d="M10 0 19 24 10 19 1 24Z"/></svg></span>
+ <div class="scale" dir="ltr"><span id="length"></span><span id="bar"></span></div>
+ <a class="osm" dir="ltr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+ <div id="legend"><span data-ar="جسر أو مجسّر" data-en="Bridge">جسر أو مجسّر</span><span data-ar="نفق" data-en="Tunnel">نفق</span><span data-ar="قيد الإنشاء بالبيانات" data-en="Mapped works">قيد الإنشاء بالبيانات</span></div>
+</section>
+<aside id="sidebar">
+<div class="selector">
+ <button id="prev">‹</button>
+ <div class="select"><select id="cross"></select></div>
+ <button id="next">›</button>
+</div>
+<div id="inside">
+ <div class="photo" id="plate" hidden><a id="scene"><img id="image" alt=""><b data-ar="شوف المنظر" data-en="Open view">شوف المنظر</b></a></div>
+ <div class="kicker"><b id="count" dir="ltr"></b><span id="type"></span></div>
+ <h2 id="title"></h2>
+ <div id="routeinfo"></div>
+ <div class="actions"><a id="model" class="primary"><svg viewBox="0 0 24 24"><path d="M12 1 2 6.4v11L12 23l10-5.6v-11L12 1ZM2 6.4 12 12l10-5.6M12 12v11"/></svg><span data-ar="المجسّم" data-en="3D view">المجسّم</span></a><a id="locate" rel="noopener" target="_blank" data-ar="الخريطة ↗" data-en="Location ↗">الخريطة ↗</a></div>
+ <section class="chart">
+ <div class="line"><strong data-ar="مسار الطريق في الموديل" data-en="Model road profile">مسار الطريق في الموديل</strong> <span id="segments"></span></div>
+ <select id="seg"></select>
+ <svg id="diagram" viewBox="0 0 338 96" dir="ltr" role="img"></svg>
+ <p id="explain"></p>
+ <div id="refs"></div>
+ </section>
+ <footer><p data-ar="يعرض الدليل المقاطع الممثّلة في محيط المشروعين. يتضمّن كل موقع مساراً أو أكثر، وقد ينقسم المسار إلى عدّة أجزاء على الخريطة. الرسم يبالغ بالارتفاع لإيضاح فرق المنسوب. لا يُستخدم للملاحة أو التنفيذ." data-en="These are the crossings modelled around the two sites. Each may combine multiple mapped ways and directions. Height is exaggerated to make the profiles legible. For design review only."></p><a id="method" href="sources.html#data" data-ar="المنهج والمصادر" data-en="Sources and assumptions"></a></footer>
+</div></aside>
+</main>
+<div id="status" role="status" data-ar="تحميل شبكة الطرق…" data-en="Reading the map…">تحميل شبكة الطرق…</div>
+<script type="module" src="roads.js?v=2"></script>
+</body></html>

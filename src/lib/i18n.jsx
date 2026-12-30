@@ -106,12 +106,17 @@ export const SHEETS = [
 const Ctx = createContext(null);
 
 export function I18nProvider({ children }) {
-  const [lang, setLang] = useState(() => localStorage.getItem("hosh-lang") || "en");
+  const [lang, setLang] = useState(() => {
+    const requested = new URLSearchParams(window.location.search).get("lang");
+    if (requested === "ar" || requested === "en") return requested;
+    try { return localStorage.getItem("hosh-lang") === "ar" ? "ar" : "en"; }
+    catch { return "en"; }
+  });
 
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-    localStorage.setItem("hosh-lang", lang);
+    try { localStorage.setItem("hosh-lang", lang); } catch { /* Private browsing */ }
   }, [lang]);
 
   const value = useMemo(

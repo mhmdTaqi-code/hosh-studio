@@ -45,13 +45,15 @@ export const api = {
    * that need a backend.
    */
   async content() {
-    try {
-      const live = await fetch("/api/content", { credentials: "same-origin" }).then(json);
-      return { ...live, static: false };
-    } catch {
-      const snapshot = await fetch(`${BASE}/content.json`).then(json);
-      return { ...(BASE ? withBase(snapshot) : snapshot), static: true };
+    // Pages builds set VITE_BASE. Avoid a guaranteed /api/content 404 on that host.
+    if (!import.meta.env.VITE_BASE) {
+      try {
+        const live = await fetch("/api/content", { credentials: "same-origin" }).then(json);
+        return { ...live, static: false };
+      } catch { /* Static preview */ }
     }
+    const snapshot = await fetch(`${BASE}/content.json`, { cache: "no-cache" }).then(json);
+    return { ...(BASE ? withBase(snapshot) : snapshot), static: true };
   },
   me: () => fetch("/api/auth/me", { credentials: "same-origin" }).then(json),
   login: (password) => post("/api/auth/login", { password }),

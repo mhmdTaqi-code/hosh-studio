@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+ <meta charset="utf-8">
+ <title>امشِ بالمشروع | محمد تقي</title>
+ <meta name="theme-color" content="#1e2b28">
+ <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+ <link rel="stylesheet" href="walk.css?v=72">
+ <link rel="icon" href="../logo.svg">
+ <script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="display:none">
+ <symbol id="iBack" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7M16 12H3"/></symbol>
+ <symbol id="iFull" viewBox="0 0 24 24"><path d="M9 3H3v6m12-6h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+ <symbol id="iHelp" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.3"/><path d="M9.5 9a2.55 2.55 0 0 1 5 0c.35 2.4-2.5 2.6-2.5 4.5M12 17v.1"/></symbol>
+ <symbol id="iClose" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+ <symbol id="iLayers" viewBox="0 0 24 24"><path d="m2 8 10-5 10 5-10 5zm1 5 9 4.5 9-4.5M3 17l9 4.5 9-4.5"/></symbol>
+ <symbol id="iHome" viewBox="0 0 24 24"><path d="M3.5 11.5 12 4l8.5 7.5M5 11v9h5v-6h4v6h5v-9"/></symbol>
+ <symbol id="iPlaces" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zm6-2v16m6-14v16"/></symbol>
+ <symbol id="iGame" viewBox="0 0 24 24"><circle cx="13.8" cy="4" r="1.68"/><path d="m6 13 1-4 5-2 3 5 4 1m-7-6-2 7 5 3v4m-5-7-1 4-4 3"/></symbol>
+ <symbol id="iMouse" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 7v3"/></symbol>
+ <symbol id="iSun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.45 1.45m11.3 11.3 1.45 1.45M4.9 19.1l1.45-1.45m11.3-11.3 1.45-1.45"/></symbol>
+ <symbol id="iMoon" viewBox="0 0 24 24"><path d="M21.2 14A9.43 9.43 0 0 1 10 2.8 9.42 9.42 0 1 0 21.2 14Z"/></symbol>
+</svg>
+<main>
+ <canvas id="game" tabindex="0" aria-label="المشي داخل المشروع"></canvas>
+ <div id="veil"></div>
+ <header>
+  <div class="line">
+   <a class="round" id="back" href="vista.html"><svg><use href="#iBack"/></svg></a>
+   <button id="name"><svg><use href="#iGame"/></svg><b></b></button>
+  </div>
+  <div class="line">
+   <button id="inspect" aria-keyshortcuts="V"><svg viewBox="0 0 24 24"><path d="M2 8Q2 6 4 6H7L9 3H15L17 6H20Q22 6 22 8V18Q22 20 20 20H4Q2 20 2 18Z"/><circle cx="12" cy="12.6" r="4.35"/></svg><b></b><kbd>V</kbd></button>
+   <button class="round" id="more" aria-expanded="false" aria-controls="tools" aria-label="أدوات المشي"><svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+   <div id="tools" hidden>
+   <button id="sun"  class="round"><svg><use href="#iMoon"/></svg></button>
+   <button id="guide" class="round"><svg><use href="#iHelp"/></svg></button>
+   <button id="reset" class="round"><svg><use href="#iHome"/></svg></button>
+   <button id="full" class="round"><svg><use href="#iFull"/></svg></button>
+   </div>
+  </div>
+  <nav id="projects"><a id="toH">المستشفى</a><a id="toT">البرج</a></nav>
+ </header>
+ <div id="onBelt" hidden role="status"><i></i><b></b></div>
+ <footer>
+  <div class="line nav">
+   <button id="where"><svg><use href="#iPlaces"/></svg><b>الوجهات</b></button>
+   <button id="lift"><svg><use href="#iLayers"/></svg><b></b></button>
+  </div>
+  <button id="lock"><svg><use href="#iMouse"/></svg><b>ثبّت الماوس</b></button>
+ </footer>
+ <button id="radar"><canvas id="map" width="340" height="340"></canvas></button>
+ <div id="joystick" role="group" aria-label="حرّك عصا المشي" dir="ltr">
+   <i><svg aria-hidden="true"><use href="#iGame"/></svg></i>
+   <svg class="directions" viewBox="0 0 100 100" aria-hidden="true">
+     <path d="M42 13l8-7 8 7"/>
+     <path d="M42 87l8 7 8-7M13 42l-7 8 7 8M87 42l7 8-7 8"/>
+   </svg>
+   <span dir="auto"></span>
+ </div>
+ <div id="reticle"></div>
+ <button id="engage" hidden aria-keyshortcuts="E"><svg viewBox="0 0 24 24"><use href="#iGame"/></svg><b></b><kbd>E</kbd></button>
+ <button id="takeSeat" hidden aria-keyshortcuts="C"><svg viewBox="0 0 24 24"><path d="M6 10V7q0-4 3-4h6q3 0 3 4v3M6 19v2m12-2v2M5 18q-2 0-2-2v-4a2 2 0 014 0v2h10v-2a2 2 0 014 0v4q0 2-2 2Z"/></svg><b></b><kbd>C</kbd></button>
+ <div id="message" role="status" aria-live="polite"></div>
+ <div id="panelReadout" hidden dir="ltr" role="status"></div>
+ <div id="help"><kbd>W A S D</kbd><span></span></div>
+ <div id="loading"><div class="ring"></div><div id="headline"></div><div class="status"></div></div>
+ <dialog id="menu">
+  <div class="title"><strong></strong><button id="close" class="round"><svg><use href="#iClose"/></svg></button></div>
+  <div id="content"></div>
+ </dialog>
+</main>
+<script type="module" src="walk.js?v=76"></script>
+</body>
+</html>

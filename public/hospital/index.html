@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f3ed">
+<title>مستشفى العمود الفقري | العطيفية، بغداد</title>
+<link rel="icon" href="../logo.svg">
+<link rel="stylesheet" href="bank.css?v=21">
+<script type="importmap">{"imports":{"three":"../tour/three.module.min.js"}}</script>
+<link rel="stylesheet" href="../assets/project-links.css?v=66">
+<link rel="stylesheet" href="../assets/viewer-nav.css?v=77">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute">
+<symbol id="mark" viewBox="0 0 44 46"><path d="M16 4h11v9h12v12H27v11H16V25H5V13h11z" stroke-width="1.85"/><path d="M4 33q8-9 17-11T40 9M16 41h11"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="view" viewBox="0 0 24 24"><path d="m2 12 3-4a9.5 9.5 0 0 1 14 0l3 4-3 4a9.5 9.5 0 0 1-14 0z"/><circle cx="12" cy="12" r="3.2"/></symbol>
+<symbol id="reset" viewBox="0 0 24 24"><path d="M20 6v6h-6m6-1a8 8 0 1 0-2.65 6.91"/></symbol>
+<symbol id="block" viewBox="0 0 24 24"><path d="M2.9 7.1 12 2l9.1 5.1v10L12 22l-9.1-4.9zM12 22V12L3 7M12 12l9-5"/></symbol>
+<symbol id="film" viewBox="0 0 24 24"><path d="M7 3 21 12 7 21z"/></symbol>
+<symbol id="list" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h12"/></symbol>
+<symbol id="plan" viewBox="0 0 24 24"><path d="M4 14V4h16v10m0 4v2H4v-2M10 4v6m0 3v7M14 14h6"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+<symbol id="feet" viewBox="0 0 24 24"><circle cx="13.5" cy="3.7" r="1.8"/><path d="M5 12.7 7 9l5-2 3.8 4.9 3.8 1.3M12 7l-2 7 5 2.1 1 5.5M10.6 13 8 18l-4 3"/></symbol>
+<symbol id="reference" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.3m0-9v.6"/></symbol>
+<symbol id="original" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-9.5 9.5M9 5H4v15h15v-5"/></symbol>
+<symbol id="exit" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="full" viewBox="0 0 24 24"><path d="M3 9V4h5M16 4h5v5M3 15v5h5M16 20h5v-5"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+<symbol id="minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+</svg>
+<main id="atlas">
+  <div id="stage">
+   <canvas id="world" aria-label="مجسّم المستشفى"></canvas>
+   <div id="photograph" hidden><img id="still" draggable="false" alt=""></div>
+   <div id="markers"></div>
+   <div class="veil"></div>
+  </div>
+  <header>
+   <a id="exit-site" target="_top" class="action" href="../#work" aria-label="المشاريع"><svg><use href="#back"/></svg></a>
+   <div id="identity"><svg><use href="#mark"/></svg><div><h1 id="title">مستشفى العمود الفقري</h1><small id="address">تصميم محمد تقي</small></div></div>
+   <div id="tabs">
+    <button id="render" hidden><svg><use href="#view"/></svg><span>الجولة</span></button>
+    <button id="model"><svg><use href="#block"/></svg><span>المجسّم</span></button>
+    <button id="floor"><svg><use href="#plan"/></svg><span>الطوابق</span></button>
+    <a id="walk" href="../tour/walk.html?v=66&amp;hospital&amp;lite#welcome"><svg><use href="#feet"/></svg><span>المشي</span></a>
+    <button id="movie" hidden><svg><use href="#film"/></svg><span>الفيلم</span></button>
+   </div>
+   <div id="utils"><button id="en" class="action">EN</button><button id="expand" class="action" aria-label="ملء الشاشة"><svg><use href="#full"/></svg></button></div>
+  </header>
+  <aside id="zoom">
+   <button id="home" class="action" aria-label="المنظر الأصلي"><svg><use href="#reset"/></svg></button>
+   <button id="more" class="action" aria-label="تكبير"><svg><use href="#plus"/></svg></button>
+   <button id="less" class="action" aria-label="تصغير"><svg><use href="#minus"/></svg></button>
+  </aside>
+  <aside id="tools">
+   <button class="action" id="eyes" aria-label="إخفاء أو إظهار الأدوات" title="I"><svg><use href="#view"/></svg></button>
+   <a id="download" class="action" href="#" hidden target="_blank" rel="noopener"><svg><use href="#original"/></svg></a>
+   <a id="sources" class="action" href="sources.html"><svg><use href="#reference"/></svg></a>
+  </aside>
+  <aside id="plate" hidden>
+   <button id="raised" class="action">+</button>
+   <div><small id="lvlText"></small><strong id="lvlVal"></strong></div>
+   <button id="lowered" class="action">−</button>
+  </aside>
+  <div id="foot">
+   <section id="caption">
+    <div><div id="kicker"></div><h2 id="now"></h2></div>
+    <p id="desc"></p>
+    <button id="playnext" class="next"><span></span><svg><use href="#next"/></svg></button>
+   </section>
+   <div id="base">
+    <button id="menu" class="action" aria-label="كل المحطات"><svg><use href="#list"/></svg></button>
+    <nav id="route"></nav>
+    <span id="no"></span>
+   </div>
+  </div>
+  <div id="attribution"><a href="sources.html">© OpenStreetMap · Microsoft</a></div>
+  <div id="hint" role="status" aria-live="polite"><i></i><span>تحميل المجسّم</span></div>
+  <dialog id="listall"><header><h2></h2><button data-dismiss class="action"><svg><use href="#exit"/></svg></button></header><div class="index"></div></dialog>
+  <dialog id="theatre"><button data-dismiss class="action"><svg><use href="#exit"/></svg></button><video controls playsinline preload="none" dir="ltr"></video>
+    <div class="chapterControls">
+      <button id="cutBack"><svg><use href="#back"/></svg></button>
+      <button id="cutOpen"><svg><use href="#view"/></svg><small></small><strong></strong></button>
+      <output id="cutCount" dir="ltr" aria-live="off"></output>
+      <button id="cutNext"><svg><use href="#next"/></svg></button>
+    </div>
+  </dialog>
+</main>
+<script type="module" src="bank.js?v=77"></script>
+<script type="module" src="../assets/project-links.js?v=77"></script>
+<script type="module" src="../assets/viewer-nav.js?v=77"></script>
+</body></html>

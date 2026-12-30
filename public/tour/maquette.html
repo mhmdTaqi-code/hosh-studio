@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#faf8f3">
+<title>مجسّم برج الزمن | المنصور</title>
+<link rel="icon" href="../logo.svg">
+<link rel="stylesheet" href="maquette.css?v=2">
+<script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
+<link rel="stylesheet" href="../assets/project-links.css?v=66">
+</head>
+<body>
+<svg width="0" height="0" class="art" aria-hidden="true">
+ <symbol id="spire" viewBox="0 0 40 56"><path d="M4 50 13 9 33 2 25 46M10 49 28 10 24 19 31 51M1 53h38" stroke-width="1.55"/><path d="M14 10 30 5 18 25Z" fill="currentColor" stroke="none"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M3.5 12H20m-7-7 7 7-7 7"/></symbol>
+ <symbol id="home" viewBox="0 0 24 24"><path d="M20 7v6h-6m6-1a8 8 0 1 0-2.65 6.28"/></symbol>
+ <symbol id="eyes" viewBox="0 0 24 24"><path d="M2 12q10-15 20 0-10 15-20 0Z"/><circle cx="12" cy="12" r="3.1"/></symbol>
+ <symbol id="marker" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v8m-4-4h8"/></symbol>
+ <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16m-8-8h16"/></symbol>
+ <symbol id="minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+ <symbol id="stack" viewBox="0 0 24 24"><path d="m2 6 10-4 10 4-10 4Z M2 10l10 4 10-4M2 14l10 4 10-4M2 18l10 4 10-4"/></symbol>
+ <symbol id="map" viewBox="0 0 24 24"><path d="m2 5 6-2 8 3 6-2v15l-6 2-8-3-6 2zM8 3v15M16 6v15"/></symbol>
+ <symbol id="tower" viewBox="0 0 24 24"><path d="M2 21h20M8 21l1-6-1-11 8-2-2 10 2 9M8 21l5-11-4 4m5-2 3-8"/></symbol>
+ <symbol id="garden" viewBox="0 0 24 24"><path d="M12 20V7m-7 4a3 3 0 0 1 6-1l1 5 1-5a3 3 0 0 1 6 1M7 6a2.5 2.5 0 0 1 5 0 2.5 2.5 0 0 1 5 0M3 16q9 7 18 0M4 21h16"/></symbol>
+ <symbol id="mosq" viewBox="0 0 24 24"><path d="M3 21h18M6 21v-8h12v8M5 13c0-6 5-6 7-10 2 4 7 4 7 10m-9 8v-3q2-4 4 0v3M2 20V10m20 10V10m-20-3V6m20 1V6"/></symbol>
+ <symbol id="gate" viewBox="0 0 24 24"><path d="M2 21h20M5 21V4h14v17M9 21V9h6v12m-3-6v-1"/></symbol>
+ <symbol id="garage" viewBox="0 0 24 24"><path d="M3 14v-4l9-6 9 6v5M3 19h18m-2-1-2-5H7l-2 5m0 1v2m14-2v2m-9-5H9m6 0h-1"/></symbol>
+ <symbol id="plate" viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 11h7V3m-1 18v-5h7v-5h5"/></symbol>
+ <symbol id="back" viewBox="0 0 24 24"><path d="M19 12H5m7 7-7-7 7-7"/></symbol>
+ <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+ <symbol id="notice" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5m0-9h.1"/></symbol>
+</svg>
+<header>
+ <a id="return" href="vista.html"><svg class="rtl"><use href="#arrow"/></svg><span id="backText">الجولة</span></a>
+ <a class="identity" href="vista.html"><svg><use href="#spire"/></svg><span></span></a>
+ <div class="menu">
+ <a id="explore" class="icon" href="walk.html?v=66&amp;lite#hall"><svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.8" cy="3.4" r="1.68"/><path d="M5.2 12.5 7 8.6l5.43-1.73 3.04 4.06 3.78 1.17m-6.82-5.23-2.1 6.73-1.65 4.72-3.3 3.04m4.95-7.76 4.59 2.7 2.17 5.06"/></svg></a>
+ <a id="about" class="icon" href="sources.html" target="_blank" rel="noopener"><svg><use href="#notice"/></svg></a>
+ <button id="expandView" class="icon"><svg><use href="#expand"/></svg></button>
+ <button id="lang" dir="ltr">EN</button>
+ </div>
+</header>
+<main>
+ <div id="stage" aria-label="عارض المجسّم" tabindex="0"><canvas id="model"></canvas></div>
+ <div class="pins" id="pins"></div>
+ <div id="loading" role="status"><i></i><span>تحميل المجسّم</span></div>
+ <div id="fallback" hidden><img alt="" id="failposter" src="visions/thumb/skysite.jpg"><div><p id="reason"></p><a id="continue" href="vista.html#skysite"></a></div></div>
+ <article id="story">
+  <div id="caption"></div>
+  <h1></h1>
+  <div id="sub"></div>
+  <div id="note"></div>
+  <section id="choices"></section>
+ </article>
+ <aside id="controls">
+  <button id="reset" class="icon"><svg><use href="#home"/></svg></button>
+  <button id="markers" class="icon" aria-pressed="true"><svg><use href="#marker"/></svg></button>
+  <span></span>
+  <button id="in" class="icon"><svg><use href="#plus"/></svg></button>
+  <button id="out" class="icon"><svg><use href="#minus"/></svg></button>
+ </aside>
+ <div id="plates" hidden>
+  <label for="storey"></label>
+  <div class="pick"><button id="ascend">+</button><select id="storey" aria-label="الطوابق"></select><button id="descend">−</button></div>
+  <div id="compare"></div>
+ </div>
+ <a href="vista.html" id="see"><img alt=""><span><small></small><b></b></span><svg class="rtl"><use href="#back"/></svg></a>
+ <div id="guide"><span></span></div>
+ <div id="noticebox" role="alert" hidden></div>
+</main>
+<nav id="modes" aria-label="وجهات المجسّم"></nav>
+<script type="module" src="maquette.js?v=42"></script>
+<script type="module" src="../assets/project-links.js?v=66"></script>
+</body></html>
