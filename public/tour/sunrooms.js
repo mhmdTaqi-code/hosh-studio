@@ -1,5 +1,5 @@
 import {lightField} from './transport.js?v=1'
-import {gi} from './gi.js?v=103'
+import {gi} from './gi.js?v=104'
 // Metric detail projections. No UV map is required on the native Revit triangles.
 // The light field follows the actual built contours in metres.
 import * as T from 'three'

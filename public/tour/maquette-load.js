@@ -1,3 +1,4 @@
+import {breathe} from './firstdraw.js?v=104'
 import {towerReturns} from './returns.js?v=103'
 import {readStream} from './transport.js?v=1'
 import * as T from 'three'
@@ -38,7 +39,7 @@ function finish(record){
  styles.set(n,mat)
  return mat
 }
-function decode(buffer,id){
+async function decode(buffer,id){
  const view=new DataView(buffer)
  if(view.getUint32(0,true)!==0x46546c67||view.getUint32(8,true)!==view.byteLength)throw new Error('Invalid model '+id)
  const length=view.getUint32(12,true), start=length+28
@@ -67,7 +68,10 @@ function decode(buffer,id){
   pos.fromArray(n.translation||[0,0,0]);quat.fromArray(n.rotation||[0,0,0,1]);sc.fromArray(n.scale||[1,1,1])
   return mat.compose(pos,quat,sc)
  }
+ let clock=performance.now()
  for(const instances of bins.values()){
+  // Unpack in short turns so a visitor already walking is not held up.
+  if(performance.now()-clock>7){await breathe();clock=performance.now()}
   const n=instances[0], mesh=gltf.meshes[n.mesh]
   for (const part of mesh.primitives){
    const g=new T.BufferGeometry()
@@ -128,7 +132,7 @@ export async function load(id,light,plaza=false){
  const version=['skyline','mansour','avenue'].includes(id)?87:36
  const url=new URL('./mesh/'+key+'.bin?v='+version,import.meta.url)
  const raw=await readStream(id,plaza&&id==='b1'?'approach':key,url,light)
- const g=decode(raw,id)
+ const g=await decode(raw,id)
  towerReturns(g)
  if(id==='spire'||id==='district')await plant(g,light)
  return g

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {batches,finish,veneer,smooth,moveTo,enamel,recycle,limit} from './mill.js?v=103'
+import {batches,finish,veneer,smooth,moveTo,enamel,recycle,limit} from './mill.js?v=104'
 const pi=Math.PI,code=n=>n<0?'B1':n===0?'G':'L'+String(n).padStart(2,'0')
 const dir=(v,w)=>Math.atan2(Math.sin(v-w),Math.cos(v-w))
 // A wide, softly reflected lobby light follows the eye over the brushed face.

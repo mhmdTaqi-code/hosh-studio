@@ -1,6 +1,6 @@
 import {fixedDoor} from './openings.js?v=5'
 import * as T from 'three'
-import {batches,finish,veneer,moveTo,smooth} from './mill.js?v=103'
+import {batches,finish,veneer,moveTo,smooth,drifting} from './mill.js?v=104'
 const kinds=['portals','hall-doors','wing-doors']
 export async function collect(){
  return Promise.all([...kinds,'docks'].map(id=>fetch('./passages/'+id+'.json?v=6').then(r=>r.json())))
@@ -17,6 +17,7 @@ export function doorways(scene,files,reduce,lite){
   lowiron:finish(0xbbdce5,.154,.32,{opacity:.161,transparent:true,depthWrite:false,envMapIntensity:1.194,forceSinglePass:true}),
   frost:finish(0xc5e2dd,.514,.025,{opacity:.679,transparent:true,depthWrite:false,forceSinglePass:true})
  }
+ const shades=Object.values(mat);let sliding=false;drifting(shades,false)
  let carried=[]
  const isGlass=new Set(['slide','entry','shop'])
  let all=[],close=[],base=0,u=-9999,v=0,key='',arq
@@ -124,7 +125,7 @@ export function doorways(scene,files,reduce,lite){
  }
  function tick(x,y,z,dt){
   if(!all.length)return false
-  let moving=false
+  let moving=false,slid=false
   if((x-u)**2+(y-v)**2>3.252){
    u=x;v=y;moving=true
    close=all.filter(d=>(x-d.x)**2+(y-d.y)**2<(d.kind==='entry'?129**2:(lite?36:54)**2))
@@ -135,9 +136,10 @@ export function doorways(scene,files,reduce,lite){
    if(near&&!d.f)d.side=b>0?1:-1
    d.hold=near?.606:Math.max(0,d.hold-dt)
    const next=moveTo(d.f,d.hold?1:0,reduce?1:dt*(d.hold?(d.glass?1.841:2.375):1.385))
-   if(d.f!==next){moving=true;d.f=next}
+   if(d.f!==next){moving=slid=true;d.f=next}
    if(!near&&d.hold>0)moving=true
   }
+  if(slid!==sliding){sliding=slid;drifting(shades,slid)}
   if(moving)draw()
   return moving
  }

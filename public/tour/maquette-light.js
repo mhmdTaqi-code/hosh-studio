@@ -1,8 +1,8 @@
 import * as T from 'three'
-import {develop} from './finish-pass.js?v=103'
+import {develop} from './finish-pass.js?v=104'
 import {flowCache} from './hydro.js?v=5'
 import {skyProbe} from './sky-probe.js?v=1'
-import {sunFrame} from './gi.js?v=103'
+import {sunFrame} from './gi.js?v=104'
 // View-space ambient occlusion, evaluated only when the camera is at rest.
 const vertex=`
  varying vec2 vUv;
@@ -171,5 +171,5 @@ export function light(gpu,scene,cam,lite,walk=false){
    gpu.setRenderTarget(null)
    surfaces.image(pass,eye,target)
  }
- return {resize,exposure,paint,probe,motion:optic?.motion,sun,hemi,fill,lighting:optic?.lighting}
+ return {resize,exposure,paint,probe,motion:optic?.motion,joins:!!optic?.joins,shift:v=>optic?.shift(v),forget:()=>optic?.forget(),sun,hemi,fill,lighting:optic?.lighting}
 }

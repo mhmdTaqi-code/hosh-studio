@@ -4,7 +4,7 @@
 // Instanced and single meshes also stop sharing one material, because the
 // renderer has to look its program up again each time the two alternate.
 import * as T from 'three'
-import {adopted} from './gi.js?v=103'
+import {adopted} from './gi.js?v=104'
 const own=new Set(['uuid','_listeners','defines','userData','onBeforeCompile','customProgramCacheKey'])
 const twins=new Map()
 function twin(m,instanced,whole){

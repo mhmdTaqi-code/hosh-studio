@@ -117,6 +117,7 @@ function prepare(o){
  return {tris,crop}
 }
 export function sectors(cam,gpu,groups,refresh,stats=false,depot=null){
+ const whole=new WeakMap(),box=new T.Box3()
  const records=new WeakMap(),position=new T.Vector3(),rot=new T.Quaternion()
  const frustum=new T.Frustum(),clip=new T.Matrix4(),rays=new Float32Array(N)
  const field=frustum.planes,eye=cam.position,FAR=cam.far
@@ -135,7 +136,25 @@ export function sectors(cam,gpu,groups,refresh,stats=false,depot=null){
   if(!masks.has(key))masks.set(key,grid(key).catch(()=>null))
   masks.get(key).then(m=>{if(name===key&&m){mask=m;changed=true;refresh()}})
  }
- let caster=false,offset=null
+ let caster=false,offset=null,city=false
+ // From the plaza the building hides the town behind it: its west and east
+ // wings are solid to 13.5 m, and between them only the garden shows through.
+ const front={y:197,top:13.5,west:66,east:318,hall:[151,205],garden:60}
+ function behind(X,Y,Z,rx,ry,rz){
+  const far=Y+ry
+  if(far>188)return false
+  const y=name==='square'&&eye.y>198.5?front.y:190,run=eye.y-y,k=run/(eye.y-far),k2=run/(eye.y-Y+ry)
+  const a=X-rx-eye.x,b=X+rx-eye.x
+  const lo=eye.x+Math.min(a*k,a*k2),hi=eye.x+Math.max(b*k,b*k2)
+  if(lo<front.west||hi>front.east)return false
+  // The line to its top passes the front below the parapet.
+  if(eye.z+Math.max(0,Z+rz-eye.z)*k>front.top)return false
+  if(y===front.y&&(hi<front.hall[0]||lo>front.hall[1]))return true
+  // Through the hall the town shows only in the tall garden window at its far end.
+  if(far>front.garden)return false
+  const m=name==='square',wy=m?153:163,w0=m?132:158,w1=m?179:204,q=(eye.y-wy)/(eye.y-far),q2=(eye.y-wy)/(eye.y-Y+ry)
+  return eye.x+Math.max(b*q,b*q2)<w0||eye.x+Math.min(a*q,a*q2)>w1
+ }
  function test(s,k){
   let X=s[k],Y=s[k+1],Z=s[k+2],rx=s[k+3],ry=s[k+4],rz=s[k+5]
   if(offset){
@@ -151,6 +170,7 @@ export function sectors(cam,gpu,groups,refresh,stats=false,depot=null){
    const r=look+Math.max(0,c+rz)*1.08
    if(Math.abs(a)<r+rx&&Math.abs(b)<r+ry&&c+rz>-look)return true
   }
+  if(city&&behind(X,Y,Z,rx,ry,rz))return false
   const dist=Math.sqrt(d2)
   if(dist>FAR+2+rx+ry+rz)return false
   const band=1.515+.107*(dist+rx+ry+rz)
@@ -191,6 +211,7 @@ export function sectors(cam,gpu,groups,refresh,stats=false,depot=null){
   for(const g of groups.values()){
    if(!g.visible)continue
    offset=g.userData.offset||null
+   city=!!g.userData.town&&eye.y>192&&(name==='square'||name==='gallery0')
    for(const o of g.children){
     if(!o.visible||!o.isMesh)continue
     const key=o.userData.indoors?o.geometry:o
@@ -198,9 +219,23 @@ export function sectors(cam,gpu,groups,refresh,stats=false,depot=null){
     const p=records.get(key)
     if(p){
      caster=sun&&o.castShadow
-     total+=p.tris;visible+=p.crop(test)
+     const n=p.crop(test)
+     // Nothing left of it: spare the driver an empty call.
+     if(n)o.layers.enable(0);else o.layers.disable(0)
+     total+=p.tris;visible+=n
      leaves++
-    }else if(label){
+     continue
+    }
+    if(g.userData.town&&!o.isInstancedMesh&&o.geometry.boundingBox){
+     // Too small to be split up, yet still hidden behind the building as a whole.
+     if(!whole.has(o)){
+      o.updateMatrix()
+      const b=box.copy(o.geometry.boundingBox).applyMatrix4(o.matrix),u=b.min,v=b.max
+      whole.set(o,[(u.x+v.x)/2,(u.y+v.y)/2,(u.z+v.z)/2,(v.x-u.x)/2,(v.y-u.y)/2,(v.z-u.z)/2])
+     }
+     if(city&&behind(...whole.get(o)))o.layers.disable(0);else o.layers.enable(0)
+    }
+    if(label){
      const n=(o.geometry.index?.count||o.geometry.attributes.position.count)/3*(o.isInstancedMesh?o.count:1)
      total+=n
      if(!o.frustumCulled||frustum.intersectsObject(o))visible+=n
@@ -210,5 +245,12 @@ export function sectors(cam,gpu,groups,refresh,stats=false,depot=null){
   if(label)label.textContent=(visible/1e6).toFixed(2)+' / '+(total/1e6).toFixed(2)+' M  '+leaves+' groups\n'+(performance.now()-start).toFixed(1)+'ms'+(h?' inside':'')+(sun?' + shadow':'')+'  '+gpu.info.render.calls+' calls'
  }
  let zoom=0
- return {zone,invalidate,update}
+ // Measure a mesh ahead of its first appearance.
+ function prime(o,g=o.geometry){
+  const key=o.userData.indoors?g:o
+  if(records.has(key)||o.userData.indoors&&g!==o.geometry)return
+  let p=o;while(p&&![...groups.values()].includes(p))p=p.parent
+  if(p&&o.parent===p)records.set(key,prepare(o))
+ }
+ return {zone,invalidate,update,prime}
 }
