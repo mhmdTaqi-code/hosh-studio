@@ -426,71 +426,127 @@
     ]
   },
   "syntax": {
-    "titleAr": "شبكة الشوارع",
-    "title": "Street network",
-    "districtAr": "تحليل حضري",
-    "district": "Urban analysis",
-    "descriptionAr": "ثلاث خرائط تقارن طرق الوصول والترابط والمرور في نموذج من ٣٦٤ خطاً محورياً.",
-    "description": "Three maps compare integration, connectivity and choice across a model of 364 axial lines.",
+    "titleAr": "شارع الرشيد",
+    "title": "Al Rasheed Street",
+    "districtAr": "الرصافة القديمة، بغداد",
+    "district": "Old Rusafa, Baghdad",
+    "descriptionAr": "بين جسر الشهداء وجسر الأحرار، قارنتُ ٥٢٧ مقطعاً في المخطط القديم و٦٤٢ في الجديد. تتبّعتُ الطرق التي يمكن بلوغها ضمن ٤٠٠ و٨٠٠ و١٢٠٠ متر، وأين يتركّز العبور في كل مخطط.",
+    "description": "I compared 527 street segments in the old plan with 642 in the new one, tracing how far each route reaches within 400, 800 and 1,200 metres between Al Shuhada and Al Ahrar bridges.",
     "creditAr": "تحليل محمد تقي",
     "credit": "Analysis by Mohammed Taqi",
     "renders": [
       {
         "id": "site",
-        "url": "/img/projects/syntax/site.webp",
-        "thumb": "/img/projects/syntax/site-thumb.webp",
-        "small": "/img/projects/syntax/site-mobile.webp",
-        "labelAr": "التكامل",
-        "label": "Integration",
-        "captionAr": "يقيس التكامل عدد تغيّرات الاتجاه اللازمة للوصول من كل محور إلى بقية الشبكة.",
-        "caption": "Integration describes how few changes of direction connect each line to the rest of the network."
+        "url": "/img/projects/rasheed/site.webp",
+        "thumb": "/img/projects/rasheed/site-thumb.webp",
+        "labelAr": "محاور العبور",
+        "label": "Through routes",
+        "small": "/img/projects/rasheed/site-mobile.webp",
+        "captionAr": "البرتقالي يبيّن أعلى عُشر من مقاطع المخطط الجديد بحسب مؤشر الاختيار عند ١٢٠٠ متر.",
+        "caption": "Orange marks the top tenth of segments by choice in the new plan at 1,200 m."
       },
       {
         "id": "connectivity",
-        "url": "/img/projects/syntax/connectivity.webp",
-        "thumb": "/img/projects/syntax/connectivity-thumb.webp",
-        "small": "/img/projects/syntax/connectivity-mobile.webp",
-        "labelAr": "الاتصالية",
-        "label": "Connectivity",
-        "captionAr": "توضّح الخريطة عدد المحاور التي تتقاطع مباشرةً مع كل محور.",
-        "caption": "Connectivity counts the direct intersections of each line."
+        "url": "/img/projects/rasheed/connectivity.webp",
+        "thumb": "/img/projects/rasheed/connectivity-thumb.webp",
+        "labelAr": "اتصال المقاطع",
+        "label": "Direct connections",
+        "small": "/img/projects/rasheed/connectivity-mobile.webp",
+        "captionAr": "في كلا المخططين، وسيط عدد المقاطع المتصلة مباشرةً بكل مقطع هو أربعة.",
+        "caption": "The median segment connects directly to four others in both plans."
+      },
+      {
+        "id": "integration",
+        "url": "/img/projects/rasheed/integration.webp",
+        "thumb": "/img/projects/rasheed/integration-thumb.webp",
+        "labelAr": "التكامل الزاوي",
+        "label": "Angular integration",
+        "small": "/img/projects/rasheed/integration-mobile.webp",
+        "captionAr": "تُظهر الدرجات الداكنة المقاطع الأسهل وصولاً من حيث تغيّر الاتجاه ضمن كل نطاق.",
+        "caption": "Darker lines indicate higher angular integration within each distance band."
       },
       {
         "id": "choice",
-        "url": "/img/projects/syntax/choice.webp",
-        "thumb": "/img/projects/syntax/choice-thumb.webp",
-        "small": "/img/projects/syntax/choice-mobile.webp",
-        "labelAr": "الاختيار",
-        "label": "Choice",
-        "captionAr": "يبيّن المؤشّر تكرار مرور أقصر المسارات عبر كل محور في النموذج. هذه القيم لا تمثّل إحصاءً ميدانياً لحركة المرور.",
-        "caption": "Choice measures how often a line falls on the shortest paths in this model. Traffic counts require a separate field survey."
+        "url": "/img/projects/rasheed/choice.webp",
+        "thumb": "/img/projects/rasheed/choice-thumb.webp",
+        "labelAr": "مسارات العبور",
+        "label": "Route choice",
+        "small": "/img/projects/rasheed/choice-mobile.webp",
+        "captionAr": "تتركّز قيم الاختيار المرتفعة على المحور المائل في وسط المخططين.",
+        "caption": "High choice values cluster along the diagonal route in both plans."
+      },
+      {
+        "id": "path",
+        "url": "/img/projects/rasheed/path.webp",
+        "thumb": "/img/projects/rasheed/path-thumb.webp",
+        "labelAr": "أبعد نقطتين",
+        "label": "Farthest pair",
+        "small": "/img/projects/rasheed/path-mobile.webp",
+        "captionAr": "يختلف موقع الطرفين بين المخططين. يمثّل البرتقالي أقصر طريق بين أبعد نقطتين في كل شبكة.",
+        "caption": "The endpoints differ between plans. Orange shows the shortest route between the most distant pair in each network."
+      },
+      {
+        "id": "network",
+        "url": "/img/projects/rasheed/network.webp",
+        "thumb": "/img/projects/rasheed/network-thumb.webp",
+        "labelAr": "الشبكة الكاملة",
+        "label": "Whole network",
+        "small": "/img/projects/rasheed/network-mobile.webp",
+        "captionAr": "المخطط القديم على اليمين والجديد على اليسار. تشمل المقارنة كل المقاطع المتصلة من دون حدّ للمسافة.",
+        "caption": "Each pair shows the old plan on the right and the new plan on the left, without a distance limit."
       }
     ],
     "plans": [
       {
         "id": "site",
-        "kind": "plan",
-        "url": "/img/projects/syntax/sheet-site.webp",
-        "thumb": "/img/projects/syntax/sheet-site-thumb.webp",
-        "labelAr": "التكامل",
-        "label": "Integration"
+        "url": "/img/projects/rasheed/site.webp",
+        "thumb": "/img/projects/rasheed/site-thumb.webp",
+        "labelAr": "محاور العبور",
+        "label": "Through routes",
+        "kind": "plan"
       },
       {
         "id": "connectivity",
-        "kind": "plan",
-        "url": "/img/projects/syntax/sheet-connectivity.webp",
-        "thumb": "/img/projects/syntax/sheet-connectivity-thumb.webp",
-        "labelAr": "الاتصالية",
-        "label": "Connectivity"
+        "url": "/img/projects/rasheed/connectivity.webp",
+        "thumb": "/img/projects/rasheed/connectivity-thumb.webp",
+        "labelAr": "اتصال المقاطع",
+        "label": "Direct connections",
+        "kind": "plan"
+      },
+      {
+        "id": "integration",
+        "url": "/img/projects/rasheed/integration.webp",
+        "thumb": "/img/projects/rasheed/integration-thumb.webp",
+        "labelAr": "التكامل الزاوي",
+        "label": "Angular integration",
+        "kind": "plan"
       },
       {
         "id": "choice",
-        "kind": "plan",
-        "url": "/img/projects/syntax/sheet-choice.webp",
-        "thumb": "/img/projects/syntax/sheet-choice-thumb.webp",
-        "labelAr": "الاختيار",
-        "label": "Choice"
+        "url": "/img/projects/rasheed/choice.webp",
+        "thumb": "/img/projects/rasheed/choice-thumb.webp",
+        "labelAr": "مسارات العبور",
+        "label": "Route choice",
+        "kind": "plan"
+      },
+      {
+        "id": "path",
+        "url": "/img/projects/rasheed/path.webp",
+        "thumb": "/img/projects/rasheed/path-thumb.webp",
+        "labelAr": "أبعد نقطتين",
+        "label": "Farthest pair",
+        "kind": "plan"
+      },
+      {
+        "id": "network",
+        "url": "/img/projects/rasheed/network.webp",
+        "thumb": "/img/projects/rasheed/network-thumb.webp",
+        "labelAr": "الشبكة الكاملة",
+        "label": "Whole network",
+        "kind": "plan"
       }
-    ]
+    ],
+    "report": "/portfolio/Taqi-Routes.pdf",
+    "cover": "/img/projects/rasheed/cover.webp"
   }
 }
