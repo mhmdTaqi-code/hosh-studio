@@ -74,12 +74,17 @@ export function clearReveals(group,id,[hospital,gallery,tower]){
    for(const d of list||[])if(ids.includes(d[6]))reveal(o.geometry,d,z,h,depth)
   }
   if(id==='H/shell'){
-   if(o.name==='Outpatient / Soft corner')cut(hospital[0],[1010722,1010723],0,2.043)
+   if(o.name==='Outpatient / Soft corner'){
+    // The diagonal end of the exterior skin ran through both internal
+    // cross passages at x=-43.96. Leave the Revit jambs and lintels intact.
+    reveal(o.geometry,[-43.96,104.99,Math.PI/2,4.20],-.08,9.86,.185)
+    cut(hospital[0],[1010722,1010723],0,2.043)
+   }
    if(o.name==='Inpatient block / Torsion'){
     // The two volumes share an internal circulation spine. Keep the actual
     // Revit partitions, doorways and soffit instead of a diagonal exterior skin.
-    reveal(o.geometry,[34.12,120.56,Math.PI/2,34.65],-.05,4.34,1.77)
-    reveal(o.geometry,[34.12,134.82,Math.PI/2,6.12],4.24,4.6,1.77)
+    reveal(o.geometry,[34.12,118.38,Math.PI/2,39.4],-.05,4.34,2.82)
+    reveal(o.geometry,[34.12,133.58,Math.PI/2,8.96],4.24,4.6,1.82)
    }
   }
   if(id==='H/structure'&&o.name.endsWith('Structure')){

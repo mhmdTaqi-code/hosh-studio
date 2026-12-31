@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {flowCache} from '../tour/hydro.js?v=4'
+import {flowCache} from '../tour/hydro.js?v=5'
 import {skyProbe} from '../tour/sky-probe.js?v=1'
 // View-space ambient occlusion, evaluated only when the camera is at rest.
 const vertex=`

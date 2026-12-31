@@ -1,7 +1,8 @@
-import {skipGardenPart,openGarden} from './garden.js?v=99'
+import {hospitalReturns} from '../tour/returns.js?v=102'
+import {skipGardenPart,openGarden} from './garden.js?v=102'
 import {readStream} from '../tour/transport.js?v=1'
 import * as T from 'three'
-import {waterSkin} from '../tour/hydro.js?v=4'
+import {waterSkin} from '../tour/hydro.js?v=5'
 import {plant} from '../tour/canopy.js?v=3'
 import {surface,forMesh} from '../tour/surface.js?v=6'
 // Our GLBs use a Y-up export root with metric Z-up children. Rendering the children
@@ -131,6 +132,7 @@ export async function load(id,light){
  const raw=await readStream(id,key, url,light)
  const g=decode(raw,id)
  openGarden(g)
+ hospitalReturns(g)
  if(id==='grounds'||id==='district'||id==='inside'||id==='shell')await plant(g,light)
  return g
 }

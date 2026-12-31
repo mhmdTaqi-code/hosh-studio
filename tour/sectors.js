@@ -62,16 +62,17 @@ function prepare(o){
  const count=inst?o.count:(layout?layout.length/8:0)
  if(count<2||!g.boundingBox||!g.index)return
  const M=new T.Matrix4(),B=new T.Box3(),s=new Float32Array(count*6)
- o.updateWorldMatrix(true,false)
+ // Group offsets are applied when testing, so record boxes in model space.
+ o.updateMatrix()
  if(inst&&!o.boundingSphere)o.computeBoundingSphere()
  for(let i=0;i<count;i++){
   if(inst){
-   o.getMatrixAt(i,M);M.premultiply(o.matrixWorld)
+   o.getMatrixAt(i,M);M.premultiply(o.matrix)
    B.copy(g.boundingBox).applyMatrix4(M)
   }else{
    B.min.fromArray(layout,i*8+2).multiplyScalar(.01)
    B.max.fromArray(layout,i*8+5).multiplyScalar(.01)
-   B.applyMatrix4(o.matrixWorld)
+   B.applyMatrix4(o.matrix)
   }
   const a=B.min,b=B.max,k=i*6
   s[k]=(a.x+b.x)/2;s[k+1]=(a.y+b.y)/2;s[k+2]=(a.z+b.z)/2
@@ -131,9 +132,14 @@ export function sectors(cam,gpu,groups,refresh,stats=false,depot=null){
   if(!masks.has(key))masks.set(key,grid(key).catch(()=>null))
   masks.get(key).then(m=>{if(name===key&&m){mask=m;changed=true;refresh()}})
  }
- let caster=false
+ let caster=false,offset=null
  function test(s,k){
-  const X=s[k],Y=s[k+1],Z=s[k+2],rx=s[k+3],ry=s[k+4],rz=s[k+5]
+  let X=s[k],Y=s[k+1],Z=s[k+2],rx=s[k+3],ry=s[k+4],rz=s[k+5]
+  if(offset){
+   const {x,y,z,from}=offset
+   if(Y-ry>from){X+=x;Y+=y;Z+=z}
+   else if(Y+ry>from){X+=x/2;Y+=y/2;rx+=Math.abs(x)/2;ry+=Math.abs(y)/2;rz+=Math.abs(z)}
+  }
   const a=X-eye.x,b=Y-eye.y,c=Z-eye.z
   const d2=a*a+b*b+c*c
   if(d2<48)return true
@@ -181,6 +187,7 @@ export function sectors(cam,gpu,groups,refresh,stats=false,depot=null){
   let total=0,visible=0,leaves=0
   for(const g of groups.values()){
    if(!g.visible)continue
+   offset=g.userData.offset||null
    for(const o of g.children){
     if(!o.visible||!o.isMesh)continue
     if(!records.has(o))records.set(o,prepare(o))
