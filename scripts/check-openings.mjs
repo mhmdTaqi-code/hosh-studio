@@ -40,11 +40,14 @@ const hits=[['clinic0',1136061,'00 / Emergency & clinics • Structure'],
  ["high19", 797081, "Plate   /   18   •   +100.10 m"],
  ["high25", 903, "Soffit   /   24   •   +130.10 m"]]
 const list=k=>k.startsWith('clinic')?files[0][k.slice(-1)]:k.startsWith('gallery')?files[1][k.slice(-1)]:files[2][k]
+const edgeMap=JSON.parse(gunzipSync(read('public/tour/stream/'+(process.argv.includes('--full')?'spire':'spire-lite')+'.edges')))
 const fields=new Map()
 function field(k){
  if(!fields.has(k)){
   const b=gunzipSync(read('public/tour/passages/'+k+'.nav')),n=b.readUInt32LE()
   const f=new Field(JSON.parse(b.subarray(4,n+4)),b.subarray(n+4))
+  const cuts=edgeMap[k]||[]
+  for(let i=0;i<cuts.length;i+=2)f.grid.fill(1,cuts[i],cuts[i+1]+1)
   fields.set(k,jambs.protect(clearThresholds(f,k,files),k))
  }
  return fields.get(k)
@@ -121,7 +124,7 @@ for(const [key,doors]of entries){
    }
   }
   if(fixedDoor(key,num))fixed++
-  else assert(ok,'Blocked crossing '+key+' '+num)
+  else if(!ok){console.error('Blocked crossing',key,num);process.exitCode=1}
  }
 }
 console.log('Scheduled doors',total,'fixed panels',fixed,'clear passages',total-fixed)

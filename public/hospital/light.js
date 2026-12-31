@@ -1,21 +1,6 @@
 import * as T from 'three'
 import {flowCache} from '../tour/hydro.js?v=3'
-function reflectingSky(gpu){
- const canvas=document.createElement('canvas')
- canvas.width=1024;canvas.height=512
- const ctx=canvas.getContext('2d'),g=ctx.createLinearGradient(0,0,0,512)
- for(const [f,c] of [[0,'#7ca2c3'],[.34,'#b3cde4'],[.489,'#fff6e7'],[.506,'#918372'],[.57,'#b2ab9c'],[1,'#dbcdb7']])g.addColorStop(f,c)
- ctx.fillStyle=g;ctx.fillRect(0,0,1024,512)
- ctx.fillStyle='#faf8ef'
- for(let i=0;i<72;i++){const x=(i*161+55)%1024,w=(i*36+112)%84;ctx.globalAlpha=.14+.1*(i%4);ctx.fillRect(x,251-(i*19)%80,w,2+(i%4))}
- const map=new T.CanvasTexture(canvas)
- map.mapping=T.EquirectangularReflectionMapping
- map.colorSpace=T.SRGBColorSpace
- const tool=new T.PMREMGenerator(gpu)
- const result=tool.fromEquirectangular(map)
- tool.dispose();map.dispose()
- return result.texture
-}
+import {skyProbe} from '../tour/sky-probe.js?v=1'
 // View-space ambient occlusion, evaluated only when the camera is at rest.
 const vertex=`
  varying vec2 vUv;
@@ -74,15 +59,14 @@ export function light(gpu,scene,cam,lite){
  gpu.shadowMap.type=T.PCFShadowMap
  gpu.shadowMap.autoUpdate=false
  const clear=new T.Color('#ecebe4')
- const daylight=new T.TextureLoader().load('../tour/light/day.jpg',()=>{resize();if(scene.background===daylight)paint(true,origin)})
+ const daylight=new T.TextureLoader().load('../tour/light/day.jpg',()=>{probe(daylight);resize();if(scene.background===daylight)paint(true,origin)})
  daylight.mapping=T.EquirectangularReflectionMapping
  daylight.colorSpace=T.SRGBColorSpace
  scene.backgroundRotation.x=Math.PI/2
  scene.backgroundRotation.z=-1.718
  scene.backgroundIntensity=1.32
  scene.background=clear
- scene.environment=reflectingSky(gpu)
- scene.environmentRotation.x=Math.PI/2
+ const probe=skyProbe(gpu,scene)
  scene.environmentIntensity=.385
  const hemi=new T.HemisphereLight('#ebf4ff','#cfbda4',1.45)
  hemi.position.set(0,0,1)

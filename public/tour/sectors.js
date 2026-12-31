@@ -37,8 +37,27 @@ function horizon(map,eye,z,rays){
  }
  return blocked>N*.052
 }
+// Legacy districts have no spatial index. Build conservative boxes from
+// contiguous triangle spans, retaining the exact faces and their order.
+function spans(g){
+ const vertices=g.attributes.position.array,indices=g.index.array
+ const out=[]
+ for(let start=0;start<indices.length;start+=384){
+  let x=Infinity,y=x,z=x,X=-x,Y=-x,Z=-x
+  const end=Math.min(start+384,indices.length)
+  for(let j=start;j<end;j++){
+   const i=indices[j]*3,a=vertices[i],b=vertices[i+1],c=vertices[i+2]
+   x=Math.min(x,a);X=Math.max(X,a)
+   y=Math.min(y,b);Y=Math.max(Y,b)
+   z=Math.min(z,c);Z=Math.max(Z,c)
+  }
+  out.push(start,end-start,x*100,y*100,z*100,X*100,Y*100,Z*100)
+ }
+ return out
+}
 function prepare(o){
- const g=o.geometry,inst=o.isInstancedMesh,layout=g.userData.cells
+ const g=o.geometry,inst=o.isInstancedMesh
+ const layout=g.userData.cells||(!inst&&g.index?.count>4608&&!o.material.transparent?spans(g):null)
  if(inst&&(o.instanceColor||Object.values(g.attributes).some(a=>a.isInstancedBufferAttribute)))return
  const count=inst?o.count:(layout?layout.length/8:0)
  if(count<2||!g.boundingBox||!g.index)return
@@ -170,7 +189,7 @@ export function sectors(cam,gpu,groups,refresh,stats=false,depot=null){
      caster=sun&&o.castShadow
      total+=p.tris;visible+=p.crop(test)
      leaves++
-    }else{
+    }else if(label){
      const n=(o.geometry.index?.count||o.geometry.attributes.position.count)/3*(o.isInstancedMesh?o.count:1)
      total+=n
      if(!o.frustumCulled||frustum.intersectsObject(o))visible+=n

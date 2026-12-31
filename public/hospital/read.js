@@ -1,3 +1,4 @@
+import {readStream} from '../tour/transport.js?v=1'
 import * as T from 'three'
 import {waterSkin} from '../tour/hydro.js?v=3'
 import {plant} from '../tour/canopy.js?v=3'
@@ -39,7 +40,7 @@ function finish(record){
  return mat
 }
 import {cladding} from './panelling.js?v=1'
-import {insulating} from './blueglass.js?v=2'
+import {insulating} from './blueglass.js?v=98'
 function decode(buffer,id){
  const view=new DataView(buffer)
  if(view.getUint32(0,true)!==0x46546c67||view.getUint32(8,true)!==view.byteLength)throw new Error('Invalid model '+id)
@@ -124,17 +125,9 @@ function decode(buffer,id){
 export async function load(id,light){
  const key=id+(light&&['shell','equipment','grounds'].includes(id)?'-lite':'')
  const version=id==='campus'||id==='context'?86:id==='structure'?66:65
- const response=await fetch(new URL('./mesh/'+key+'.bin?v='+version,import.meta.url))
- if(!response.ok)throw Error('Could not open '+key)
- let stream=globalThis.modelIntro?.stream(id,response) || response.body
- // Local preview files are already compressed. Also accept web hosts with gzip headers.
- const [probe,body]=stream.tee()
- const reader=probe.getReader()
- const {value}=await reader.read()
- reader.cancel().catch(()=>{})
- if(value[0]===31&&value[1]===139)stream=body.pipeThrough(new DecompressionStream('gzip'))
- else stream=body
- const g=decode(await new Response(stream).arrayBuffer(),id)
+ const url=new URL('./mesh/'+key+'.bin?v='+version,import.meta.url)
+ const raw=await readStream(id,key, url,light)
+ const g=decode(raw,id)
  if(id==='grounds'||id==='district'||id==='inside'||id==='shell')await plant(g,light)
  return g
 }

@@ -1,10 +1,10 @@
-import {walkURL} from '../tour/spawn.js?v=90'
+import {walkURL} from '../tour/spawn.js?v=98'
 import * as T from 'three'
 import {OrbitControls} from '../tour/OrbitControls.js'
-import {load} from './read.js?v=86'
+import {load} from './read.js?v=98'
 import {machines} from '../tour/conveyors.js?v=69'
 let escalators
-import {light} from './light.js?v=13'
+import {light} from './light.js?v=98'
 import {frameSite} from './framing.js?v=1'
 import {beforeScene,cooldown,pace} from '../tour/preview-heat.js?v=3'
 import visits from './visits.js?v=38'

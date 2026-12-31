@@ -61,11 +61,13 @@ export function insulating(src,side){
    // Reflect the warm low skyline in the polished glass rather than bleaching it.
    float edgeFade=(1.-smoothstep(.01,.115,abs(shine.z+.049)));
    sampleSky+=edgeFade*vec3(.042,.037,.023);
-   float mixGlass=.218;
+   // A restrained Fresnel highlight carries the actual filtered sky
+   // across the blue IGU, without increasing its interior opacity.
+   float mixGlass=.295+.13*grazing;
    #ifdef GLASS_BOW
-    mixGlass=.157;
+    mixGlass=.218+.12*grazing;
    #endif
-   vec3 reflected=mix(sampleSky,min(vec3(.208,.247,.298),outgoingLight),mixGlass);
+   vec3 reflected=mix(sampleSky,min(vec3(.312,.381,.447),outgoingLight),mixGlass);
    reflected=mix(reflected,vec3(.009,.025,.038),joinLine);
    outgoingLight=mix(outgoingLight,reflected,exterior);
    float trans=mix(.713,.918,farPane);
@@ -80,7 +82,7 @@ export function insulating(src,side){
   `)
  }
  g.defines={...g.defines,['GLASS_'+dir.toUpperCase()]:1}
- g.customProgramCacheKey=()=> 'AtifiyaIGU2'+dir
+ g.customProgramCacheKey=()=> 'AtifiyaIGU3'+dir
  cache.set(key,g)
  return g
 }

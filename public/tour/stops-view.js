@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s), element=id=>document.getElementById(id)
 const viewer=$('#viewer'), stage=$('#stage'), still=$('#still'), jump=$('#travel'), film=$('#feature'), drawer=$('#drawer'), sky=$('#sky'), sphere=$('#sphere'), thumbs=$('#thumbs'), pins=$('#spots')
-import {walkURL} from './spawn.js?v=90'
+import {walkURL} from './spawn.js?v=98'
 import {optics} from './detail.js?v=2'
 const detail=optics(still)
 let original=false
@@ -498,7 +498,7 @@ async function mapView(){
  const tag=serial
  try{
   if(V[focused]?.group==='mall'){
-   const {openCourt}=await import('./court-map.js?v=89')
+   const {openCourt}=await import('./court-map.js?v=98')
    await openCourt($('#district'),V,focused,en,go,()=>serial===tag)
    return
   }

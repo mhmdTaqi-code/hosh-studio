@@ -1,3 +1,4 @@
+import {readStream} from './transport.js?v=1'
 import * as T from 'three'
 import {waterSkin} from './hydro.js?v=3'
 import {plant} from './canopy.js?v=3'
@@ -100,20 +101,12 @@ function decode(buffer,id){
  }
  return group
 }
-export async function load(id,light){
+export async function load(id,light,plaza=false){
  const key=id+(light&&['spire','district','rahman','interior','crossings'].includes(id)?'-lite':'')
  const version=['skyline','mansour','avenue'].includes(id)?87:36
- const response=await fetch('./mesh/'+key+'.bin?v='+version)
- if(!response.ok)throw Error('Could not open '+key)
- let stream=globalThis.modelIntro?.stream(id,response) || response.body
- // Local preview files are already compressed. Also accept web hosts with gzip headers.
- const [probe,body]=stream.tee()
- const reader=probe.getReader()
- const {value}=await reader.read()
- reader.cancel().catch(()=>{})
- if(value[0]===31&&value[1]===139)stream=body.pipeThrough(new DecompressionStream('gzip'))
- else stream=body
- const g=decode(await new Response(stream).arrayBuffer(),id)
+ const url=new URL('./mesh/'+key+'.bin?v='+version,import.meta.url)
+ const raw=await readStream(id,plaza&&id==='b1'?'approach':key,url,light)
+ const g=decode(raw,id)
  if(id==='spire'||id==='district')await plant(g,light)
  return g
 }

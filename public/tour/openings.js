@@ -75,7 +75,12 @@ export function clearReveals(group,id,[hospital,gallery,tower]){
   }
   if(id==='H/shell'){
    if(o.name==='Outpatient / Soft corner')cut(hospital[0],[1010722,1010723],0,2.043)
-   if(o.name==='Inpatient block / Torsion')cut(hospital[1],[1216225],5,2.043,.42)
+   if(o.name==='Inpatient block / Torsion'){
+    // The two volumes share an internal circulation spine. Keep the actual
+    // Revit partitions, doorways and soffit instead of a diagonal exterior skin.
+    reveal(o.geometry,[34.12,120.56,Math.PI/2,34.65],-.05,4.34,1.77)
+    reveal(o.geometry,[34.12,134.82,Math.PI/2,6.12],4.24,4.6,1.77)
+   }
   }
   if(id==='H/structure'&&o.name.endsWith('Structure')){
    if(n===0)cut(hospital[0],[1136061],0,2.043,.72)
@@ -160,4 +165,19 @@ const edge={5:912,6:912,7:911,8:911,9:901,10:911,11:911,12:908,13:908,14:908,15:
 export function fixedDoor(name,id){
  const n=Number(name.slice(4))
  return name==='gallery2'&&id===49||name.startsWith('high')&&(id===edge[n]||n===11&&id===909||n===24&&id===905||n===25&&id===904||n===28&&id===903)
+}
+
+let guards
+export async function guardFacade(field,key,lite){
+ if(!/^high\d+$/.test(key))return field
+ guards??=fetch(new URL('stream/spire'+(lite?'-lite':'')+'.edges?v=1',import.meta.url))
+  .then(async r=>{
+   if(!r.ok)throw Error('No edge data')
+   const bytes=await r.arrayBuffer()
+   const stream=new Blob([bytes]).stream()
+   return new Response(new Uint8Array(bytes)[0]===31?stream.pipeThrough(new DecompressionStream('gzip')):stream).json()
+  }).catch(()=>({}))
+ const spans=(await guards)[key]||[]
+ for(let i=0;i<spans.length;i+=2)field.grid.fill(1,spans[i],spans[i+1]+1)
+ return field
 }

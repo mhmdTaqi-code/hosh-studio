@@ -139,7 +139,12 @@ export class Field{
   const dx=radar?w*.5-u*scale:0,dy=radar?h*.5-v*scale:0
   ctx.save()
   if(radar)ctx.globalAlpha=.9
-  ctx.drawImage(c,dx,dy,c.width*scale,c.height*scale)
+  if(radar){
+   // Sample just the neighbourhood around the user, without scaling the whole city.
+   const left=Math.max(0,-dx/scale),top=Math.max(0,-dy/scale)
+   const width=Math.min(c.width,(w-dx)/scale)-left,height=Math.min(c.height,(h-dy)/scale)-top
+   if(width>0&&height>0)ctx.drawImage(c,left,top,width,height,dx+left*scale,dy+top*scale,width*scale,height*scale)
+  }else ctx.drawImage(c,dx,dy,c.width*scale,c.height*scale)
   ctx.globalAlpha=1
   if(path.length){
    ctx.strokeStyle='#bc622e';ctx.lineWidth=radar?5:4;ctx.beginPath()
