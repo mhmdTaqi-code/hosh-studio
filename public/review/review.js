@@ -38,7 +38,7 @@ const list=[
 const pad=i=>String(i).padStart(2,'0')
 const localized=(item,key)=>(!en&&item[key+'Ar'])||item[key]||''
 const projects=new Map(),nav=document.querySelector('nav'),more=document.querySelector('.more')
-const studies=fetch('../studies.json?v=93').then(res=>res.ok?res.json():{}).catch(()=>({}))
+const studies=fetch('../studies.json?v=94').then(res=>res.ok?res.json():{}).catch(()=>({}))
 let project,index=-1,revision=0
 // Use the same locally hosted WebPs as the portfolio. Keep the original JPG
 // fallback for scenes outside the project catalogue or an offline catalogue.

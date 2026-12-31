@@ -39,7 +39,7 @@ const withBase = (value) => {
 };
 
 export const api = {
-  studies: () => fetch(`${BASE}/studies.json?v=93`).then(json).then(withBase),
+  studies: () => fetch(`${BASE}/studies.json?v=94`).then(json).then(withBase),
   /**
    * Live content from the API, or the build-time snapshot when there is no
    * server behind this deploy. `static: true` tells the UI to hide the parts

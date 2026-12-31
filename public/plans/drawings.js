@@ -230,7 +230,7 @@ function start(){
 }
 try{
  const load=path=>fetch(path).then(r=>r.json())
- const [drawings,content,studies]=await Promise.all([load('../plans.json?v=72'),load('../content.json?v=66'),load('../studies.json?v=93').catch(()=>({}))])
+ const [drawings,content,studies]=await Promise.all([load('../plans.json?v=72'),load('../content.json?v=66'),load('../studies.json?v=94').catch(()=>({}))])
  data=drawings
  for(const p of ['hospital','tower']){
   const details=content.projects.find(r=>r.id==='seed-'+p)

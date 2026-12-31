@@ -6,12 +6,12 @@ document.documentElement.dir=ar?'rtl':'ltr'
 const chapters=[
  [1,'الغلاف','Cover'],[2,'فهرس الأعمال','Contents'],[3,'نَفَس','Nafas','nafas'],[11,'مستشفى العمود الفقري','The Spine Hospital','hospital'],
  [16,'برج الزمن','Tower of Time','tower'],
- [21,'شبكة الشوارع','Street network','syntax'],[22,'البرمجيات','Software'],[24,'التواصل','Contact']
+ [21,'شارع الرشيد','Al Rasheed Street','syntax'],[22,'البرمجيات','Software'],[24,'التواصل','Contact']
 ]
 const pad=n=>String(n).padStart(2,'0')
 const chapter=n=>chapters.filter(row=>row[0]<=n).at(-1)
 const label=n=>chapter(n)[ar?1:2]
-const anchors=fetch('links.json?v=93').then(r=>r.json()).catch(()=>[])
+const anchors=fetch('links.json?v=94').then(r=>r.json()).catch(()=>[])
 const total=Number($('jump').max)
 for(const [n] of chapters)$('chapters').add(new Option(pad(n)+' · '+label(n),n))
 $('home').href='../?lang='+lang+'#work'
@@ -28,7 +28,7 @@ function zoom(on){
  $('zoom').setAttribute('aria-pressed',String(on))
  $('zoom').title=t(on?'تصغير':'تكبير',on?'Zoom out':'Zoom in')
  $('zoom').setAttribute('aria-label',$('zoom').title)
- if(on)$('picture').srcset=page+'@2x.jpg?v=93 1x'
+ if(on)$('picture').srcset=page+'@2x.jpg?v=94 1x'
  $('viewport').scrollTo({top:0,left:0})
 }
 function go(n){
@@ -56,8 +56,8 @@ async function show(){
  const img=new Image(960,660)
  img.id='picture';img.alt=label(n)+' · '+n+' / '+total;img.fetchPriority='high'
  img.sizes=$('reader').clientWidth+'px'
- img.srcset=n+'.jpg?v=93 960w, '+n+'@2x.jpg?v=93 1920w'
- img.src=n+'.jpg?v=93'
+ img.srcset=n+'.jpg?v=94 960w, '+n+'@2x.jpg?v=94 1920w'
+ img.src=n+'.jpg?v=94'
  if(img.decode)await img.decode().catch(()=>{})
  if(seq!==serial)return
  $('picture').replaceWith(img)
