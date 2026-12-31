@@ -5,21 +5,22 @@
     "email": "mdtqi2p@gmail.com",
     "cvUrl": "/Mohammad-Taqi-Portfolio.pdf",
     "links": {
-      "linkedin": "",
+      "linkedin": "https://www.linkedin.com/in/mohammadtaqihussein/",
       "behance": "",
-      "github": "https://github.com/mhmdTaqi-code"
+      "github": "https://github.com/mhmdTaqi-code",
+      "instagram": "https://www.instagram.com/md.tqi/"
     },
     "hero": {
-      "en": "The work is the courtyard.",
-      "ar": "العمل هو الحوش."
+      "ar": "محمد تقي",
+      "en": "Mohammed Taqi"
     },
     "heroLead": {
-      "en": "Architect from Baghdad designing healthcare, mixed-use and civic buildings — and building the BIM and AI tools that draw them.",
-      "ar": "معماري من بغداد أصمم مباني صحية ومتعددة الاستخدامات ومدنية — وأبني أدوات BIM والذكاء الاصطناعي اللي ترسمها."
+      "ar": "أصمّم المباني وأطوّر أدوات للمعماريين.",
+      "en": "I design buildings and build tools for architects."
     },
     "about": {
-      "en": "I studied architecture at Al-Nahrain University, College of Engineering, in Baghdad. Architecture taught me how buildings actually go together; code taught me how to make that knowledge executable. The intersection — architecture × software × AI — is not a coincidence, it's the whole point. TarkeebAI exists because drawing sets and data models are the same language.",
-      "ar": "درست العمارة في جامعة النهرين، كلية الهندسة، في بغداد. العمارة علمتني كيف تتركب المباني فعلاً؛ والبرمجة علمتني كيف أجعل هذه المعرفة قابلة للتنفيذ. التقاطع — عمارة × برمجة × ذكاء اصطناعي — مو صدفة، هو الفكرة كلها. TarkeebAI موجود لأن مجموعات المخططات ونماذج البيانات لغة واحدة."
+      "ar": "أدرس هندسة العمارة في جامعة النهرين ببغداد. تعلّمت تطوير الأنظمة الخلفية ضمن برنامج مدرسة العراق التقنية (Iraq Tech School – ITS)، واشتغلت خلاله على عدة مشاريع برمجية.",
+      "en": "I study architecture at Al-Nahrain University in Baghdad. At Iraq Tech School (ITS), I worked on several software projects as part of the backend development program."
     }
   },
   "projects": [
@@ -186,7 +187,8 @@
         "full": "/img/projects/hospital/board-full.webp"
       },
       "modelId": "",
-      "order": 0
+      "order": 0,
+      "mobileCover": "/img/projects/hospital/gallery/site-840-fc88ad8e76.webp"
     },
     {
       "id": "seed-tower",
@@ -369,20 +371,21 @@
         "full": "/img/projects/tower/board-full.webp"
       },
       "modelId": "",
-      "order": 1
+      "order": 1,
+      "mobileCover": "/img/projects/tower/gallery/northface-840-2098231ab6.webp"
     },
     {
       "id": "seed-tarkeeb",
       "index": "03",
       "title": "TarkeebAI",
       "titleAr": "تركيب AI",
-      "subtitle": "Describe a house in plain language, get it modelled in Revit",
-      "subtitleAr": "اوصف البيت بلغتك، ويتبني بالـ Revit",
+      "subtitle": "From a house description to an editable Revit model",
+      "subtitleAr": "من وصف البيت إلى نموذج قابل للتعديل في Revit",
       "year": "2026",
       "location": "Open source",
       "locationAr": "مفتوح المصدر",
-      "description": "An open-source pipeline that turns a written brief into real Revit geometry. Three MCP servers work together: one invents the floor plan as JSON, one looks up exact Revit 2026 API semantics from a local vector database, and one drives Revit itself to build the walls, doors and windows. It carries Iraqi construction standards — multi-layer wall types, 25 cm plot perimeter, column joins — so what it draws is buildable, not just plausible.",
-      "descriptionAr": "بايبلاين مفتوح المصدر يحوّل وصفاً مكتوباً إلى هندسة حقيقية داخل Revit. ثلاثة خوادم MCP تشتغل سوية: واحد يخترع المخطط كـ JSON، وواحد يجيب دلالات واجهة Revit 2026 من قاعدة متجهات محلية، وواحد يشغّل Revit نفسه لبناء الجدران والأبواب والشبابيك. يحمل معايير البناء العراقية — جدران متعددة الطبقات، ٢٥ سم على حدود القطعة، ربط الأعمدة — حتى يطلع اللي يرسمه قابل للتنفيذ، مو بس معقول.",
+      "description": "TarkeebAI turns the rooms and dimensions in a written brief into a structured plan. It checks the plan data and looks up the relevant Revit API commands in a local reference. A pyRevit tool then creates individual walls, doors and windows in the open project. The architect can review and edit each element.",
+      "descriptionAr": "يقرأ تركيب AI وصف البيت ويحوّل أبعاد الأرض والغرف إلى مخطّط يحدّد مواقع الجدران والفتحات. بعد فحص بيانات المخطّط، يبحث في توثيق Revit المحفوظ محلياً عن الأوامر المناسبة. تنفّذ إضافة pyRevit هذه الأوامر داخل المشروع المفتوح، فيقدر المعماري يراجع كل جدار وباب وشبّاك ويعدّلها بشكل مستقل.",
       "tags": [
         "PYTHON",
         "MCP",

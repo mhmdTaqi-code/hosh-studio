@@ -1,22 +1,25 @@
+import {walkURL} from '../tour/spawn.js?v=90'
 const $=id=>document.getElementById(id)
 const en=new URLSearchParams(location.search).get('lang')==='en',lang=en?'en':'ar',t=(a,b)=>en?b:a
 document.documentElement.lang=lang
 document.documentElement.dir=en?'ltr':'rtl'
-const label=s=>en?s.label:s.labelAr||s.label
+const localized=(s,key)=>!en&&s[key+'Ar']||s[key]||''
+const label=s=>localized(s,'label')
 const labels={rotate:['تدوير ٩٠ درجة','Rotate 90 degrees'],prev:['الرسم السابق','Previous drawing'],next:['الرسم التالي','Next drawing'],in:['تكبير','Zoom in'],out:['تصغير','Zoom out'],fit:['إظهار الرسم كاملاً','Fit drawing'],expand:['عرض موسّع','Expand drawing'],all:['كل المشاريع','All projects'],home:['محمد تقي · المشاريع','Mohammed Taqi · Projects'],scale:['المقياس المطبوع على اللوحة الأصلية','Printed scale on the original sheet'],paper:['الرسم · انقر للتكبير واسحب للتحريك','Drawing · click to zoom and drag to pan'],groups:['نوع الرسم','Drawing category'],sheets:['الرسومات','Drawings'],projects:['المشروع','Project']}
 function name(id,title){$(id).setAttribute('aria-label',title);$(id).title=title}
 for(const [k,v] of Object.entries(labels))name(k,t(...v))
+name('projectSelect',t(...labels.projects))
 $('home').href=$('all').href='../?lang='+lang+'#work'
 if(en){
  $('home').querySelector('span').firstChild.textContent='Mohammed Taqi'
  $('home').querySelector('small').textContent='Architecture in Baghdad'
- $('all').querySelector('span').textContent='Projects'
+ $('all').querySelector('span').textContent='All projects'
  $('hospital').textContent='Spine Hospital';$('tower').textContent='Tower of Time'
- $('photos').querySelector('span').textContent='Photos & tour'
  document.querySelector('h1').textContent='Plans & details'
 }
-const cats={plan:['المخططات','Plans'],elevation:['الواجهات','Elevations'],section:['المقاطع','Sections'],idea:['الفكرة والإنشاء','Concept & structure'],board:['اللوحة الكاملة','Full board']}
+const cats={plan:['المخططات','Plans'],elevation:['الواجهات','Elevations'],section:['المقاطع','Sections'],idea:['الفكرة والإنشاء','Concept & structure'],board:['اللوحات','Boards']}
 const cat=s=>({site:'plan',concept:'idea',structure:'idea'}[s.kind]||s.kind)
+const projects=new Map()
 const art=$('surface'),paper=$('paper'),hands=new Map()
 let data,project,selected,sequence=[],tiles=[],serial=0,zoom=1,x=0,y=0,img=null,gesture=null,tapped=0,rotation=0
 const pad=n=>String(n).padStart(2,'0')
@@ -99,18 +102,32 @@ function focusMode(active){
 }
 $('expand').onclick=()=>focusMode(!document.body.classList.contains('focus'))
 const camera={
- hospital:{ground:['level-0','welcome'],first:['level-1','garden'],typical:['level-2','wardwalk'],emergency:['emergency','firstaid'],radiology:['scan','scan'],front:['main','frontage'],site:['site','gate']},
- tower:{basement:['l0','parking'],ground:['l1','hall'],first:['l2','bridge'],second:['l3','sky'],typical:['l10','high14'],front:['arrival','gatefront'],exploded:['assembly','gatefront']}}
+ hospital:{ground:'level-0',first:'level-1',typical:'level-2',emergency:'emergency',radiology:'scan',front:'main',site:'site'},
+ tower:{basement:'l0',ground:'l1',first:'l2',second:'l3',typical:'l10',front:'arrival',exploded:'assembly'}}
 function connections(){
- const med=project==='hospital',link=camera[project][selected.id]
- const [key,walk]=link||(med?['site','welcome']:['city','gatefront'])
- const flags='?v=72&lite'+(en?'&en=1':'')
- $('three').href=(med?'../hospital/':'../tour/model.html')+flags+'#'+key
- $('walk').href='../tour/walk.html'+flags+(med?'&hospital':'')+'#'+walk
+ const study=projects.get(project).study
+ $('three').hidden=$('walk').hidden=!!study
  $('photos').href='../review/?lang='+lang+'#'+project+'/site'
- const floor=selected.level||selected.id==='typical'
- $('three').querySelector('span').textContent=floor?t('الطابق 3D','3D floor'):t('المجسّم','3D model')
- $('walk').querySelector('span').textContent=floor?t('امشِ بالطابق','Walk this floor'):t('ابدأ المشي','Walk inside')
+ $('photos').querySelector('span').textContent=study?t('صور المشروع','Project photos'):t('الصور والجولة','Photos & tour')
+ if(study){
+  $('three').removeAttribute('href')
+  $('walk').removeAttribute('href')
+  if(project==='nafas'){
+   $('three').hidden=false
+   $('three').href='../nafas/?lang='+lang
+   $('three').querySelector('span').textContent=t('الواجهة النهرية','Riverfront')
+  }
+ }else{
+  const med=project==='hospital',link=camera[project][selected.id]
+  const key=link||(med?'site':'city')
+  const flags='?v=72&lite'+(en?'&en=1':'')
+  $('three').href=(med?'../hospital/':'../tour/model.html')+flags+'#'+key
+  $('walk').href=walkURL(project,en)
+  const floor=selected.level||selected.id==='typical'
+  $('three').querySelector('span').textContent=floor?t('الطابق 3D','3D floor'):t('المجسّم','3D model')
+  name('walk',t('ابدأ المشي من المدخل الرئيسي','Walk from the main entrance'))
+  $('walk').querySelector('span').textContent=t('ابدأ المشي','Start walk')
+ }
  $('save').href=selected.hiRes||selected.url
  $('save').target=selected.hiRes?'_blank':'_self';$('save').rel='noopener'
  const title=selected.hiRes?t('تحميل اللوحة الأصلية','Full board')+' · '+Math.round(selected.hiResBytes/1e6)+' MB':t('تحميل الرسم','Download')
@@ -122,18 +139,39 @@ function button(text,fn){
  return node
 }
 const titles={hospital:['العطيفية','Atifiya'],tower:['المنصور','Al Mansour']}
+function switchProject(p){
+ if(project===p)return
+ // Studies have a curated opening sheet. Keep floor matching between the walkthroughs.
+ if(projects.get(p).study||projects.get(project)?.study)return choose(p)
+ const target=data[p].find(a=>a.id===selected?.id)||data[p].find(a=>selected&&cat(a)===cat(selected))
+ choose(p,target?.id)
+}
+function register(p,btn,study){
+ projects.set(p,{btn,study})
+ btn.dataset.project=p
+ btn.onclick=()=>switchProject(p)
+ $('projectSelect').add(new Option(btn.textContent,p))
+}
+$('projectSelect').onchange=e=>switchProject(e.target.value)
 function choose(p,id,focus=false){
+ const {btn:active,study}=projects.get(p)
  const items=data[p],s=items.find(a=>a.id===id)||items[0]
  const changed=project!==p||!selected||cat(selected)!==cat(s)
+ if(project!==p){
+  for(const [key,{btn}] of projects)btn.setAttribute('aria-pressed',String(key===p))
+  $('projectSelect').value=p
+  active.scrollIntoView({block:'nearest',inline:'nearest'})
+  for(const el of $('groups').children)el.hidden=!items.some(a=>cat(a)===el.dataset.group)
+ }
  project=p;selected=s
  const group=cat(s)
- for(const k of ['hospital','tower'])$(k).setAttribute('aria-pressed',String(k===p))
  for(const el of $('groups').children)el.setAttribute('aria-pressed',String(el.dataset.group===group))
  if(changed){
   sequence=items.filter(a=>cat(a)===group)
-  $('caption').textContent=t(...titles[p])+'  ·  '+t(...cats[group])
+  const district=study?localized(study,'district')||active.textContent:t(...titles[p])
+  $('caption').textContent=district+'  ·  '+t(...cats[group])
   $('count').textContent=pad(sequence.length)
-  $('description').textContent=group==='idea'?t(...(p==='hospital'?['يربط ممرّ رئيسي أقسام المستشفى. تفصل الحدائق والردهات الزجاجية بين الكتل وتدخل ضوء النهار إلى وسط المبنى.','A central passage connects the departments. Gardens and glazed halls bring daylight into the building.']:['تبدأ الرحلة من الأروقة والفناء، وتمرّ بالسقف الزجاجي المطوي، وتنتهي بكتلة البرج البلورية.','The colonnade and courtyard lead through a folded glass roof to the crystalline tower.'])):''
+  $('description').textContent=study?[localized(study,'description'),localized(study,'credit')].filter(Boolean).join('\n'):group==='idea'?t(...(p==='hospital'?['يربط ممرّ رئيسي أقسام المستشفى. تفصل الحدائق والردهات الزجاجية بين الكتل وتدخل ضوء النهار إلى وسط المبنى.','A central passage connects the departments. Gardens and glazed halls bring daylight into the building.']:['تبدأ الرحلة من الأروقة والفناء، وتمرّ بالسقف الزجاجي المطوي، وتنتهي بكتلة البرج البلورية.','The colonnade and courtyard lead through a folded glass roof to the crystalline tower.'])):''
   tiles=sequence.map(a=>{
    const btn=button('',()=>choose(p,a.id)),pic=new Image(),text=document.createElement('span')
    pic.alt='';pic.src=a.thumb||a.url;pic.decoding='async';text.textContent=label(a)
@@ -150,10 +188,10 @@ function choose(p,id,focus=false){
  if(focus&&!document.body.classList.contains('focus'))tiles[j].focus({preventScroll:true})
  const title=label(s)
  $('name').textContent=title;$('scale').textContent=s.scale||''
- $('number').textContent=(p==='hospital'?'H':'T')+'–'+pad(items.indexOf(s)+1)
+ $('number').textContent=p.charAt(0).toUpperCase()+'–'+pad(items.indexOf(s)+1)
  $('page').textContent=pad(j+1)+' / '+pad(sequence.length)
  for(const b of ['prev','next'])$(b).disabled=sequence.length===1
- document.title=title+' · '+$(p).textContent+' · '+t('محمد تقي','Mohammed Taqi')
+ document.title=title+' · '+active.textContent+' · '+t('محمد تقي','Mohammed Taqi')
  connections()
  history.replaceState(null,'','#'+p+'/'+s.id)
  const turn=++serial,newImg=new Image()
@@ -161,7 +199,12 @@ function choose(p,id,focus=false){
  paper.classList.remove('moving','zoom')
  $('error').hidden=true
  newImg.alt=title;newImg.draggable=false;newImg.decoding='async'
- newImg.onload=()=>{if(turn===serial){art.replaceChildren(newImg);img=newImg;reset()}}
+ newImg.onload=async()=>{
+  if(turn!==serial)return
+  // Keep the loading indicator until the high-resolution board can be painted.
+  try{await newImg.decode()}catch{}
+  if(turn===serial){art.replaceChildren(newImg);img=newImg;reset()}
+ }
  newImg.onerror=()=>{if(turn===serial){$('error').textContent=t('تعذّر فتح الرسم. جرّب إعادة تحميل الصفحة.','Drawing unavailable. Reload the page to retry.');$('error').hidden=false}}
  newImg.src=s.url
 }
@@ -171,7 +214,7 @@ function move(d,focus=false){
 }
 $('next').onclick=()=>move(1);$('prev').onclick=()=>move(-1)
 window.addEventListener('keydown',e=>{
- if(e.ctrlKey||e.metaKey||e.altKey||!selected)return
+ if(e.ctrlKey||e.metaKey||e.altKey||!selected||e.target===$('projectSelect'))return
  if(e.key==='Escape')return focusMode(false)
  if(['ArrowLeft','ArrowRight'].includes(e.key)){
   e.preventDefault()
@@ -183,23 +226,37 @@ window.addEventListener('keydown',e=>{
 })
 function start(){
  const [p,id]=location.hash.slice(1).split('/')
- choose(p==='tower'?'tower':'hospital',id)
+ choose(projects.has(p)?p:'hospital',id)
 }
 try{
- const [drawings,content]=await Promise.all(['../plans.json?v=72','../content.json?v=66'].map(path=>fetch(path).then(r=>r.json())))
+ const load=path=>fetch(path).then(r=>r.json())
+ const [drawings,content,studies]=await Promise.all([load('../plans.json?v=72'),load('../content.json?v=66'),load('../studies.json?v=93').catch(()=>({}))])
  data=drawings
  for(const p of ['hospital','tower']){
   const details=content.projects.find(r=>r.id==='seed-'+p)
   const ideas=(details?.concept||[]).map((s,i)=>({...s,id:'concept-'+i,kind:'concept'}))
   data[p].splice(data[p].findIndex(a=>a.kind==='structure'),0,...ideas)
-  $(p).onclick=()=>{
-   if(project===p)return
-   const target=data[p].find(a=>a.id===selected.id)||data[p].find(a=>cat(a)===cat(selected))
-   choose(p,target?.id)
-  }
+  register(p,$(p))
+ }
+ for(const [p,study] of Object.entries(studies)){
+  if(projects.has(p)||!Array.isArray(study?.plans))continue
+  const sheets=study.plans.filter(s=>s?.url&&s.id&&Object.hasOwn(cats,cat(s)))
+  if(!sheets.length)continue
+  data[p]=sheets
+  const btn=button(localized(study,'title')||p,null)
+  btn.id=p
+  $('projects').insertBefore(btn,$('projectSelect'))
+  register(p,btn,study)
  }
  for(const [key,pair] of Object.entries(cats)){
   const b=button(t(...pair),()=>choose(project,data[project].find(a=>cat(a)===key)?.id))
+  if(key==='idea'){
+   b.setAttribute('aria-label',b.textContent)
+   const suffix=document.createElement('span')
+   const short=t('الفكرة','Concept')
+   suffix.textContent=b.textContent.slice(short.length)
+   b.replaceChildren(short,suffix)
+  }
   b.dataset.group=key;$('groups').append(b)
  }
  start()

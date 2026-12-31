@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s), element=id=>document.getElementById(id)
 const viewer=$('#viewer'), stage=$('#stage'), still=$('#still'), jump=$('#travel'), film=$('#feature'), drawer=$('#drawer'), sky=$('#sky'), sphere=$('#sphere'), thumbs=$('#thumbs'), pins=$('#spots')
-import {walkFor,walkURL} from './spawn.js?v=6'
+import {walkURL} from './spawn.js?v=90'
 import {optics} from './detail.js?v=2'
 const detail=optics(still)
 let original=false
@@ -266,11 +266,10 @@ function caption(){
   ['lounge','last-light','high','approach','north','study','alcove'].includes(u.id)?'tower':
   u.id==='blades'?'crown':u.id==='westslope'?'west':u.id==='arches'?'arcade':u.id==='underdeck'?'underpass':
   chapter==='basement'?'parking':chapter==='theatre'?'l3':chapter==='coffee'?'l2':chapter==='mall'?'arrival':['salon','dine'].includes(chapter)?'tower':'city'
- const walkAt=walkFor(u.id,u.group,u.z)
- $('#explore').title=t('امشِ داخل المشروع','Walk through the project')
+ $('#explore').title=t('ابدأ المشي من المدخل الرئيسي','Walk from the main entrance')
  $('#explore span').textContent=t('مشي','Walk')
  $('#explore').setAttribute('aria-label',$('#explore').title)
- $('#explore').href=walkURL(walkAt,en,u.id)
+ $('#explore').href=walkURL('tower',en,u.id)
  $('#model').href='model.html?v=39&lite&from='+u.id+(en?'&en=1':'')+'#'+modelAt
  hotspots()
 }
@@ -499,7 +498,7 @@ async function mapView(){
  const tag=serial
  try{
   if(V[focused]?.group==='mall'){
-   const {openCourt}=await import('./court-map.js?v=9')
+   const {openCourt}=await import('./court-map.js?v=89')
    await openCourt($('#district'),V,focused,en,go,()=>serial===tag)
    return
   }

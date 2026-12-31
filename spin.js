@@ -32,7 +32,7 @@ const watch=new IntersectionObserver(entries=>{
 function startIfVisible(m) {
  if(!m.visible || m.start || !supportsModels || navigator.connection?.saveData || document.querySelector?.('#model[data-images=true]'))return
  m.start=true
- prepare(m).catch(()=>unavailable(m))
+ prepare(m).catch(()=>{if(panels.get(m.el)===m)unavailable(m)})
 }
 function unavailable(m) {
  m.failed=true
@@ -42,8 +42,8 @@ function unavailable(m) {
  document.dispatchEvent(new Event('portfolio-model-error'))
 }
 function observe(){
- for(const [el,m] of panels)if(!el.isConnected){
-  m.renderer?.dispose();m.renderer?.forceContextLoss();resize.unobserve(el);watch.unobserve(el);panels.delete(el)
+ for(const [el,m] of panels)if(!el.isConnected||!el.hasAttribute("data-orbit")){
+  m.canvas?.remove();m.renderer?.dispose();m.renderer?.forceContextLoss();resize.unobserve(el);watch.unobserve(el);panels.delete(el)
  }
  for(const el of document.querySelectorAll('[data-orbit]')){
   if(panels.has(el))continue
@@ -53,11 +53,11 @@ function observe(){
  }
  wake()
 }
-new MutationObserver(observe).observe(document.body,{childList:true,subtree:true})
+new MutationObserver(observe).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-orbit']})
 observe()
 function wake(){if(!drawing&&!document.hidden&&!cooldown()){drawing=true;requestAnimationFrame(tick)}}
 for(const ev of ['visibilitychange','pageshow','preview-resume'])addEventListener(ev,()=>{for(const m of panels.values())m.last=0;wake()})
-const stopped=()=>still.matches||document.querySelector('.project-motion[aria-pressed=true]')
+const stopped=()=>document.querySelector('.project-motion')?.getAttribute('aria-pressed')==='true'
 still.addEventListener('change',()=>{for(const m of panels.values())m.last=0;wake()})
 document.addEventListener('portfolio-motion',()=>{for(const m of panels.values()){m.last=0;startIfVisible(m)}wake()})
 function tick(now){
@@ -82,7 +82,7 @@ async function prepare(m){
  const blob=await result.blob()
  const sig=new Uint8Array(await blob.slice(0,2).arrayBuffer())
  const data=await (sig[0]===31?new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))):blob).arrayBuffer()
- if(!el.isConnected)return
+ if(!el.isConnected||panels.get(el)!==m)return
  const [n,ni]=new Uint32Array(data,0,2)
  const [hw,hh]=new Uint16Array(data,8,2)
  const xyz=new Int16Array(data,12,n*3),pos=new Float32Array(n*3)
@@ -99,7 +99,7 @@ async function prepare(m){
  mesh.setIndex(new T.BufferAttribute(ix,1))
  mesh.computeVertexNormals()
  await cool
- if(!el.isConnected)return
+ if(!el.isConnected||panels.get(el)!==m)return
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,1,1800)
  cam.up.set(0,0,1)
  const renderer=m.renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'})
@@ -109,8 +109,8 @@ async function prepare(m){
  renderer.debug.onShaderError=()=>{broken=true}
  const canvas=m.canvas=renderer.domElement
  canvas.setAttribute('aria-hidden','true')
- canvas.style.cssText='display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;background:radial-gradient(ellipse farthest-corner at 32% 19%,#fff9ec,#e6dfd2 58%,#c4bdad);opacity:0;transition:opacity .45s'
- canvas.addEventListener('webglcontextlost',()=>{if(el.isConnected)unavailable(m)})
+ canvas.style.cssText='display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;background:radial-gradient(ellipse farthest-corner at 32% 19%,#ffffff,#e8edf4 58%,#cbd6e3);opacity:0;transition:opacity .45s'
+ canvas.addEventListener('webglcontextlost',()=>{if(el.isConnected&&panels.get(el)===m)unavailable(m)})
  const sun=new T.DirectionalLight(0xffedd1,3.98)
  sun.position.set(med?-351:352,med?-228:239,339)
  sun.castShadow=true

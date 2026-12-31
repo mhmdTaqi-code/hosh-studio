@@ -1,8 +1,8 @@
 /* One set of mode controls for both spatial viewers. */
-html[data-studio]{--ink-chrome:#10201e;--night-paper:#faf8f0;--honey:#f0c490;--bar:68px;--ui-gap:clamp(12px,2.3vw,38px)}
+html[data-studio]{--ink-chrome:#101e35;--night-paper:#ffffff;--honey:#b8d2ff;--bar:68px;--ui-gap:clamp(12px,2.3vw,38px)}
 html[data-studio] body>header,html[data-studio] #atlas:not(.clean)>header{
  display:flex;gap:14px;padding:0 var(--ui-gap);inset-inline:0;top:0;height:calc(var(--bar) + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);
- background:var(--ink-chrome);color:var(--night-paper);pointer-events:auto;border:0;justify-content:space-between;align-items:center;box-shadow:0 4px 12px #10201e0e}
+ background:var(--ink-chrome);color:var(--night-paper);pointer-events:auto;border:0;justify-content:space-between;align-items:center;box-shadow:0 4px 12px #101e350e}
 html[data-studio=tower] body{grid-template-rows:calc(var(--bar) + env(safe-area-inset-top)) minmax(0,1fr) calc(var(--nav) + env(safe-area-inset-bottom))}
 html[data-studio] #atlas>header #identity,html[data-studio] #atlas>header #tabs,html[data-studio] body>header .identity,html[data-studio] body>header #explore{display:none}
 html[data-studio] header .studio-modes>[hidden]{display:none!important}
@@ -11,19 +11,15 @@ html[data-studio] #atlas>header .action,html[data-studio] body>header :is(#retur
 html[data-studio] body>header #return span{display:none}
 html[data-studio] header .project-links{background:#ffffff0a;border:1px solid #ffffff24;box-shadow:none;margin-inline-end:auto;max-width:none}
 html[data-studio] header .project-links a{padding-inline:15px;min-height:34px;gap:4px;font-size:14px}
-html[data-studio] header .project-links a[aria-current]{background:#f5f0e7}
+html[data-studio] header .project-links a[aria-current]{background:#ffffff}
 html[data-studio] header .project-links svg{display:none}
 html[data-studio] #atlas>header #utils,html[data-studio] body>header .menu{margin:0;gap:7px}
 html[data-studio] header .studio-modes{display:flex;justify-content:center;align-items:center;gap:3px;margin-inline-end:auto;min-width:0}
-html[data-studio] header .studio-modes>*{display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;min-height:41px;cursor:pointer;padding:0 clamp(9px,1.1vw,21px);background:none;border:0;color:#fffdf7da;font:500 15px/1.3 Plex,Arial,sans-serif;border-radius:30px;box-shadow:none}
+html[data-studio] header .studio-modes>*{display:flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;min-height:41px;cursor:pointer;padding:0 clamp(9px,1.1vw,21px);background:none;border:0;color:#ffffffda;font:500 15px/1.3 Plex,Arial,sans-serif;border-radius:30px;box-shadow:none}
 html[data-studio] header .studio-modes svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round;fill:none}
-html[data-studio] header .studio-modes [aria-current]{background:var(--honey);color:#102620}
+html[data-studio] header .studio-modes [aria-current]{background:#245bdb;color:#fff}
 html[data-studio] header .studio-modes>:not([aria-current]):is(:hover,:focus-visible),html[data-studio] header :is(#exit-site,#return,#lang,#en,#expandView,#expand,#about):hover{background:#ffffff1c;color:white}
-html[data-studio] header :focus-visible{outline:2px solid #ecbe8c;outline-offset:2px}
-html[data-studio] #stage::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .35s ease-out;background-size:cover;background-position:center}
-html[data-studio] #stage.first-view::after{opacity:1;background-color:#20372e}
-html[data-studio=hospital] #stage.first-view::after{background-image:linear-gradient(#0001,#10201e36),url('../img/projects/hospital/gallery/site-1280-fc88ad8e76.webp')}
-html[data-studio=tower] #stage.first-view::after{background-image:linear-gradient(#0001,#10201e36),url('../img/projects/tower/gallery/northface-1280-2098231ab6.webp')}
+html[data-studio] header :focus-visible{outline:2px solid #a6ccff;outline-offset:2px}
 html[data-studio] #atlas:not(.clean) #stage{top:calc(var(--bar) + env(safe-area-inset-top));height:calc(100% - var(--bar) - env(safe-area-inset-top))}
 html[data-studio=tower] #caption{display:none}
 html[data-studio=tower] #guide{display:none}
@@ -31,12 +27,12 @@ html[data-studio=tower] #story{top:var(--ui-gap);inset-inline-start:var(--ui-gap
 html[data-studio=tower] #story h1{font-size:clamp(21px,2.4vw,31px);margin:0 0 6px}
 html[data-studio=tower] #story #sub{font-size:14px}
 html[data-studio=tower] #choices{margin-top:10px}
-html[data-studio=tower] #see{background:#112624eb;border-radius:16px}
+html[data-studio=tower] #see{background:#101e35eb;border-radius:16px}
 html[data-studio=tower] #see img{border-radius:10px}
-html[data-studio=tower] #modes{gap:clamp(8px,1.6vw,28px);background:#faf8f2}
+html[data-studio=tower] #modes{gap:clamp(8px,1.6vw,28px);background:#ffffff}
 html[data-studio=tower] #modes [data-id=level]{display:none}
-html[data-studio=tower] #modes [aria-current]{color:#165040}
-html[data-studio=tower] #modes [aria-current]::before{background:#165040}
+html[data-studio=tower] #modes [aria-current]{color:#1b53cf}
+html[data-studio=tower] #modes [aria-current]::before{background:#1b53cf}
 @media(max-width:1120px){
  html[data-studio] header .studio-modes>*{font-size:14px;gap:5px;padding:0 9px}
  html[data-studio] body>header,html[data-studio] #atlas:not(.clean)>header{gap:9px;padding-inline:13px}
@@ -73,3 +69,5 @@ html[data-studio=tower] #modes [aria-current]::before{background:#165040}
  html[data-studio] header .project-links a{font-size:12px;padding-inline:8px;min-height:28px}
  html[data-studio=tower] #story{max-width:45vw}
 }
+
+html[data-studio] #atlas .action#motion,html[data-studio] #story #orbit{background:#1b53cf;color:white}

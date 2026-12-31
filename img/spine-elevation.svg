@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 470 270" fill="none" stroke="#2758a8" stroke-width="1" stroke-linejoin="round">
+<defs>
+ <pattern id="glass" width="5.5" height="8" patternUnits="userSpaceOnUse"><path stroke-width=".65" d="M0 0H6V9M0 8V0H6"/></pattern>
+ <pattern id="mesh" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(22)"><path d="m0 0 5 5M0 5 5 0" stroke-width=".65"/></pattern>
+ <pattern id="stone" width="7" height="7" patternUnits="userSpaceOnUse"><path stroke-width=".35" d="M0 0H7V7M0 7V0H7"/></pattern>
+</defs>
+<g opacity=".54" stroke-width=".8">
+ <path d="M68 87h402M0 226h470M251 23v230M357 55v198M63 117h407M0 150h470M38 222h432m-295-130v169M92 129v113m320-150v154"/>
+ <path d="M54 233h416m-212-96V74m24-42v120m-37-58 12-13m-12 151 12-12m99-63 12-13M199 77v164m-6-148 12-12m-12 150 12-13M179 112h27"/>
+ <path stroke-dasharray="6 4" d="M117 183h353M0 209h470M208 251 437 96M52 143l350 100M183 87v170M312 39v220M196 59h274M140 105h294"/>
+</g>
+<path d="M51 226v-38q0-11 10-11h31v-24h49v-3h110V87h83v89h66q12 0 12 16v34Z" fill="#f6faff"/>
+<path d="M139 151h112v75H139Zm-47 25h-8v50h8Z" fill="url(#glass)"/>
+<path d="M92 153h46v73H92zm81-4h45v77h-45ZM251 87h83v89q0 7-8 7h-20q-18 1-14 13t42 7v23h-83Z" fill="#f6faff"/>
+<path d="M92 153h46v73H92zm81-4h45v77h-45ZM251 87h83v89q0 7-8 7h-20q-18 1-14 13t42 7v23h-83Z" fill="url(#stone)" opacity=".65"/>
+<path d="M334 175q0 11-11 11h-16q-11 .5-11 7 0 9 38 6Z" fill="url(#glass)"/>
+<path d="M220 226q-1-53-30-59c-8-1-13-21 1-24 17-4 31 4 45-3 26-11 20 20 15 34q-7 23-6 52h-4q-1-34-10-34t-7 34Z" fill="url(#mesh)"/>
+<path d="M193 143q-11 12 14 20t16 40m8-12q-2-17 7-26t1-25m-46 11q32-3 38 23M92 177q-7 1-8 14l-1 35m-32 0q0-27 11-26t10 26q2-15 5-15 6 0 6 15m251-4q0-26 12-26t10 30m-22-54c35 0 17 16 38 19s1 23 15 35m-32 0q4-23 13-23t11 23m7 0q-1-26 11-26t12 26"/>
+<path d="M100 170h29v3h-29zm0 11h16v3h-16zm85-7h17v3h-17zm0 11h8v3h-8zm80-69h33v3h-33zm0 14h25v3h-25zm0 14h17v3h-17Z" fill="url(#glass)"/>
+<path d="M13 226h457m-363 3h302m-224 3h157m-91 4v12m83-12v12M137 244h274m-166 5 12-11m71 11 12-11"/>
+</svg>

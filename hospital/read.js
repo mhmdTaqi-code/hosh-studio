@@ -104,7 +104,7 @@ function decode(buffer,id){
    }else o.applyMatrix4(matrix(n))
    o.name=mesh.name
    if(m.name.startsWith('igu-'))o.material=insulating(m)
-   if(id==='shell'&&m.name==='heliolite'){
+   if((id==='shell'||id==='campus')&&m.name==='heliolite'){
     const key=o.name==='Conservatory / skylight'?'garden':
      o.name.includes('East ribbon')?'roof':o.name.includes('Shaded bays')?'north':
      o.name.includes('Blue curtain')?'west':o.name.includes('Curved bay')?'bow':'south'
@@ -123,9 +123,10 @@ function decode(buffer,id){
 }
 export async function load(id,light){
  const key=id+(light&&['shell','equipment','grounds'].includes(id)?'-lite':'')
- const response=await fetch(new URL('./mesh/'+key+'.bin?v='+(id==='structure'?66:65),import.meta.url))
+ const version=id==='campus'||id==='context'?86:id==='structure'?66:65
+ const response=await fetch(new URL('./mesh/'+key+'.bin?v='+version,import.meta.url))
  if(!response.ok)throw Error('Could not open '+key)
- let stream=response.body
+ let stream=globalThis.modelIntro?.stream(id,response) || response.body
  // Local preview files are already compressed. Also accept web hosts with gzip headers.
  const [probe,body]=stream.tee()
  const reader=probe.getReader()
