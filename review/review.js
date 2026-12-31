@@ -1,4 +1,4 @@
-import {walkURL} from '../tour/spawn.js?v=90'
+import {walkURL} from '../tour/spawn.js?v=98'
 const $=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search),en=params.has('en')||params.get('lang')==='en',lang=en?'en':'ar',t=(a,b)=>en?b:a
 const version=89,options='?v='+version+(en?'&en=1':'')

@@ -1,22 +1,7 @@
 import * as T from 'three'
-import {develop} from './finish-pass.js?v=2'
+import {develop} from './finish-pass.js?v=98'
 import {flowCache} from './hydro.js?v=3'
-function reflectingSky(gpu){
- const canvas=document.createElement('canvas')
- canvas.width=1024;canvas.height=512
- const ctx=canvas.getContext('2d'),g=ctx.createLinearGradient(0,0,0,512)
- for(const [f,c] of [[0,'#7ca2c3'],[.34,'#b3cde4'],[.489,'#fff6e7'],[.506,'#918372'],[.57,'#b2ab9c'],[1,'#dbcdb7']])g.addColorStop(f,c)
- ctx.fillStyle=g;ctx.fillRect(0,0,1024,512)
- ctx.fillStyle='#faf8ef'
- for(let i=0;i<72;i++){const x=(i*161+55)%1024,w=(i*36+112)%84;ctx.globalAlpha=.14+.1*(i%4);ctx.fillRect(x,251-(i*19)%80,w,2+(i%4))}
- const map=new T.CanvasTexture(canvas)
- map.mapping=T.EquirectangularReflectionMapping
- map.colorSpace=T.SRGBColorSpace
- const tool=new T.PMREMGenerator(gpu)
- const result=tool.fromEquirectangular(map)
- tool.dispose();map.dispose()
- return result.texture
-}
+import {skyProbe} from './sky-probe.js?v=1'
 // View-space ambient occlusion, evaluated only when the camera is at rest.
 const vertex=`
  varying vec2 vUv;
@@ -77,8 +62,12 @@ export function light(gpu,scene,cam,lite,walk=false){
  gpu.shadowMap.autoUpdate=false
  const clear=new T.Color('#f0ede5')
  scene.background=clear
- scene.environment=reflectingSky(gpu)
- scene.environmentRotation.x=Math.PI/2
+ const probe=skyProbe(gpu,scene)
+ if(!walk){
+  const sky=new T.TextureLoader().load(new URL('./light/morning.webp',import.meta.url).href,()=>{
+   probe(sky);window.dispatchEvent(new CustomEvent('baghdad-surface'))
+  })
+ }
  scene.environmentIntensity=.385
  const hemi=new T.HemisphereLight('#ebf4ff','#cfbda4',1.45)
  hemi.position.set(0,0,1)
@@ -180,5 +169,5 @@ export function light(gpu,scene,cam,lite,walk=false){
    gpu.setRenderTarget(null)
    surfaces.image(pass,eye,target)
  }
- return {resize,exposure,paint,lighting:optic?.lighting}
+ return {resize,exposure,paint,probe,lighting:optic?.lighting}
 }

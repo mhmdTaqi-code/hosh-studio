@@ -1,11 +1,11 @@
-import {clearReveals,clearThresholds,relocateSeat} from './openings.js?v=2'
+import {clearReveals,clearThresholds,relocateSeat,guardFacade} from './openings.js?v=3'
 import {jambReturns} from './door-returns.js?v=89'
-import {doorways,collect} from './hinges.js?v=11'
+import {doorways,collect} from './hinges.js?v=12'
 import {liftBank} from './lift.js?v=7'
 import {machines,removeTreads} from './conveyors.js?v=69'
 import {approachLane,boarding,beginRide,advance} from './ride-path.js?v=66'
 let lifts,doors,movingStairs
-import {sectors} from './sectors.js?v=7'
+import {sectors} from './sectors.js?v=98'
 import {motorpool} from './motorpool.js?v=2'
 let visibility,depot
 import {nearbyImage} from './nearview.js?v=13'
@@ -14,12 +14,12 @@ import {grounding} from './contact.js?v=1'
 import {approach,closeBy,furnish} from './terrace.js?v=6'
 import * as T from 'three'
 import {riverLight} from './hydro.js?v=3'
-import {enrich,illumination,sundown} from './sunrooms.js?v=16'
-import {readField} from './footing.js?v=24'
-import {load as mallMesh} from './maquette-load.js?v=87'
-import {load as clinicMesh} from '../hospital/read.js?v=86'
-import {light} from './maquette-light.js?v=85'
-import {loadBatches,motionBudget} from './walk-budget.js?v=76'
+import {enrich,illumination,sundown} from './sunrooms.js?v=98'
+import {readField} from './footing.js?v=98'
+import {load as mallMesh} from './maquette-load.js?v=98'
+import {load as clinicMesh} from '../hospital/read.js?v=98'
+import {light} from './maquette-light.js?v=98'
+import {loadBatches,motionBudget} from './walk-budget.js?v=98'
 const q=new URLSearchParams(location.search)
 const $=s=>document.getElementById(s),en=q.has('en')||q.get('lang')==='en',t=(a,b)=>en?b:a
 const keyMode=matchMedia('(pointer:fine)').matches
@@ -35,6 +35,13 @@ const lite=q.has('lite')||(!q.has('full')&&(!keyMode||touchAvailable()||(navigat
 const mobileBudget=lite&&touchAvailable()
 const dynamicScale=motionBudget()
 let walkingScale=1
+// Start maps while the door schedules are in flight on the two default landings.
+const initialMaps=new Map()
+if(mobileBudget&&['','#gate','#gatefront'].includes(location.hash)){
+ for(const key of q.has('hospital')?['atifiya','clinic0']:['square']){
+  initialMaps.set(key,readField(key).catch(()=>null))
+ }
+}
 const [seats,passengers,bed]=await Promise.all([fetch('./passages/seats.json',{cache:'no-cache'}).then(r=>r.json()),collect(),fetch('./passages/bedlifts.json?v=1').then(a=>a.json())])
 const partitions=jambReturns(passengers[2])
 const sites={
@@ -305,9 +312,13 @@ function setup(){
  })
  movingStairs=machines(scene,reduce,lite)
  const loader=new T.TextureLoader()
- evening=loader.load('./light/evening.jpg',()=>dirty=true)
+ const lit=()=>{
+  lamp.probe(twilight?evening:daylight,twilight)
+  dirty=true;wakeWalk()
+ }
+ evening=loader.load('./light/evening.jpg',lit)
  evening.mapping=T.EquirectangularReflectionMapping;evening.colorSpace=T.SRGBColorSpace
- daylight=loader.load('./light/morning.webp',()=>dirty=true)
+ daylight=loader.load('./light/morning.webp',lit)
  daylight.mapping=T.EquirectangularReflectionMapping;daylight.colorSpace=T.SRGBColorSpace
  scene.backgroundRotation.x=pi/2;scene.backgroundRotation.z=-1.718
  scene.environmentIntensity=.41
@@ -325,8 +336,9 @@ function resize(){
  cam.aspect=innerWidth/innerHeight
  lensAngle()
  cam.updateProjectionMatrix()
- gpu.setPixelRatio(Math.min(devicePixelRatio,cap/Math.max(innerWidth,innerHeight),1.48)*walkingScale)
- gpu.setSize(innerWidth,innerHeight,false);lamp.resize();dirty=true;visibility.invalidate()
+ const ratio=Math.min(devicePixelRatio,cap/Math.max(innerWidth,innerHeight),1.48)
+ gpu.setDrawingBufferSize(innerWidth,innerHeight,ratio*walkingScale)
+ lamp.resize();dirty=true;visibility.invalidate()
 }
 const gardenSeats=n=>[[-103.759,131.252,-1],[-92.437,129.387,1],[-92.649,113.371,1]].flatMap(([a,b,s])=>
  [-1,1].map(u=>[a+s*.255,b+u*.811,n*5+.039,s*pi*-.5+u*s*.512,'lounge']))
@@ -335,13 +347,13 @@ const getField=id=>{
   const balcony=chairs.filter(a=>a[4]==='cafe').map(([x,y,z,a,k])=>[x,y,z+5,a,k])
   deck.tea=furnish(deck,[...gardenSeats(1),...balcony])
   return clearThresholds(deck,id,passengers)
- }):readField(id).then(data=>partitions.protect(clearThresholds(data,id,passengers),id)))
+ }):(initialMaps.get(id)?.then(data=>data||readField(id))||readField(id)).then(data=>guardFacade(partitions.protect(clearThresholds(data,id,passengers),id),id,lite)))
  return fields.get(id)
 }
 async function getGroup(id){
  const [scope,file]=id.split('/')
  if(!cache.has(id)){
-  const p=(scope==='H'?clinicMesh:mallMesh)(scope==='H'&&file==='structure'?'passages':file,lite||file==='district'||file==='crossings')
+  const p=(scope==='H'?clinicMesh:mallMesh)(scope==='H'&&file==='structure'?'passages':file,lite||file==='district'||file==='crossings',mobileBudget&&file==='b1')
   cache.set(id,p.catch(error=>{cache.delete(id);throw error}))
  }
  const g=await cache.get(id)
@@ -355,6 +367,8 @@ async function getGroup(id){
    if(o.material.name==='shine'){o.material.emissive.set('#ffe4bc');o.material.emissiveIntensity=.74}
    if(o.material.name==='heliolite'&&scope==='H'){o.material.opacity=.108;o.material.metalness=.15;o.material.envMapIntensity=.63;o.material.depthWrite=false}
    if(o.material.name==='laminate'){o.material.opacity=scope==='H'?.093:.177;o.material.envMapIntensity=.745}
+   // Decoded survey geometry is static. Animated equipment is separate.
+   o.updateMatrix();o.matrixAutoUpdate=false
    if(scope==='H'&&o.name.includes('Doors'))o.castShadow=false
    if(scope==='H'&&o.name.includes('Hardware'))o.castShadow=false
    if(file==='rahman'||file==='district'&&(!/^Mudallal|^Atifiya . (?:iron|brick|house|canopies|lemon|roofs|street fa|forecourts)|Urban footprints . near|^Karkh|^Buratha|^Riverwalk|^Corniche|^Terrace|^Phoenix|^Canopy|^hazel|^olive-tree|Bustan|Near field|Golden Fitness/i.test(o.name)&&o.userData.role!=='traffic'))o.castShadow=false
@@ -432,9 +446,12 @@ function configure(extra=[]){
  visibility.invalidate()
  scene.fog=new T.FogExp2('#e7e1d7',mode==='parking'?.002:mode==='gallery'?.001139:.000572)
 }
+let streetLight=false
 function radiance(){
+ lamp.probe(twilight?evening:daylight,twilight)
  riverLight(twilight)
  const street=outdoor()&&mode==='clinic'
+ streetLight=!!street
  const bistro=street&&closeBy(field.tea,x,y)
  lamp.exposure(vec(x,y,z+1.6),mode==='square'?69:mode==='gallery'?42:bistro?16:23,z-.26,true,mode!=='square'&&!street,bistro)
  scene.background=twilight?evening:daylight;scene.backgroundIntensity=twilight?.912:1.07
@@ -443,16 +460,16 @@ function radiance(){
  if(twilight)S.intensity=mode==='square'?2.215:1.667
  const H=scene.children.find(o=>o.isHemisphereLight)
  H.intensity=mode==='parking'?1.56:clinic?1.629:mode==='gallery'?1.628:1.243
- if(street&&!twilight){H.intensity=1.172;S.intensity=3.273}
+ if(street&&!twilight){H.intensity=1.08;S.intensity=3.27}
  H.color.set(clinic?'#fff3e6':mode==='gallery'?'#fff8ed':'#e3edf3')
  H.groundColor.set(mode==='parking'?'#cec1ae':clinic?'#ddc7a9':'#d3bea2')
- scene.environmentIntensity=mode==='square'?.44:mode==='high'?.548:clinic?.435:.512
- if(street){H.color.set('#e8edfe');H.groundColor.set('#d9c5a6');scene.environmentIntensity=.342}
+ scene.environmentIntensity=mode==='square'?.56:mode==='high'?.62:clinic?.50:.56
+ if(street){H.color.set('#e8edfe');H.groundColor.set('#d9c5a6');scene.environmentIntensity=.43}
  if(twilight){
    H.intensity*=clinic?.917:.796
    H.color.set(clinic?'#ffecd8':'#ecddf2')
    H.groundColor.set('#946655')
-   scene.environmentIntensity*=.733
+   scene.environmentIntensity*=.88
  }
  sundown(twilight)
  const roofed=!street&&mode!=='square'&&lv!==39
@@ -466,7 +483,7 @@ function label(){
   const isH=link.id==='toH'
   link.textContent=isH?t('المستشفى','Hospital'):t('البرج','Tower')
   link.setAttribute('aria-current',isH===med?'page':'false')
-  link.href='walk.html?v=96'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(isH?'gate':'gatefront')
+  link.href='walk.html?v=98'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(isH?'gate':'gatefront')
   link.title=isH===med?t('الرجوع للمدخل الرئيسي','Return to the entrance'):link.textContent
   link.onclick=isH===med?event=>{event.preventDefault();if(!assisted&&!lifts.riding)visit(isH?'gate':'gatefront')}:null
  }
@@ -494,7 +511,7 @@ async function openPlace(id,first=false,arrival=null,portal=null){
  const fieldKey=place[2]
  mode=zones.find(k=>fieldKey.startsWith(k))
  // Improve far-ground depth at the elevated lookout. Near clearance remains within the pedestrian radius.
- cam.near=mode==='high'?.135:.069;cam.updateProjectionMatrix()
+ cam.near=mode==='high'?.135:mode==='clinic'?.108:.088;cam.updateProjectionMatrix()
  lv=id==='wardwest'?8:id==='staff'||id==='bedview'?9:+(/^clinic[2-9](?:_|$)/.test(id)?id[6]:fieldKey.slice(mode.length))
  clinic=mode==='clinic'
  label()
@@ -505,13 +522,13 @@ async function openPlace(id,first=false,arrival=null,portal=null){
  }
  status.textContent=t('تهيئة الممرات','Preparing walkways')
  const nearStreet=clinic&&(surrounds.includes(id)||['eastlounge','eastentry','eastglazing','eastwindow','southward'].includes(id))
- const building=sources()
+ const building=mobileBudget&&clinic?['H/shell','H/inside','H/grounds','H/structure','H/equipment']:sources()
  // Retain nearby streets while walking. Load city-scale detail only for dedicated off-site stops.
  const compactView=lite&&!nearStreet&&mode!=='parking'
  const extras=mode==='parking'?[]:clinic?[compactView?'H/context':'H/district']:
   !compactView?['T/district','T/rahman','T/crossings']:
   mode==='square'?['T/mansour','T/avenue']:mode==='high'?['T/mansour','T/rahman']:['T/mansour']
- if(compactView)building.push(extras[0])
+ if(compactView)building.splice(1,0,extras[0])
  const primary=mobileBudget?loadBatches(building,getGroup,()=>serial===job):Promise.all(building.map(getGroup))
  const district=nearStreet&&!mobileBudget?getGroup('H/district').catch(()=>null):null
  const results=await Promise.all([fieldKey==='clinic0'?campus():getField(fieldKey),primary,district])
@@ -523,7 +540,7 @@ async function openPlace(id,first=false,arrival=null,portal=null){
  if(serial!==job)return
  status.textContent=t('تحضير الإضاءة','Preparing the light')
  z=field.z+(mode==='clinic'&&lv>2?5*(lv-2):0)
- if(!q.has('plain'))illumination(fieldKey,fieldKey==='clinic0'?0:z,()=>dirty=true)
+ if(!q.has('plain'))illumination(fieldKey,fieldKey==='clinic0'?0:z,()=>{dirty=true;wakeWalk()})
  const startY=id==='gate'&&cam.aspect<.51?56.5:place[4]
  const p=portal&&field.nearest(...portal.from,2)||field.nearest(place[3],startY,13,4)||field.nearest(place[3],startY,32)
  if(!p)throw Error('No clear space in '+fieldKey)
@@ -891,7 +908,7 @@ function move(dt,now){
   }
  }
  // Follow the timed acceleration closely, preserving the usual easing for short steps.
- const a=1-Math.exp(-dt*(run?32:f||d?9.81:13.248))
+ const a=1-Math.exp(-dt*(run?24:f||d?10.6:13.248))
  xv+=(tx-xv)*a;yv+=(ty-yv)*a
  const onFoot=Math.hypot(xv,yv)>.013
  if(!onFoot){xv=yv=0}
@@ -924,7 +941,7 @@ function move(dt,now){
  bob=pace*(.0105*Math.sin(phase)+.0024*Math.cos(2*phase))
  if(clinic&&lv===0&&delta>.00001)approachDistrict()
  if(nearWell!==well()){configure(readyExtras());radiance()}
- if(Math.hypot(x-fx,y-fy)>(field.rules?8.645:14.634))radiance()
+ if(Math.hypot(x-fx,y-fy)>(field.rules?10.65:14.634)||streetLight!==!!(clinic&&outdoor()))radiance()
  return !!(onFoot||rot||elevation||settling||path.length)
 }
 let studyLine
@@ -970,7 +987,7 @@ if(mobileBudget)for(const type of ['pointerdown','pointermove','wheel','keydown'
 function frame(now){
  updateID=0
  if(!ready||cooldown()||document.hidden||menu.open)return
- if(now-time<frameInterval(lite?31.2:20.3))return queueWalk()
+ if(now-time<frameInterval(mobileBudget?15.6:lite?31.2:20.3))return queueWalk()
  // Manual collision checks use bounded steps. Belts keep wall-clock time even
  // on a slow phone. Break the interval into small steps without drawing each one.
  const elapsed=Math.max(.00001,Math.min(1.25,(now-time)*.001))
@@ -1005,7 +1022,7 @@ function frame(now){
  }else if(!rest&&now-lastRendered>175){
   lamp.paint(true);mapNow();rest=true;inspectRoom()
  }
- if(mobileBudget&&rest&&!dirty&&!held.size&&!drag&&!locked&&swipe===null&&!path.length&&!assisted&&!lifts.riding){
+ if(mobileBudget&&rest&&!dirty&&!cruise&&!held.size&&!drag&&!locked&&swipe===null&&!path.length&&!assisted&&!lifts.riding){
   idleTimer=setTimeout(()=>{idleTimer=0;queueWalk()},180)
  }else queueWalk()
 }

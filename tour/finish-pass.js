@@ -67,7 +67,7 @@ const fs=`
   vec2 hit=st;
   int counts=fine>.5?27:15;
   #ifdef SMALL_GPU
-   counts=fine>.5?15:8;
+   counts=fine>.5?19:8;
   #endif
   float ok=0.;
   float march=.052,spread=.071;
@@ -99,7 +99,7 @@ const fs=`
   if(ok<.01)return vec4(0.);
   float clarity=(1.-smoothstep(8.,15.5,march))*border(hit);
   spread=clamp(.513*march/max(1.,eye*.41),0.,1.);
-  float mip=1.42+spread*2.904+fine*.383;
+  float mip=1.22+spread*2.79+fine*.29;
   vec2 fuzz=invSize*exp2(mip)*vec2(.23,.54);
   vec3 glass=filterAt(hit,mip)*.48+.26*(filterAt(hit+fuzz,mip)+filterAt(hit-fuzz,mip));
   return vec4(glass,clarity*ok);
@@ -151,28 +151,33 @@ const fs=`
  }
  void main(){
   vec3 p=at(st);
-  vec3 color=filterAt(st,0.);
+  vec4 rawSurface=textureLod(room,st,0.);
+  vec3 color=rawSurface.rgb;
   float noise=fract(52.982*fract(dot(floor(st/invSize),vec2(.06711056,.00583715))));
   vec3 col=optic(st,color);
   if(p.z> -99. && p.z<-.055){
-   vec2 du=vec2(invSize.x,0.);
-   vec2 dv=vec2(0.,invSize.y);
-   vec3 dx=at(st+du)-p,dy=at(st+dv)-p;
-   vec3 sx=p-at(st-du),sy=p-at(st-dv);
-   vec3 nn=cross(abs(dx.z)<abs(sx.z)?dx:sx,abs(dy.z)<abs(sy.z)?dy:sy);
-   vec3 n=nn*inversesqrt(max(dot(nn,nn),1e-18));
-   float occ=revealAO(-p.z);
-   float z=dot(p,up);
-   float coverage=(1.-smoothstep(.048,.144,abs(z+height)))*polished;
-   float polishMask=1.-smoothstep(.34,.928,texture2D(room,st).a);
-   float floorWeight=coverage*polishMask*smoothstep(.923,.989,dot(n,up))*(1.-smoothstep(15.,28.,-p.z));
-   if(floorWeight>.015&&height>.19){
-    vec4 seen=bounce(p,up,noise);
-    float f=pow(clamp(1.+dot(normalize(p),up),.0,1.),3.);
-    float amount=(.117+.171*f)*seen.a*floorWeight;
-    col=mix(col,seen.rgb,amount);
+   float shading=revealAO(-p.z);
+   float coverage=(1.-smoothstep(.048,.144,abs(dot(p,up)+height)))*polished;
+   float polishMask=1.-smoothstep(.34,.928,rawSurface.a);
+   // Don't reconstruct four neighbouring positions on walls, sky or landscape.
+   if(coverage*polishMask>.015 && height>.19 && p.z> -28.){
+    vec2 du=vec2(invSize.x,0.);
+    vec2 dv=vec2(0.,invSize.y);
+    vec3 dx=at(st+du)-p,dy=at(st+dv)-p;
+    vec3 sx=p-at(st-du),sy=p-at(st-dv);
+    vec3 nn=cross(abs(dx.z)<abs(sx.z)?dx:sx,abs(dy.z)<abs(sy.z)?dy:sy);
+    vec3 n=nn*inversesqrt(max(dot(nn,nn),1e-18));
+    // end floor normal
+    float floorWeight=coverage*polishMask*smoothstep(.923,.989,dot(n,up))*(1.-smoothstep(15.,28.,-p.z));
+    if(floorWeight>.015){
+     vec4 seen=bounce(p,up,noise);
+     float f=pow(clamp(1.+dot(normalize(p),up),.0,1.),3.);
+     float amount=(.109+.262*f)*seen.a*floorWeight;
+     amount*=1.+.16*smoothstep(.44,.92,luma(seen.rgb));
+     col=mix(col,seen.rgb,amount);
+    }
    }
-   col*=mix(vec3(.993,.997,1.),vec3(1.),occ)*occ;
+   col*=mix(vec3(.993,.997,1.),vec3(1.),shading)*shading;
   }
   gl_FragColor=vec4(finish(col),1.);
   #include <colorspace_fragment>
@@ -198,7 +203,7 @@ export function develop(gpu,cam,lite){
  const visibility=new T.WebGLRenderTarget(1,1,{format:T.RedFormat,depthBuffer:false})
  const screenAO=new T.Scene()
  const raw=fs.slice(0,fs.indexOf('// Perspective-correct'))
- const stamp=fs.slice(fs.indexOf('vec2 du=vec2('),fs.indexOf('float occ=revealAO'))
+ const stamp=fs.slice(fs.indexOf('vec2 du=vec2('),fs.indexOf('// end floor normal'))
  const shadow=raw+`
  void main(){
   vec3 p=at(st);

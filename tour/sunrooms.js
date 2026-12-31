@@ -1,3 +1,4 @@
+import {lightField} from './transport.js?v=1'
 // Metric detail projections. No UV map is required on the native Revit triangles.
 // The light field follows the actual built contours in metres.
 import * as T from 'three'
@@ -113,7 +114,7 @@ const relief=`
 `
 const tone=`
  float rrPool=max(0.,rrLight)*(1.-rrAO);
- totalEmissiveRadiance+=diffuseColor.rgb*rrPool*rrMix*(.239+roomDusk*.17);
+ totalEmissiveRadiance+=diffuseColor.rgb*rrPool*rrMix*(.262+roomDusk*.19);
  vec3 rrEye=normalize(cameraPosition-rrP);
  float rrAtFloor=(1.-smoothstep(.029,.086,abs(rrH)))*rrMask*rrLift;
  #if !defined(ROOM_TILE) && !defined(ROOM_CLINIC)
@@ -130,13 +131,13 @@ const tone=`
    vec4 rrC=textureLod(roomField,rrMirror,2.289);
    float rrSpot=mix(rrB.b,rrC.b,.58);
    float rrSkim=pow(max(0.,1.-rrEye.z),2.);
-   float rrSpec=rrSpot*(.105+rrSkim*.205)+max(0.,rrC.g-.421)*.091;
+   float rrSpec=rrSpot*(.12+rrSkim*.243)+max(0.,rrC.g-.421)*.091;
    totalEmissiveRadiance+=vec3(1.,.788,.517)*rrAtFloor*rrPower*rrSpec*clamp(1.+rrMicro*1.171,.478,1.42);
    roughnessFactor=clamp(.315+rrMicro*.288,.195,.525);
  }
  #endif
  // Pools of grazing light from nearby fittings on vertical wall faces.
- totalEmissiveRadiance+=vec3(.070,.053,.035)*rrWash*rrPool;
+ totalEmissiveRadiance+=vec3(.092,.073,.054)*rrWash*rrPool;
 `
 const themes={
  wood:['walnut',.873,.398,1.449,.349,.368],
@@ -239,10 +240,7 @@ export async function illumination(key,z,dirty){
  data.irr.value=blank;data.z.value=-900
  if(key==='square'||!key){dirty();return}
  if(!lookups.has(key))lookups.set(key,(async()=>{
-  const r=await fetch(new URL('passages/'+key+'.lux?v=8',import.meta.url).href)
-  if(!r.ok)throw Error('No lightmap')
-  const b=await r.blob(),h=new Uint8Array(await b.slice(0,2).arrayBuffer())
-  const raw=h[0]===31?await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():await b.arrayBuffer()
+  const raw=await lightField(key)
   const [w,k]=new Uint32Array(raw,0,2),[x,y,res]=new Float32Array(raw,8,3)
   const t=new T.DataTexture(new Uint8Array(raw,24),w,k,raw.byteLength>=24+4*w*k?T.RGBAFormat:T.RGFormat)
   t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true

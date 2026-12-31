@@ -1,4 +1,4 @@
-import {fixedDoor} from './openings.js?v=2'
+import {fixedDoor} from './openings.js?v=3'
 import * as T from 'three'
 import {batches,finish,veneer,moveTo,smooth} from './mill.js?v=3'
 const kinds=['portals','hall-doors','wing-doors']

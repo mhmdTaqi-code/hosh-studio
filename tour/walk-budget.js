@@ -8,23 +8,26 @@ export async function loadBatches(keys,load,current){
  await Promise.all([next(),next()])
 }
 
-// Two slower moving-image settings, only after sustained frame misses.
-// Keep the original pixel density for stationary details and screenshots.
+// Keep full resolution on capable phones. Use a rolling budget with
+// hysteresis so a door, shader warm-up or a brief pause can't cause thrashing.
 export function motionBudget(){
- let scale=1,frames=0,late=0,lastMotion=-Infinity
+ let level=0,frames=0,late=0,fast=0,lastMotion=-Infinity
+ const ratios=[1,.9,.80]
  return (now,ms,moving)=>{
   if(!moving){
-   if(now-lastMotion>300){frames=late=0;scale=1}
+   if(now-lastMotion>150){frames=late=fast=0;level=0}
   }else{
-   lastMotion=now
-   if(ms<185&&scale>.76){
-    if(ms>45)late++
-    if(++frames>=16){
-     if(late>=10)scale=scale===1?.87:.76
+   if(now-lastMotion<200&&ms<240){
+    if(ms>38)late++
+    fast=ms<26?fast+1:0
+    if(++frames>=12){
+     if(late>=8&&level<2){level++;fast=0}
+     else if(fast>=60&&level){level--;fast=0}
      frames=late=0
     }
    }
+   lastMotion=now
   }
-  return scale
+  return ratios[level]
  }
 }
