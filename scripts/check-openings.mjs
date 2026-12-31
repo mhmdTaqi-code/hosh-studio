@@ -1,0 +1,103 @@
+import {readFileSync as read} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import * as T from 'three'
+import {clearReveals,clearThresholds} from '../public/tour/openings.js'
+import {Field} from '../public/tour/footing.js'
+import assert from 'node:assert/strict'
+const readj=f=>JSON.parse(read(f))
+const files=['portals','hall-doors','wing-doors'].map(id=>readj('public/tour/passages/'+id+'.json'))
+// Run from the repository root. Regression cases from the door clearance survey.
+const hits=[["clinic0", 1010722, "Outpatient / Soft corner"],
+ ["clinic0", 1010723, "Outpatient / Soft corner"],
+ ["clinic1", 767556, "01 / Surgery & wards • Structure"],
+ ["clinic1", 1216225, "Inpatient block / Torsion"],
+ ["clinic1", 1260256, "01 / Surgery & wards • Structure"],
+ ["clinic2", 1252382, "02 / Inpatient rooms • Structure"],
+ ["gallery1", 11, "Canopy 0 / D"],
+ ["gallery1", 12, "Canopy 0 / D"],
+ ["gallery1", 25, "Court   /   Retail level 1"],
+ ["gallery1", 26, "Court   /   Retail level 1"],
+ ["gallery1", 13, "Canopy 0 / D"],
+ ["gallery1", 16, "Canopy 0 / D"],
+ ["high5", 653794, "Plate   /   04   •   +30.00 m"],
+ ["high5", 653774, "Plate   /   04   •   +30.00 m"],
+ ["high6", 797081, "Plate   /   05   •   +35.10 m"],
+ ["high6", 797068, "Plate   /   05   •   +35.10 m"],
+ ["high7", 797081, "Plate   /   06   •   +40.10 m"],
+ ["high8", 797081, "Plate   /   07   •   +45.10 m"],
+ ["high10", 797081, "Plate   /   09   •   +55.10 m"],
+ ["high11", 797081, "Plate   /   10   •   +60.10 m"],
+ ["high12", 797081, "Plate   /   11   •   +65.10 m"],
+ ["high13", 797081, "Plate   /   12   •   +70.10 m"],
+ ["high14", 797081, "Plate   /   13   •   +75.10 m"],
+ ["high15", 797081, "Plate   /   14   •   +80.10 m"],
+ ["high16", 797081, "Plate   /   15   •   +85.10 m"],
+ ["high17", 797081, "Plate   /   16   •   +90.10 m"],
+ ["high18", 797081, "Plate   /   17   •   +95.10 m"],
+ ["high19", 797081, "Plate   /   18   •   +100.10 m"],
+ ["high25", 903, "Soffit   /   24   •   +130.10 m"]]
+const list=k=>k.startsWith('clinic')?files[0][k.slice(-1)]:k.startsWith('gallery')?files[1][k.slice(-1)]:files[2][k]
+const fields=new Map()
+function field(k){
+ if(!fields.has(k)){
+  const b=gunzipSync(read('public/tour/passages/'+k+'.nav')),n=b.readUInt32LE()
+  const f=new Field(JSON.parse(b.subarray(4,n+4)),b.subarray(n+4))
+  fields.set(k,clearThresholds(f,k,files))
+ }
+ return fields.get(k)
+}
+let observed=0
+for(const [id,file] of Object.entries({'H/shell':'hospital/mesh/shell','H/structure':'hospital/mesh/passages','T/interior':'tour/mesh/interior','T/walkdecks':'tour/mesh/walkdecks','T/spire':'tour/mesh/spire'})){
+ for(const suffix of ['','-lite']){
+  let b
+  try{b=gunzipSync(read('public/'+file+suffix+'.bin'))}catch{continue}
+  const n=b.readUInt32LE(12),a=JSON.parse(b.subarray(20,n+20)),group=new T.Group()
+  function attr(i){
+   const r=a.accessors[i],s=a.bufferViews[r.bufferView],size={SCALAR:1,VEC3:3,VEC4:4}[r.type],C={5123:Uint16Array,5125:Uint32Array,5126:Float32Array,5121:Uint8Array}[r.componentType]
+   return new T.BufferAttribute(new C(b.buffer,b.byteOffset+n+28+(r.byteOffset||0)+(s.byteOffset||0),size*r.count),size,r.normalized)
+  }
+  for(const [idx,m]of a.meshes.entries()){
+   if(!hits.some(h=>h[2]===m.name||m.name==='Canopy 0 / Q'&&id==='T/spire'))continue
+   const nodes=a.nodes.filter(o=>o.mesh===idx),instanced=id==='T/spire'
+   for(const t of m.primitives){
+    const g=new T.BufferGeometry(),mat=new T.MeshBasicMaterial({side:T.DoubleSide})
+    g.setIndex(attr(t.indices));g.setAttribute('position',attr(t.attributes.POSITION));g.setAttribute('color',attr(t.attributes.COLOR_0));g.computeBoundingBox()
+    if(t.extras?.cell)g.userData.cells=t.extras.cell
+    const o=instanced?new T.InstancedMesh(g,mat,nodes.length):new T.Mesh(g,mat)
+    if(instanced)nodes.forEach((node,i)=>o.setMatrixAt(i,new T.Matrix4().compose(new T.Vector3(...node.translation),new T.Quaternion(...node.rotation),new T.Vector3(...node.scale))))
+    o.name=m.name;o.userData=nodes[0].extras;group.add(o)
+   }
+  }
+  const start=Date.now()
+  clearReveals(group,id,files)
+  console.log(file+suffix,group.children.length,'parts',Date.now()-start,'ms')
+  for(const o of group.children){
+   const g=o.geometry,cell=g.userData.cells
+   if(cell)assert.equal(cell.at(-8)+cell.at(-7),g.index.count)
+   for(const i of g.index.array)assert(i<g.attributes.position.count)
+  }
+  for(const [key,num,name] of hits){
+   const objs=group.children.filter(o=>o.name===name||name==='Canopy 0 / D'&&o.name==='Canopy 0 / Q')
+   if(!objs.length||name.startsWith('Canopy')&&id!=='T/spire')continue
+   const [x,y,t,w]=list(key).find(d=>d[6]===+num),c=Math.cos(t),s=Math.sin(t),f=field(key)
+   const bad=[]
+   for(const z of [.61,1.36,1.86])for(const u of [-w*.24,.021,w*.24]){
+    const ray=new T.Raycaster(new T.Vector3(x+c*u+s*.185,y+s*u-c*.185,f.z+z),new T.Vector3(-s,c,0),0,.37)
+    if(ray.intersectObjects(objs).length)bad.push([z,u])
+    observed++
+   }
+   assert.equal(bad.length,0,'Obstructed '+key+' '+num+' '+name)
+   assert(f.segment(x+s*.43,y-c*.43,x-s*.43,y+c*.43),'No route '+key+' '+num)
+  }
+ }
+}
+assert.equal(observed,342)
+assert(field('high5').segment(78.48,138.21,78.48,140.72))
+const campus=field('atifiya')
+campus.inset=field('clinic0')
+for(const [x,y,a,w,kind] of files[0][0]){
+ if(kind!=='entry')continue
+ const dx=.43*Math.sin(a),dy=.43*Math.cos(a)
+ assert(campus.segment(x-dx,y+dy,x+dx,y-dy),'Campus entrance '+x+', '+y)
+}
+console.log('Clearance checks passed',observed)

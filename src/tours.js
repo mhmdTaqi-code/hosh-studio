@@ -9,7 +9,7 @@ const title = (project, ar) => ar && project.titleAr || project.title
 export const model = (f,ar) => (f.key==='hospital'?'/hospital/':'/tour/model.html')+
   '?v=86&home=1&lite'+(ar?'':'&en=1')+(f.key==='hospital'?'#site':'#tower')
 export const photos = (f,ar) => '/review/?lang='+(ar?'ar':'en')+'#'+f.key+'/site'
-export const walk = (f,ar) => '/tour/walk.html?v=90&lite'+(f.key==='hospital'?'&hospital':'')+
+export const walk = (f,ar) => '/tour/walk.html?v=96&lite'+(f.key==='hospital'?'&hospital':'')+
   (ar?'':'&en=1')+'#'+f.entrance
 export const icons = {
   instagram:'M8 3h8q5 0 5 5v8q0 5-5 5H8q-5 0-5-5V8q0-5 5-5ZM16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Zm1.5-5.25a.4.4 0 1 1-.8 0 .4.4 0 1 1 .8 0',
