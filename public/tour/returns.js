@@ -89,6 +89,38 @@ function roofJoints(o){
  g.computeBoundingBox();g.computeBoundingSphere()
 }
 
+// Enclose the second-floor west room, and the wall beside the lower washrooms.
+function closures(g){
+ const lining=finish('ceiling-lining',0xe9e2d4,.76)
+ const roof=detail(g,'West room roof','interior',2)
+ const A=[72.89,178.53],B=[92.2,167.38],C=[108.98,196.76],D=[89.81,207.84],z=15.095,h=15.712
+ roof.quad(lining,[...A,z],[...D,z],[...C,z],[...B,z])
+ roof.quad(lining,[...A,h],[...B,h],[...C,h],[...D,h])
+ for(const [p,q] of [[A,B],[B,C],[C,D],[D,A]])roof.panel(lining,...p,...q,z,h)
+ roof.build()
+ for(const [level,z,h] of [[0,.7,5.13],[1,5.7,10.13]]){
+  const wall=detail(g,'Washroom corner '+level,'interior',level)
+  const p=[153.0,134.68],q=[153.93,136.29],u=[153.235,134.545],v=[154.2,136.215]
+  for(const [a,b] of [[p,q],[q,v],[v,u],[u,p]])wall.panel(lining,...a,...b,z,h)
+  wall.build()
+ }
+}
+function indoors(source){
+ const g=source.clone();g.userData={...source.userData}
+ if(g.userData.cells)g.userData.cells=g.userData.cells.slice()
+ const ix=g.index.array.slice(),p=g.attributes.position
+ // A face spanning the seam would stretch when only its north end moves.
+ for(let j=0;j<ix.length;j+=3){
+  const n=(p.getY(ix[j])>194)+(p.getY(ix[j+1])>194)+(p.getY(ix[j+2])>194)
+  if(n%3)ix[j+1]=ix[j+2]=ix[j]
+ }
+ g.setIndex(new T.BufferAttribute(ix,1))
+ // reveal() takes a centre, bearing and width, then the depth on either side.
+ reveal(g,[258.2,160.55,0,142.83],0,20,33.45)
+ reveal(g,[232.6,195.6,0,142.03],0,20,1.6)
+ return g
+}
+
 export function towerReturns(g){
  if(g.name==='continuation'){
   for(const o of g.children){
@@ -106,6 +138,13 @@ export function towerReturns(g){
   const bronze=finish('curtain-post',0x3b3933,.34,.54)
   box(bronze,188.19,163.34,188.38,163.8,.72,15.17)
   build()
+   closures(g)
+ }
+ // The surveyed arcade and the mall skin overlap. Indoors, trim what crosses it.
+ if(g.name==='spire')for(const o of g.children){
+  if(!/Colonnade|Arcade piers|Bronze shoes/i.test(o.name)||o.isInstancedMesh)continue
+  o.userData.indoors=indoors(o.geometry)
+  o.userData.outdoors=o.geometry
  }
  if(g.name!=='interior')return
  for(const o of g.children)if(!o.isInstancedMesh&&/Corner flashings|SKP 109|Continuous rooflight|Rooflight\s+\/\s+Insulated caps/.test(o.name))roofJoints(o)

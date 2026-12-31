@@ -79,6 +79,9 @@ function prepare(o){
   s[k+3]=(b.x-a.x)/2+.018;s[k+4]=(b.y-a.y)/2+.018;s[k+5]=(b.z-a.z)/2+.018
  }
  const src=inst?o.instanceMatrix.array.slice():g.index.array
+ // The buffers below are compacted for each view, so keep the full set at hand.
+ if(inst)o.userData.placed=src
+ else if(!o.userData.indoors)o.userData.faces=src
  if(!inst)g.setIndex(new T.BufferAttribute(src.slice(),1))
  const attr=(inst?o.instanceMatrix:g.index).setUsage(T.DynamicDrawUsage)
  const flags=new Uint8Array(count).fill(1)
@@ -190,8 +193,9 @@ export function sectors(cam,gpu,groups,refresh,stats=false,depot=null){
    offset=g.userData.offset||null
    for(const o of g.children){
     if(!o.visible||!o.isMesh)continue
-    if(!records.has(o))records.set(o,prepare(o))
-    const p=records.get(o)
+    const key=o.userData.indoors?o.geometry:o
+    if(!records.has(key))records.set(key,prepare(o))
+    const p=records.get(key)
     if(p){
      caster=sun&&o.castShadow
      total+=p.tris;visible+=p.crop(test)

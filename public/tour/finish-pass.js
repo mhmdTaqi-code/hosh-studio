@@ -210,6 +210,8 @@ export function develop(gpu,cam,lite){
  const fmt=hdr?gl.RGBA16F:gl.RGBA8
  const max=gl.getInternalformatParameter(gl.RENDERBUFFER,fmt,gl.SAMPLES)
  const samples=Math.min(gpu.capabilities.maxSamples,max?.[0]||0,fineTouch?0:lite?2:4)
+ // One finished frame at rest can afford smooth edges on a phone too.
+ const restSamples=fineTouch?Math.min(4,gpu.capabilities.maxSamples,max?.[0]||0):samples
  const pass=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,1)
  const u={
   room:{value:null},zTex:{value:null},up:{value:new T.Vector3()},invSize:{value:new T.Vector2()},proj:{value:new T.Vector2()},
@@ -254,8 +256,8 @@ export function develop(gpu,cam,lite){
   r.texture.minFilter=T.LinearMipmapLinearFilter
   return r
  }
- let moving,still,travel,best=1,ratio=1
- function motion(scale){ratio=scale}
+ let moving,still,travel,best=1,ratio=1,aa=samples
+ function motion([scale,edges]){ratio=scale;aa=Math.min(samples,edges)}
  function resize(){
   const p=gpu.getDrawingBufferSize(new T.Vector2())
   if(p.x===w&&p.y===h)return
@@ -284,15 +286,15 @@ export function develop(gpu,cam,lite){
   if(!moving)return
   // Never resize the canvas or dispose the native depth/colour targets on
   // pointer release. Reuse the same sampling grid across short pauses.
-  if(!stop&&ratio<1){
+  if(!stop&&(ratio<1||aa!==samples)){
    const tw=Math.round(w*ratio),th=Math.round(h*ratio)
-   if(!travel||travel.width!==tw||travel.height!==th){
+   if(!travel||travel.width!==tw||travel.height!==th||travel.samples!==aa){
     travel?.dispose()
-    travel=buffer(tw,th,samples)
+    travel=buffer(tw,th,aa)
    }
    target=travel
   }
-  if(stop&&best>1.093)target=still??=buffer(Math.round(w*best),Math.round(h*best),samples)
+  if(stop&&(best>1.093||restSamples!==samples))target=still??=buffer(Math.round(w*best),Math.round(h*best),restSamples)
   const base=cam.projectionMatrix.elements
   const view=cam.matrixWorld.elements
   u.height.value=cam.position.z-datum

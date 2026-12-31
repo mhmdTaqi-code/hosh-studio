@@ -46,7 +46,7 @@ export async function openCourt(dialog,V,current,en,go,alive){
   const walkPoints=[[130.498,22.044,['westcourt','westbridge','westsky','westsky'][layer],t('بهو البرج','Tower atrium')],[143.533,-3.138,'elevators'+(layer?Math.min(2,layer):''),t('مصاعد البرج','Tower lifts')]]
   for(const [px,py,name,title] of walkPoints){
    const a=document.createElement('a')
-   a.href='walk.html?v=102&lite'+(en?'&en=1':'')+'#'+name
+   a.href='walk.html?v=103&lite'+(en?'&en=1':'')+'#'+name
    a.style.left=(214-px)/276*100+'%';a.style.top=(69-py)/148*100+'%'
    a.className='cm-pin cm-move';a.title=t('امشِ من هنا','Walk here')+' · '+title
    a.setAttribute('aria-label',a.title);a.innerHTML='<span>↗</span><bdi>'+title+'</bdi>'

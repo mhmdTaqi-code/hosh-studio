@@ -16,7 +16,7 @@ export function panelTexture(w,h,draw){
  const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4
  return t
 }
-import {stockOak} from './sunrooms.js?v=16'
+import {stockOak} from './sunrooms.js?v=103'
 // Share the oak scan already used by the wall finishes. The sides of a
 // BoxGeometry run the other way from its front: recreate vertical UVs in
 // metres so narrow stiles never stretch the grain across a full panel.

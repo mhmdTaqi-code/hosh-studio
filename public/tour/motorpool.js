@@ -1,7 +1,7 @@
 // The close model shares its tyre centres, colour and orientation with the
 // lighter city instance. Keep the original transform until the replacement loaded.
 import * as T from 'three'
-import {street,moved,streetMoved,shift,north} from './seam.js?v=1'
+import {street,moved,streetMoved,shift,north} from './seam.js?v=103'
 const paint=['f1f1ee','212429','878b91','626360','213650','992c27','ffb10a','8c6a43','b9ae9d'].map(k=>new T.Color('#'+k))
 const B=new T.Matrix4(),C=new T.Matrix4(),aside=new T.Vector3()
 
@@ -30,7 +30,7 @@ const cushion=()=>new T.ShaderMaterial({
    gl_FragColor=vec4(.023,.018,.014,min(.87,shadow*.658+wheels*.499));
  }`
 })
-export function motorpool(scene,load,refresh,lite){
+export function motorpool(scene,load,refresh,lite,prepare){
  const byGroup=new Map(),display=new Map(),stock=new Map()
  const shadows=new T.InstancedMesh(new T.PlaneGeometry(1,1),cushion(),128)
  shadows.frustumCulled=false;shadows.visible=false;shadows.renderOrder=-6
@@ -40,10 +40,11 @@ export function motorpool(scene,load,refresh,lite){
  const capacity=lite?15:21
  cars.name='Baghdad / nearby vehicles'
  scene.add(cars)
- let loading=false,dirty=true,active=[],zoom=0
+ let loading=false,open=false,dirty=true,active=[],zoom=0
  function models(batch){
   for(const source of batch.children){
    const o=new T.InstancedMesh(source.geometry,source.material,capacity)
+   if(source.material.name==='vehicle')o.setColorAt(0,paint[0])
    o.count=0;o.castShadow=source.castShadow;o.receiveShadow=true
    o.name='Street • '+source.name
    o.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -56,7 +57,6 @@ export function motorpool(scene,load,refresh,lite){
   signal.count=0;signal.frustumCulled=false;signal.visible=false
   stock.set('taxi',[signal]);cars.add(signal)
   street(cars,true)
-  dirty=true;refresh()
  }
  function add(group){
   if(byGroup.has(group))return
@@ -86,12 +86,12 @@ export function motorpool(scene,load,refresh,lite){
   byGroup.set(group,listing);dirty=true
   if(!loading){
    loading=true
-   load('motorpool',true).then(models).catch(()=>{})
+   load('motorpool',true).then(models).then(prepare).then(()=>{open=true;dirty=true;refresh()}).catch(()=>{})
   }
  }
  function tick(cam,force){
   const eye=cam.position
-  if(!stock.size)return
+  if(!open)return
   if(!dirty&&!force&&previous.distanceToSquared(eye)<1.72&&zoom===cam.zoom)return
   dirty=false;previous.copy(eye);zoom=cam.zoom
   shadows.count=0

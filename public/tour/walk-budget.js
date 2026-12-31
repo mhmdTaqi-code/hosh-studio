@@ -8,28 +8,32 @@ export async function loadBatches(keys,load,current){
  await Promise.all([next(),next()])
 }
 
-// Keep full resolution on capable phones. Use a rolling budget with
-// hysteresis so a door, shader warm-up or a brief pause can't cause thrashing.
-export function motionBudget(sharp=false){
- let level=0,frames=0,late=0,fast=0,lastMotion=-Infinity
- const ratios=sharp?[1,.85,.7,.58]:[1,.9,.80]
+// Keep full resolution on every device that can hold it. When walking runs late,
+// spend less on edge samples first and on resolution last; a standing view is
+// always drawn in full. If none of it helps it is undone, so a slow processor
+// never costs sharpness.
+export function motionBudget(sharp=false,touch=false){
+ const steps=touch?[[1,0],[.9,0],[.8,0]]:sharp?[[1,8],[1,2],[.86,2],[.74,2]]:[[1,2],[.9,2],[.8,0]]
+ let level=0,frames=0,sum=0,first=0,locked=0,lastMotion=-Infinity
  return (now,ms,moving)=>{
   if(!moving){
-   if(now-lastMotion>150)frames=late=fast=0
-   if(now-lastMotion>6500)level=0
-   return 1
-  }else{
-   if(now-lastMotion<200&&ms<240){
-    if(ms>38)late++
-    fast=ms<26?fast+1:0
-    if(++frames>=12){
-     if(late>=8&&level<ratios.length-1){level++;fast=0}
-     else if(fast>=60&&level){level--;fast=0}
-     frames=late=0
+   if(now-lastMotion>150)frames=sum=0
+   if(now-lastMotion>25000&&level){level--;first=0;lastMotion=now}
+   return steps[0]
+  }
+  if(now-lastMotion<200&&ms<140){
+   sum+=ms
+   if(++frames>=14){
+    const mean=sum/frames
+    frames=sum=0
+    if(mean>21.5&&now>locked){
+     if(!level)first=mean
+     if(level<steps.length-1)level++
+     else if(mean>first*.93){level=0;locked=now+30000}
     }
    }
-   lastMotion=now
   }
-  return ratios[level]
+  lastMotion=now
+  return steps[level]
  }
 }
