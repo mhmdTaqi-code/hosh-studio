@@ -1,4 +1,4 @@
-// One depth and colour buffer for moving and parked viewpoints.
+// Keep the native target for stills. Cache at most one smaller motion buffer.
 // Light falloff, edge contacts and floor reflections reuse the camera samples.
 // No second scene camera, planar mirror pass, network frames or ray tracing.
 import * as T from 'three'
@@ -235,13 +235,15 @@ export function develop(gpu,cam,lite){
   r.texture.minFilter=T.LinearMipmapLinearFilter
   return r
  }
- let moving,still,best=1
+ let moving,still,travel,best=1,ratio=1
+ function motion(scale){ratio=scale}
  function resize(){
   const p=gpu.getDrawingBufferSize(new T.Vector2())
   if(p.x===w&&p.y===h)return
   w=Math.max(p.x,1);h=Math.max(p.y,1)
   best=Math.max(1.,Math.min(fineTouch?1.075:1.32,Math.sqrt((fineTouch?1.04e6:lite?1.59e6:2.86e6)/(w*h))))
   if(moving)moving.dispose()
+  travel?.dispose();travel=null
   if(still&&still!==moving)still.dispose()
   moving=buffer(w,h,samples);still=null
   const fraction=fineTouch?.52:lite?.651:.722
@@ -258,6 +260,16 @@ export function develop(gpu,cam,lite){
  function paint(stop,scene,surfaces){
   let target=moving
   if(!moving)return
+  // Never resize the canvas or dispose the native depth/colour targets on
+  // pointer release. Reuse the same sampling grid across short pauses.
+  if(!stop&&ratio<1){
+   const tw=Math.round(w*ratio),th=Math.round(h*ratio)
+   if(!travel||travel.width!==tw||travel.height!==th){
+    travel?.dispose()
+    travel=buffer(tw,th,samples)
+   }
+   target=travel
+  }
   if(stop&&best>1.093)target=still??=buffer(Math.round(w*best),Math.round(h*best),samples)
   const base=cam.projectionMatrix.elements
   const view=cam.matrixWorld.elements
@@ -275,6 +287,6 @@ export function develop(gpu,cam,lite){
   if(stop)surfaces.image(pass,eye,target)
   else gpu.render(pass,eye)
  }
- return {paint,resize,lighting}
+ return {paint,resize,lighting,motion}
 }
 

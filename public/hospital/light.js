@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {flowCache} from '../tour/hydro.js?v=3'
+import {flowCache} from '../tour/hydro.js?v=4'
 import {skyProbe} from '../tour/sky-probe.js?v=1'
 // View-space ambient occlusion, evaluated only when the camera is at rest.
 const vertex=`
@@ -115,7 +115,8 @@ export function light(gpu,scene,cam,lite){
    sunCam.updateProjectionMatrix()
    gpu.shadowMap.needsUpdate=true
  }
- function exposure(look,width,ground,city,inside=false){
+ function exposure(look,width,ground,city,inside=false,court=false){
+   direction.set(...(court?[.193,.49,1.32]:[-.713,-.432,.659])).normalize()
    floor.visible=!city
    floor.position.z=ground
    domain=city&&!inside

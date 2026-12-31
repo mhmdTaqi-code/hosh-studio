@@ -1,3 +1,4 @@
+import {galleryField} from '../public/hospital/garden.js'
 import {jambReturns} from '../public/tour/door-returns.js'
 import {readFileSync as read} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
@@ -46,6 +47,7 @@ function field(k){
  if(!fields.has(k)){
   const b=gunzipSync(read('public/tour/passages/'+k+'.nav')),n=b.readUInt32LE()
   const f=new Field(JSON.parse(b.subarray(4,n+4)),b.subarray(n+4))
+  if(k==='clinic1')galleryField(f)
   const cuts=edgeMap[k]||[]
   for(let i=0;i<cuts.length;i+=2)f.grid.fill(1,cuts[i],cuts[i+1]+1)
   fields.set(k,jambs.protect(clearThresholds(f,k,files),k))

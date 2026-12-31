@@ -1,6 +1,6 @@
 import {readStream} from './transport.js?v=1'
 import * as T from 'three'
-import {waterSkin} from './hydro.js?v=3'
+import {waterSkin} from './hydro.js?v=4'
 import {plant} from './canopy.js?v=3'
 import {surface,forMesh} from './surface.js?v=6'
 // Our GLBs use a Y-up export root with metric Z-up children. Rendering the children
