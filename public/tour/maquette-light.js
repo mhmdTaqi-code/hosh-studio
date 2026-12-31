@@ -102,11 +102,19 @@ export function light(gpu,scene,cam,lite,walk=false){
    invProjection:{value:cam.projectionMatrixInverse},pixels:{value:new T.Vector2()},scale:{value:20}
   },vertexShader:vertex,fragmentShader:fragment,depthWrite:false,depthTest:false})
  pass.add(new T.Mesh(new T.PlaneGeometry(2,2),shader))
- let w,h
- function resize(){
+ let w,h,buffer
+ function resize(width,height,ratio,travelRatio=ratio){
    if(optic){optic.resize();w=h=1;return}
-   const p=gpu.getDrawingBufferSize(new T.Vector2())
-   w=p.x;h=p.y
+   // Keep the depth and ambient-occlusion targets at their full dimensions.
+   // Only the default framebuffer changes size between motion and rest.
+   if(width&&height&&ratio){
+    buffer={width,height,ratio,travelRatio,applied:0}
+    w=Math.floor(width*ratio);h=Math.floor(height*ratio)
+   }else{
+    buffer=null
+    const p=gpu.getDrawingBufferSize(new T.Vector2())
+    w=p.x;h=p.y
+   }
    target.setSize(w,h)
    shader.uniforms.pixels.value.set(1/w,1/h)
    shader.uniforms.scale.value=Math.min(34,Math.max(13,h*.024))
@@ -140,7 +148,7 @@ export function light(gpu,scene,cam,lite,walk=false){
    gpu.shadowMap.needsUpdate=true
  }
  const surfaces=flowCache(gpu,scene,cam,lite)
- function paint(still,targetPoint){
+ function paint(still,targetPoint,cameraOnly=false){
    if(resting()){surfaces.stop();return}
    surfaces.stop()
    if(still&&domain&&targetPoint){
@@ -150,7 +158,23 @@ export function light(gpu,scene,cam,lite,walk=false){
    }
    if(!w||!h)return
    if(optic){optic.paint(still,scene,surfaces);return}
-   if(!still){gpu.setRenderTarget(null);gpu.render(scene,cam);return}
+   if(buffer){
+    const ratio=still?buffer.ratio:buffer.travelRatio
+    if(buffer.applied!==ratio){
+     gpu.setDrawingBufferSize(buffer.width,buffer.height,ratio)
+     buffer.applied=ratio
+    }
+   }
+   if(!still){
+    gpu.setRenderTarget(null)
+    // Geometry is stationary during the exterior sweep. exposure() invalidates
+    // the shadow map on a layer change, forcing a fresh world-matrix traversal.
+    if(!cameraOnly||gpu.shadowMap.needsUpdate){gpu.render(scene,cam);return}
+    const auto=scene.matrixWorldAutoUpdate
+    scene.matrixWorldAutoUpdate=false
+    try{gpu.render(scene,cam)}finally{scene.matrixWorldAutoUpdate=auto}
+    return
+   }
    gpu.setRenderTarget(target)
    gpu.render(scene,cam)
    gpu.setRenderTarget(null)

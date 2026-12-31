@@ -1,13 +1,20 @@
+import {walkURL} from '../tour/spawn.js?v=90'
 import * as T from 'three'
 import {OrbitControls} from '../tour/OrbitControls.js'
-import {load} from './read.js?v=69'
+import {load} from './read.js?v=86'
 import {machines} from '../tour/conveyors.js?v=69'
 let escalators
-import {light} from './light.js?v=12'
+import {light} from './light.js?v=13'
+import {frameSite} from './framing.js?v=1'
+import {beforeScene,cooldown,pace} from '../tour/preview-heat.js?v=3'
 import visits from './visits.js?v=38'
 import {detail} from '../tour/deep.js?v=3'
 const $=x=>document.querySelector(x),all=x=>[...document.querySelectorAll(x)],V=(...p)=>new T.Vector3(...p)
-const prefix=new URL(location.href),q=prefix.searchParams,en=q.has('en')||q.get('lang')==='en',lite=q.has('lite')||(!q.has('full')&&(matchMedia('(pointer:coarse)').matches||(navigator.deviceMemory||8)<5)),slow=matchMedia('(prefers-reduced-motion: reduce)').matches
+const prefix=new URL(location.href),q=prefix.searchParams,en=q.has('en')||q.get('lang')==='en'
+const compact=!q.has('full')&&matchMedia('(pointer:coarse),(max-width:760px)').matches
+const lite=q.has('lite')||compact||(!q.has('full')&&(navigator.deviceMemory||8)<5)
+const movement=matchMedia('(prefers-reduced-motion: reduce)')
+let slow=movement.matches
 const lang=pair=>pair[Number(en)],tr=(ar,eng)=>en?eng:ar,svg=id=>'<svg><use href="#'+id+'"/></svg>',pad=i=>('0'+i).slice(-2)
 const root=$('#atlas'),stage=$('#stage'),can=$('#world'),pins=$('#markers'),label=$('#hint'),menu=$('#listall'),photos=$('#photograph'),still=$('#still')
 if(en){
@@ -21,7 +28,7 @@ if(en){
 $('#en').onclick=()=>{const u=new URL(location.href);u.searchParams.delete('lang');if(en)u.searchParams.delete('en');else u.searchParams.set('en','1');location.assign(u.href)}
 $('#expand').onclick=()=>document.fullscreenElement?document.exitFullscreen():root.requestFullscreen?.()
 if(!document.fullscreenEnabled)$('#expand').hidden=true
-const info=await fetch('guide.json',{cache:'no-store'}).then(r=>r.json())
+const info=await fetch('guide.json',{cache:'no-store'}).then(r=>r.json()).catch(error=>{window.modelIntro?.failed();throw error})
 const order=Object.keys(visits).filter(k=>k!=='floors'&&(!visits[k].wait||info.decor))
 const tour=[...new Set(('site main south portico gate welcome steps tea scan roofgarden westglass garden fold eastglazing eastlounge centralcab cabin eastcab eastwindow inpatientband wards carewing room emergency ambulance park manawi chai river medicalcity rail karkh karkhdoor karkher mudallal lanehomes riverrow depot orchard shops bustan pass overpass masjid bratha').split(' ').concat(order))].filter(k=>order.includes(k)&&info.shots[k])
 const itinerary=()=>mode==='photo'?tour:order
@@ -33,6 +40,7 @@ const route=$('#route'),index=$('.index')
 let mode='model',current='',level=0,previous='site',nodes=[],scene,cam,renderer,orbit,sun,control,flight,spin,finalPaint=0,stamp=0,serial=0,time=0,last='site',tipTime=0
 const groups=new Map(),queue=new Map()
 function message(str,err){
+ if(err)window.modelIntro?.cancel()
  clearTimeout(tipTime);label.hidden=!str;$('#hint span').textContent=str||'';$('#hint i').hidden=!!err
  if(err)tipTime=setTimeout(()=>label.hidden=true,4400)
 }
@@ -47,17 +55,18 @@ function go(k,l=level,m=mode,replace=false){
 function locationState(){
  let [name,m]=location.hash.slice(1).split('/')
  if(name.startsWith('level-')){level=T.MathUtils.clamp(parseInt(name.slice(6))||0,0,9);name='floors'}
- if(!name){name=info.primary;m=info.shots[name]?'view':null}
+ if(!name)name='site'
  const k=visits[name]?name:'site'
  if(m==='view'&&k!=='floors')return[info.shots[k]?k:info.primary,'photo']
  return [k,k==='floors'?'floor':'model']
 }
-let lastSize=0
+let lastSize=0,lastHeight=0
 function setSize(){
  if(!renderer)return
  const w=stage.clientWidth,h=stage.clientHeight
+ if(!w||!h||lastSize===w&&lastHeight===h)return
  cam.aspect=w/h;cam.updateProjectionMatrix()
- renderer.setSize(w,h,false);sun.resize();lastSize=innerWidth;refresh()
+ renderer.setSize(w,h,false);sun.resize();lastSize=w;lastHeight=h;refresh()
 }
 function init(){
  if(renderer)return
@@ -65,7 +74,6 @@ function init(){
  renderer=new T.WebGLRenderer({canvas:can,antialias:true,powerPreference:'low-power',alpha:false})
  renderer.setPixelRatio(Math.min(devicePixelRatio,lite?1.4:1.875))
  scene=new T.Scene()
- escalators=machines(scene,true,lite,true)
  cam=new T.PerspectiveCamera(41,1,.1,4300)
  cam.up.set(0,0,1);cam.position.set(-180,-383,225)
  orbit=new OrbitControls(cam,can);orbit.target.set(-25,101,2)
@@ -74,7 +82,7 @@ function init(){
  orbit.maxPolarAngle=Math.PI*.495;orbit.update()
  sun=light(renderer,scene,cam,lite);setSize()
  orbit.addEventListener('change',refresh)
- orbit.addEventListener('start',()=>{flight=null;spin=null;refresh()})
+ orbit.addEventListener('start',()=>{pauseMotion();moved=true;flight=null;spin=null;refresh()})
  can.addEventListener('webglcontextlost',e=>{e.preventDefault();message(tr('تعذّر عرض المجسّم، جرّب إعادة فتح الجولة','Graphics paused. Please reopen the tour.'),true)})
  can.addEventListener('webglcontextrestored',()=>location.reload())
 }
@@ -83,6 +91,28 @@ function request(id){
   groups.set(id,group);scene.add(group);group.visible=false;return group
  }).catch(e=>{queue.delete(id);throw e}))
  return queue.get(id)
+}
+// The two aerial LODs share the survey, instance transforms and materials of
+// shell, grounds, structure and district. Never display duplicate surfaces.
+const aerial=()=>mode==='model'&&current==='site'&&!q.has('full')
+let closeCampus=false,closeCity=false,openDistance=0,detailTicket=0
+async function loadCloseup(){
+ const ticket=++detailTicket,id=serial
+ const {x,y}=orbit.target,d=cam.position.distanceTo(orbit.target)
+ const outside=x< -220||x>145||y<38||y>175
+ const campus=!outside&&d<Math.max(240,openDistance*(closeCampus?.77:.61))
+ const city=outside&&info.area&&(d<390||Math.hypot(x+35,y-103)>330)
+ const list=[]
+ if(campus&&!closeCampus)list.push('shell','grounds','structure')
+ if(city&&!closeCity)list.push('district')
+ if(campus&&d<125&&info.decor&&!groups.has('inside'))list.push('inside')
+ if(!list.length&&closeCampus===campus&&closeCity===city)return
+ try{
+  await Promise.all(list.map(request))
+  if(ticket!==detailTicket||id!==serial||!moved||!aerial())return
+  closeCampus=campus;closeCity=city
+  toggleParts();renderer.shadowMap.needsUpdate=true;refresh()
+ }catch(e){console.warn(e)}
 }
 function neighbours(k){
  const s=visits[k]
@@ -106,6 +136,9 @@ function frameRoute(immediate=false){
 }
 function controls(k){
  const seq=itinerary(),s=visits[k],n=seq.indexOf(k),floor=k==='floors'
+ const site=k==='site'&&mode==='model'
+ root.classList.toggle('overview',site)
+ $('#motion').hidden=!site
  root.classList.toggle('elevation',mode==='photo'&&!!elevationStops[k]);root.classList.toggle('inside',!!s.inside);root.classList.toggle('picture',mode==='photo')
  $('#kicker').textContent=lang(s.kind)
  $('#now').textContent=floor&&level?tr('الطابق '+level,'Floor '+level):lang(s.title)
@@ -131,11 +164,9 @@ function controls(k){
   frameRoute(true)
  }else frameRoute()
  
- const walking={inpatientband:'wardwest',fold:'fold',eastglazing:'eastglazing',eastwindow:'eastwindow',eastlounge:'eastlounge',centralcab:'centralcab',cabin:'cabin',eastcab:'eastcab',south:'south',westglass:'westglass',portico:'portico',welcome:'welcome',steps:'hospitalstep',tea:'tea',garden:'garden',roofgarden:'garden',carewing:'wardwalk',room:'room',wards:'staff',scan:'scan',emergency:'firstaid',ambulance:'ambulance',karkher:'karkher',mudallal:'mudallal',lanehomes:'lanes',riverrow:'orchards',karkhdoor:'karkhdoor',orchard:'depot',gate:'gate',site:'gate',main:'frontage',karkh:'karkhdoor',depot:'depot',bustan:'bustan',shops:'fitness',park:'grounds',pass:'buratha',overpass:'buratha',masjid:'jami',bratha:'buratha',manawi:'manawi',chai:'manawi',river:'quay',rail:'quay',medicalcity:'quay'}
- const walkkey=floor?(level===1?'garden':level===2?'room':level>2?'clinic'+level:'welcome'):walking[k]||'welcome'
- $('#walk').href='../tour/walk.html?v=66&hospital&lite'+(k==='chai'?'&sit=1':'')+(en?'&en=1':'')+(!floor?'&via='+encodeURIComponent(k)+'&start='+walkkey:'')+'#'+walkkey
+ $('#walk').href=walkURL('hospital',en,floor?'':k)
  $('#walk span').textContent=tr('المشي','Walk')
- $('#walk').title=k==='roofgarden'||k==='garden'?tr('امشِ بالحديقة','Walk in the garden'):tr('المشي','Walk')
+ $('#walk').title=tr('ابدأ المشي من المدخل الرئيسي','Walk from the main entrance')
  $('#eyes').setAttribute('aria-label',tr('إخفاء أو إظهار الأدوات','Show or hide controls'))
  $('#sources').href='sources.html'+(en?'?en=1':'')
  $('#sources').title=tr('المراجع ودرجة المطابقة','Sources and accuracy')
@@ -176,11 +207,17 @@ function toggleParts(){
  const s=visits[current],floor=mode==='floor',inside=!!s.inside,lv=floor?level:(s.l??0)
  const slice=floor&&lv<2
  const lobby=current==='steps'
- escalators?.zone('clinic',lv)
+ const overview=aerial(),distant=overview&&!closeCampus
+ if(!distant&&!escalators)escalators=machines(scene,true,lite,true)
+ escalators?.zone(distant?'':'clinic',lv)
  renderer.localClippingEnabled=slice
  if(slice){cutRange[0].constant=-5*lv;cutRange[1].constant=5*(lv+1)}
  for(const [k,g]of groups){
   g.visible=k==='shell'?!floor||slice:floor?['structure','equipment','inside'].includes(k):k!=='equipment'||inside
+  if(k==='campus')g.visible=distant
+  else if(k==='context')g.visible=!floor&&(overview?!closeCity:!groups.has('district'))
+  else if(k==='district')g.visible=!floor&&(!overview||closeCity)
+  else if(distant)g.visible=false
   if(!g.visible)continue
   for(const o of g.children){
    const {level:j,role}=o.userData
@@ -209,7 +246,8 @@ const elevationStops={
 }
 function screenPins(k){
  pins.replaceChildren()
- const choices=mode==='photo'?(info.shots[k].links||[]).filter(q=>info.shots[q.tag]):neighbours(k).map(tag=>({tag}))
+ const overview=mode==='model'&&k==='site'
+ const choices=mode==='photo'?(info.shots[k].links||[]).filter(q=>info.shots[q.tag]):(overview&&compact?['gate','wards','emergency']:neighbours(k)).map(tag=>({tag}))
  if(mode==='photo'&&visits[k].closeups)choices.unshift(...visits[k].closeups.map(([name,x,y,z])=>({name,x,y,z})))
  nodes=choices.map(({tag,x,y,name,z})=>{
   if(mode==='photo'&&elevationStops[k]?.[tag])[x,y]=elevationStops[k][tag]
@@ -257,22 +295,82 @@ function placePins(still=false){
   const close=occupied.some(([u,v])=>Math.abs(cx-u)<gap&&Math.abs(cy-v)<gap)
   b.hidden=!valid||close||overlap(cx,cy)||cx<(floor?86:23)||cx>w-29||cy<Math.max(22,(isSmall?120:90)-barOffset)||cy>pinBottom||!!flight||!!spin
   if(b.hidden)continue
-  const expand=(mode!=='photo'||(!elevationStops[current]&&occupied.length<3))&&!overlap(cx,cy,69,73)&&(!isSmall||!occupied.length)&&!occupied.some(([u,v])=>Math.abs(cx-u)<119&&Math.abs(cy-v)<75)&&cx>71&&cx<w-71&&cy>Math.max(72,(isSmall?166:128)-barOffset)
+  const expand=!(mode==='model'&&current==='site')&&(mode!=='photo'||(!elevationStops[current]&&occupied.length<3))&&!overlap(cx,cy,69,73)&&(!isSmall||!occupied.length)&&!occupied.some(([u,v])=>Math.abs(cx-u)<119&&Math.abs(cy-v)<75)&&cx>71&&cx<w-71&&cy>Math.max(72,(isSmall?166:128)-barOffset)
   occupied.push([cx,cy])
-  b.style.left=cx+'px';b.style.top=cy+'px';b.setAttribute('aria-expanded',String(expand))
+  b.style.left='0';b.style.top='0'
+  b.style.transform='translate3d('+cx+'px,'+cy+'px,0) translate(-50%,-50%)'
+  b.setAttribute('aria-expanded',String(expand))
  }
+}
+const motion=$('#motion')
+let playing=false,siteFrame=null,phase=0,lastTick=0,interacted=false,moved=false
+function switchMotion(on){
+ playing=on
+ lastTick=0
+ if(compact&&renderer){
+  const ratio=Math.min(devicePixelRatio,on?1.12:1.4)
+  if(renderer.getPixelRatio()!==ratio){renderer.setPixelRatio(ratio);sun.resize()}
+ }
+ const text=on?tr('إيقاف الحركة','Pause motion'):tr('تشغيل الحركة','Play motion')
+ motion.title=text
+ motion.setAttribute('aria-label',text)
+ motion.querySelector('path').setAttribute('d',on?'M8 6v12m8-12v12':'M7 5l11 7-11 7Z')
+}
+function pauseMotion(){
+ interacted=true
+ if(playing){switchMotion(false);refresh()}
+}
+motion.onclick=()=>{
+ if(playing){pauseMotion();return}
+ if(!renderer||!siteFrame||current!=='site')return
+ if(moved||flight||spin){spin=null;point('site',true)}
+ switchMotion(true);refresh()
+}
+movement.addEventListener('change',e=>{slow=e.matches;if(slow)pauseMotion()})
+addEventListener('pointerdown',e=>{if(!window.modelIntro&&!motion.contains(e.target))pauseMotion()},true)
+addEventListener('keydown',e=>{if(!window.modelIntro&&!motion.contains(e.target))pauseMotion()},true)
+function fitSite(p,a){
+ const {width:w,height:h,top}=stage.getBoundingClientRect()
+ const foot=$('#foot').getBoundingClientRect()
+ const bars=[$('#tools'),$('#zoom')].map(b=>b.getBoundingClientRect())
+ const horizontal=bars.some(b=>b.width>b.height)
+ const bottom=foot.height?Math.min(h,foot.top-top-8):h-10
+ const head=horizontal?Math.max(...bars.map(b=>b.bottom-top))+8:10
+ const side=horizontal?11:Math.max(12,...bars.map(b=>Math.min(b.right,w-b.left)+10))
+ siteFrame=frameSite(w,h,Math.max(w*.5,w-2*side),Math.max(h*.4,bottom-head))
+ // Offset only the projection. The orbit pivot stays in the building.
+ cam.setViewOffset(w,h,0,(h-bottom-head)/2,w,h)
+ a.fromArray(siteFrame.aim);p.fromArray(siteFrame.position(phase))
+ openDistance=p.distanceTo(a)
+ if(aerial()&&(closeCampus||closeCity)){
+  closeCampus=closeCity=false;toggleParts()
+ }
+ moved=false
+ return siteFrame.fov
 }
 addEventListener('baghdad-surface',()=>refresh())
 function refresh(){
- if(!renderer||mode==='photo')return
+ if(!renderer||mode==='photo'||document.hidden||cooldown())return
  if(!stamp)stamp=requestAnimationFrame(draw)
  clearTimeout(finalPaint)
- finalPaint=setTimeout(()=>{if(!flight&&!spin&&renderer&&mode!=='photo'){sun.paint(true,orbit.target);placePins(true)}},174)
+ if(!playing)finalPaint=setTimeout(()=>{
+  if(!flight&&!spin&&!playing&&renderer&&mode!=='photo'&&!document.hidden){
+   sun.paint(true,orbit.target);placePins(true)
+   if(moved&&aerial())loadCloseup()
+  }
+ },174)
 }
-addEventListener('preview-resume',()=>{if(renderer&&mode!=='photo'){refresh();sun.paint(true,orbit.target)}})
+addEventListener('preview-resume',refresh)
+document.addEventListener('visibilitychange',()=>{lastTick=0;refresh()})
 function draw(t){
  stamp=0
- if(!renderer||mode==='photo')return
+ if(!renderer||mode==='photo'||document.hidden||cooldown())return
+ if(playing&&siteFrame){
+  if(lastTick&&t-lastTick<pace(compact?32:21)){stamp=requestAnimationFrame(draw);return}
+  if(lastTick)phase+=Math.min(90,t-lastTick)*Math.PI/11500
+  lastTick=t
+  cam.position.fromArray(siteFrame.position(phase))
+ }
  if(flight){
   const a=flight,f=Math.min(1,(t-a.start)/a.dur),e=.5-.5*Math.cos(Math.PI*f)
   cam.position.lerpVectors(a.from,a.to,e)
@@ -291,7 +389,8 @@ function draw(t){
  cam.far=Math.max(3000,dist*7.5);cam.updateProjectionMatrix()
  orbit.update();cam.updateMatrixWorld()
  sun.paint(false,orbit.target);placePins()
- if(flight||spin)refresh()
+ if(siteFrame && current==='site' && label.hidden && !cooldown())window.modelIntro?.ready()
+ if(flight||spin||playing)refresh()
 }
 
 function point(k,instant=false){
@@ -304,7 +403,11 @@ function point(k,instant=false){
   if(upper){p.set(41,38,level*5+151);a.set(41,108,level*5);w=76}
   else {p.set(-29,-16,362);a.set(-29,104,level*5)}
  }
- if(s.portrait){
+ cam.clearViewOffset()
+ if(k==='site'){
+  f=fitSite(p,a)
+  instant=true
+ }else if(s.portrait){
   // The normal dolly-back moves the observer into a tree. Stay in front of
   // the canopy and fit the door plus all nine bays with the lens instead.
   if(cam.aspect<1.04){p.fromArray(s.portrait.p);a.fromArray(s.portrait.a)}
@@ -325,6 +428,7 @@ function point(k,instant=false){
 const lens=detail(photos,still,(_,p)=>{root.classList.toggle('detail',p.zoom>1.425);placePins()})
 function photoAdjust(){if(lens.get().zoom===1&&info.shots[current])lens.reset(info.shots[current]);else lens.adjust()}
 function magnify(f){
+ pauseMotion();moved=true
  if(mode==='photo'){lens.enlarge(f);return}
  if(!orbit)return
  if(visits[current].inside){cam.fov=T.MathUtils.clamp(cam.fov*f,31,103);refresh();return}
@@ -333,14 +437,17 @@ function magnify(f){
  refresh()
 }
 function home(){
+ pauseMotion();phase=0
  if(mode==='photo'){lens.reset(info.shots[current])}
  else if(renderer)point(current,true)
 }
-import {beforeScene} from '../tour/preview-heat.js?v=3'
 async function start(){
  const id=++serial,[key,type]=locationState(),first=!current,fresh=first||mode!==type||visits[current]?.inside||visits[key]?.inside
+ if(key!=='site'||type!=='model')window.modelIntro?.cancel()
  let old=current
  flight=spin=null
+ switchMotion(false);siteFrame=null;phase=0;moved=false
+ closeCampus=closeCity=false
  current=key;mode=type
  if(current!=='floors')last=current
  const s=visits[key]
@@ -361,23 +468,22 @@ async function start(){
    if(!renderer)await beforeScene()
    if(id!==serial)return
    init()
-   const list=type==='floor'?['structure','equipment']:s.inside?['structure','equipment','shell','grounds']:['shell','grounds','structure']
+   const list=aerial()?['campus']:type==='floor'?['structure','equipment']:s.inside?['structure','equipment','shell','grounds']:['shell','grounds','structure']
    if(type==='floor'&&level<2)list.push('shell')
    const direct=first&&type==='model'&&key==='site'
-   if(info.decor&&!direct)list.push('inside')
-   if(info.area&&type!=='floor'&&(s.area||['eastwindow','eastlounge','tea','room','wards','river','rail','bratha','medicalcity'].includes(key)))list.push('district')
+   const interior=type==='floor'||s.inside||['gate','portico','roofgarden','eastglazing','westglass'].includes(key)
+   if(info.decor&&!aerial()&&(interior||q.has('full')))list.push('inside')
+   if(info.area&&type!=='floor'){
+    if(s.area||q.has('full')||['eastwindow','eastlounge','tea','room','wards','river','rail','bratha','medicalcity'].includes(key))list.push('district')
+    else if(aerial()||!groups.has('district'))list.push('context')
+   }
    if(list.some(k=>!groups.has(k)))message(tr('تحميل المجسّم','Opening model'))
+   if(direct)window.modelIntro?.begin(list)
    await Promise.all(list.map(request))
    if(id!==serial)return
    toggleParts();screenPins(key)
+   if(direct&&!slow&&!interacted&&!q.has('embed')&&q.get('look')!=='film')switchMotion(true)
    can.hidden=false;photos.hidden=true;point(key,!!fresh)
-   const later=[]
-   if(direct&&info.decor)later.push('inside')
-   if(info.area&&type!=='floor'&&!groups.has('district'))later.push('district')
-   for(const part of later)request(part).then(()=>{
-    if(id!==serial||mode==='photo')return
-    toggleParts();renderer.shadowMap.needsUpdate=true;refresh()
-   }).catch(e=>console.warn(e))
   }
   message('')
  }catch(e){
@@ -461,7 +567,7 @@ cinema.onclose=()=>{
 }
 video.onerror=()=>{cinema.close();message(tr('تعذّر تحميل الفيلم','Could not load film'),true)}
 window.addEventListener('keydown',e=>{
- if(document.querySelector('dialog[open]')||e.altKey||e.metaKey||e.ctrlKey)return
+ if(window.modelIntro||document.querySelector('dialog[open]')||e.altKey||e.metaKey||e.ctrlKey)return
  const key=e.key
  if(key.toLowerCase()==='i')root.classList.toggle('clean')
  if(key==='Escape'){root.classList.remove('clean');if(mode==='floor')go(last,level,'model');else home()}
@@ -475,7 +581,14 @@ window.addEventListener('keydown',e=>{
  if(mode==='floor'&&key==='ArrowUp')$('#raised').click()
 })
 let resizeTimer
-addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{frameRoute(true);setSize();if(mode==='photo')photoAdjust();else if(renderer)point(current,true)},95)})
+let viewWidth=innerWidth
+addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{
+ const widthChanged=viewWidth!==innerWidth
+ viewWidth=innerWidth
+ frameRoute(true);setSize()
+ if(mode==='photo')photoAdjust()
+ else if(renderer&&(widthChanged||!compact||!moved))point(current,true)
+},95)})
 document.fonts.ready.then(()=>frameRoute(true))
 addEventListener('hashchange',start)
 start()

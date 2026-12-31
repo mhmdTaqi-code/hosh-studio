@@ -102,9 +102,10 @@ function decode(buffer,id){
 }
 export async function load(id,light){
  const key=id+(light&&['spire','district','rahman','interior','crossings'].includes(id)?'-lite':'')
- const response=await fetch('./mesh/'+key+'.bin?v=36')
+ const version=['skyline','mansour','avenue'].includes(id)?87:36
+ const response=await fetch('./mesh/'+key+'.bin?v='+version)
  if(!response.ok)throw Error('Could not open '+key)
- let stream=response.body
+ let stream=globalThis.modelIntro?.stream(id,response) || response.body
  // Local preview files are already compressed. Also accept web hosts with gzip headers.
  const [probe,body]=stream.tee()
  const reader=probe.getReader()

@@ -35,6 +35,12 @@ if (fs.existsSync(OUT)) {
   }
 }
 
+for (const p of content.projects) {
+  if (!p.cover?.startsWith("/img/projects/") || !p.cover.includes("-1280-")) continue;
+  const mobile = p.cover.replace("-1280-", "-840-");
+  if (fs.existsSync(path.join(path.dirname(OUT),mobile))) p.mobileCover = mobile;
+}
+
 fs.writeFileSync(OUT, JSON.stringify(content, null, 2), "utf8");
 console.log(
   `content.json  ${content.projects.length} projects · ` +

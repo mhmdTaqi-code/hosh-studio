@@ -67,19 +67,7 @@ function attach(){
  else watch(by('return'),'href')
  addEventListener('hashchange',sync);addEventListener('pageshow',sync)
  root.dataset.studio=key
- // Display the already cached project cover only while opening the exterior.
- const progress=by(med?'hint':'loading')
- if(new URLSearchParams(location.search).has('home') &&
-    location.hash===(med?'#site':'#tower')&&!progress.hidden){
-  const stage=by('stage')
-  stage.classList.add('first-view')
-  const done=new MutationObserver(()=>{
-   if(!progress.hidden)return
-   done.disconnect()
-   requestAnimationFrame(()=>requestAnimationFrame(()=>stage.classList.remove('first-view')))
-  })
-  done.observe(progress,{attributes:true,attributeFilter:['hidden']})
- }
+
  sync()
 }
 if(head&&self===top&&!new URLSearchParams(location.search).has('embed'))attach()

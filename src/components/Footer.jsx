@@ -4,7 +4,7 @@ import { useI18n } from "../lib/i18n.jsx";
 import { Icon } from "./Studio.jsx";
 import ContactForm from "./ContactForm.jsx";
 
-const profiles = { linkedin: "LinkedIn", behance: "Behance", github: "GitHub" };
+const profiles = { linkedin: "LinkedIn", instagram: "Instagram", behance: "Behance", github: "GitHub" };
 
 export default function Footer({ settings, staticSite }) {
   const { t, isAr } = useI18n();

@@ -1,3 +1,4 @@
+import {jambReturns} from './door-returns.js?v=89'
 import {doorways,collect} from './hinges.js?v=9'
 import {liftBank} from './lift.js?v=7'
 import {machines,removeTreads} from './conveyors.js?v=69'
@@ -14,9 +15,9 @@ import * as T from 'three'
 import {riverLight} from './hydro.js?v=3'
 import {enrich,illumination,sundown} from './sunrooms.js?v=16'
 import {readField} from './footing.js?v=24'
-import {load as mallMesh} from './maquette-load.js?v=42'
-import {load as clinicMesh} from '../hospital/read.js?v=68'
-import {light} from './maquette-light.js?v=9'
+import {load as mallMesh} from './maquette-load.js?v=87'
+import {load as clinicMesh} from '../hospital/read.js?v=86'
+import {light} from './maquette-light.js?v=85'
 import {loadBatches,motionBudget} from './walk-budget.js?v=76'
 const q=new URLSearchParams(location.search)
 const $=s=>document.getElementById(s),en=q.has('en')||q.get('lang')==='en',t=(a,b)=>en?b:a
@@ -34,6 +35,7 @@ const mobileBudget=lite&&touchAvailable()
 const dynamicScale=motionBudget()
 let walkingScale=1
 const [seats,passengers,bed]=await Promise.all([fetch('./passages/seats.json',{cache:'no-cache'}).then(r=>r.json()),collect(),fetch('./passages/bedlifts.json?v=1').then(a=>a.json())])
+const partitions=jambReturns(passengers[2])
 const sites={
  centralcab:['مصعد الردهة','Central lift · B','clinic0',15.077,114.116,15.06,118.018,.042,'centralcab'],
  cabin:['داخل مصعد الردهة','Inside lift B','clinic0',15.064,119.257,15.412,121.446,-.052,'cabin'],
@@ -53,7 +55,7 @@ const sites={
  upperstep:['سلّم الشرفة','Upper escalator','gallery1',260.921,168.461,276.,168.41,.211,'bridgewalk'],
  high4:['السطح السفلي','Transfer terrace','high4',129.91,174.84,129.841,171.424,-.06,'l4'],
  garagehall:['ردهة مصاعد السرداب','Garage lifts','parking',133.11,176.179,131.753,173.902,-.087,'b1'],
- gate:['مدخل العطيفية','Atifiya entrance','clinic0',-16,55,-15.93,77.86,.146,'gate'],
+ gate:['المدخل الرئيسي للمستشفى','Hospital entrance','clinic0',-15.931,59.5,-15.931,87.219,.065,'gate'],
  wardwest:['شباك الرقود الغربي','West ward window','clinic2',21.448,85.37,18.75,85.742,-.049,'inpatientband'],
  clinicwindow:['شباك العيادات','Clinic window','clinic1',-66.32,59.846,-66.27,57.24,.01,'south'],
  south:['أجنحة العيادات','Clinic wings','clinic0',-120,34,-94.37,79.312,.124,'south'],
@@ -100,9 +102,9 @@ const sites={
  bridge:['جسر الصالة','Gallery bridge','gallery1',213.477,186.709,194.145,178.46,-.077,'bridgewalk'],
  sky:['الشرفة العلوية','Upper gallery','gallery2',246.238,180.749,260.756,172.7,.239,'skywalk'],
  parvis:['ساحة المدخل','Entry plaza','square',181.386,220.521,181.392,195.934,.151,'parvis'],
- gatefront:['أبواب البرج','Tower entrance','square',181.389,211.115,181.39,195.96,.207,'gates'],
+ gatefront:['المدخل الرئيسي للبرج','Tower entrance','square',181.389,211.115,181.389,195.931,.095,'gates'],
  forecourt:['خارج البرج','Leaving the tower','square',181.34,209.527,181.394,230.091,-.041,'parvis'],
- entrance:['عتبة البرج','Entrance hall','gallery0',206.973,200.167,206.975,205.743,.179,'threshold'],
+ entrance:['عتبة البرج','Entrance hall','gallery0',206.973,200.167,206.975,188.743,.021,'threshold'],
  foyer:['بهو الدخول','Entry lobby','gallery0',206.974,199.281,205.525,181.44,-.019,'portico'],
  square:['حديقة البرج','Tower garden','square',139.592,113.874,145.21,127.26,.12,'garden'],
  parking:['السرداب','Parking','parking',324.589,115.315,324.317,142.539,-.06,'b1'],
@@ -126,20 +128,23 @@ const sites={
  room:['غرف المرضى','Patient rooms','clinic2',58.531,108.949,60.194,104.642,-.074,'room']
 }
 const tower=['gatefront','entrance','foyer','hall','glass','link','westcourt','elevators','windows','waterway','escalator','malldown','upperstep','upperdown','bridge','westbridge','sky','westsky','high4','high14','bayseat','square','parking','garagehall']
-const hospital=['welcome','gate','south','clinicwindow','portico','westglass','fold','southward','eastglazing','eastentry','eastlounge','eastwindow','centralcab','eastcab','wardwest','lifts','hospitalstep','hospitaldown','tea','teaup','scan','opd','therapy','garden0','garden','cascade','lifts1','lifts2','wardwalk','reeds','room','wardwindow','bedview','staff','emergency','firstaid','ambulance','grounds']
+const hospital=['gate','welcome','south','clinicwindow','portico','westglass','fold','southward','eastglazing','eastentry','eastlounge','eastwindow','centralcab','eastcab','wardwest','lifts','hospitalstep','hospitaldown','tea','teaup','scan','opd','therapy','garden0','garden','cascade','lifts1','lifts2','wardwalk','reeds','room','wardwindow','bedview','staff','emergency','firstaid','ambulance','grounds']
 const surrounds=['frontage','mudallal','balconywalk','inlay','marketwalk','grocer','atifiya','lanes','orchards','localrow','karkhdoor','karkher','depot','bustan','fitness','buratha','jami','manawi','quay']
 const fields=new Map(),cache=new Map(),entries=new Map(),buttons={}
 let twilight=q.has('sunset'),evening,viewZoom=1,goalZoom=1
 let daylight,scene,cam,gpu,lamp,field,site='',place,mode,lv,clinic=false,ready=false,job=0,force=true,rest=false
+let entryLook=null
 let x=0,y=0,z=0,yaw=0,pitch=0,xv=0,yv=0,bob=0,time=0,turning=false,assisted=null,path=[],auto=false
 let stick={x:0,y:0},drag=null,swipe=null,lastClick=null,lastMoved=0,motion=0,fx=0,fy=0,infoTimer,helpTimer,updateID=0
+let forwardSince=null,running=false
+const stickHint=t('ثبّت ↑ للجري','Hold ↑ to run')
 let mapLast=0,pace=0,phase=0,cap=lite?1280:1670,dirty=true,destMark=null,locked=false
 const held=new Set(),zones=['gallery','clinic','high','parking','square']
 const setText=(k,s)=>$(k).querySelector('b').textContent=s
 function ui(){
  if(en){document.documentElement.dir='ltr';document.documentElement.lang='en';document.title='Walk through the project | Mohammed Taqi'}
  for(const [k,name]of Object.entries({
-  guide:t('طريقة المشي','How to walk'),reset:t('الرجوع لنقطة البداية','Return to start'),back:t('رجوع للجولة','Back to tour'),full:t('ملء الشاشة','Full screen'),close:t('إغلاق','Close'),radar:t('المخطط ومسار المشي','Floor map and route'),game:t('المشي داخل المشروع','Walk through the project'),lift:t('تغيير الطابق','Change floors'),name:t('الانتقال إلى مكان آخر','Jump to another place')
+  guide:t('طريقة المشي','How to walk'),reset:t('الرجوع للمدخل الرئيسي','Return to entrance'),back:t('رجوع للجولة','Back to tour'),full:t('ملء الشاشة','Full screen'),close:t('إغلاق','Close'),radar:t('المخطط ومسار المشي','Floor map and route'),game:t('المشي داخل المشروع','Walk through the project'),lift:t('تغيير الطابق','Change floors'),name:t('الانتقال إلى مكان آخر','Jump to another place')
  })){const e=$(k);e.title=name;e.setAttribute('aria-label',name)}
  host.removeAttribute('title')
  if(!document.documentElement.requestFullscreen||document.fullscreenEnabled===false)$('full').hidden=true
@@ -150,9 +155,9 @@ function ui(){
 function syncTouch(){
  touchMode=touchAvailable()
  document.body.classList.toggle('touch-ui',touchMode)
- $('help').querySelector('span').textContent=touchMode?t('حرّك الدائرة للمشي واسحب بإصبع ثانٍ للتلفّت','Move with the stick. Drag with a second finger to look around.'):t('للمشي، اسحب لتلفت حولك','to walk, drag to look around')
- joy.setAttribute('aria-label',t('حرّك عصا المشي','Drag to walk'))
- joy.querySelector('span').textContent=t('اسحب للمشي','Drag to walk')
+ $('help').querySelector('span').textContent=touchMode?t('حرّك الدائرة للمشي، واضغط مطوّلًا على السهم العلوي للجري. اسحب بإصبع ثانٍ للتلفّت.','Drag to walk. Hold ↑ to run. Drag with a second finger to look around.'):t('للمشي. اضغط مطوّلًا على W أو ↑ للجري، واسحب للتلفّت.','to walk. Hold W or ↑ to run. Drag to look around.')
+ joy.setAttribute('aria-label',t('حرّك عصا المشي واضغط مطوّلًا على السهم العلوي للجري','Drag to walk. Hold the up arrow to run.'))
+ joy.querySelector('span').textContent=running?t('جري','Running'):stickHint
  if(!touchMode)releaseStick()
 }
 function tell(text,delay=2945){
@@ -161,10 +166,20 @@ function tell(text,delay=2945){
  infoTimer=setTimeout(()=>$('message').classList.remove('on'),delay)
 }
 function hideHelp(){clearTimeout(helpTimer);$('help').classList.remove('on')}
-function keyFromURL(){
+// Old gallery links used to drop visitors at a seat or on a stair.
+function keyFromURL(first=false){
  const id=location.hash.slice(1)
- if(/^clinic[2-9]_(wardwalk|room|reeds|wardwindow|staff|lifts2)$/.test(id)||sites[id]||/^high([5-9]|[12][0-9]|3[0-9])$/.test(id)||/^clinic[2-9]$/.test(id))return id
- return q.has('hospital')?'welcome':'hall'
+ const start=q.has('hospital')?'gate':'gatefront'
+ if(first&&(!id||q.has('via')&&q.get('start')===id&&q.get('v')==='66'||q.get('v')==='72'&&['hospitalstep','escalator'].includes(id))){
+  const url=new URL(location.href)
+  url.hash=start
+  url.searchParams.set('v','89')
+  if(q.has('via')){q.set('start',start);url.searchParams.set('start',start)}
+  history.replaceState(null,'',url)
+  return start
+ }
+ if(/^clinic[2-9]_(wardwalk|room|reeds|wardwindow|staff|lifts2)$/.test(id)||Object.hasOwn(sites,id)||/^high([5-9]|[12][0-9]|3[0-9])$/.test(id)||/^clinic[2-9]$/.test(id))return id
+ return start
 }
 function row(id){
  if(sites[id])return sites[id]
@@ -318,7 +333,7 @@ const getField=id=>{
   const balcony=chairs.filter(a=>a[4]==='cafe').map(([x,y,z,a,k])=>[x,y,z+5,a,k])
   deck.tea=furnish(deck,[...gardenSeats(1),...balcony])
   return deck
- }):readField(id))
+ }):readField(id).then(data=>partitions.protect(data,id)))
  return fields.get(id)
 }
 async function getGroup(id){
@@ -329,6 +344,7 @@ async function getGroup(id){
  }
  const g=await cache.get(id)
  if(!entries.has(id)){
+  if(id==='T/walkdecks')partitions.install(g)
   entries.set(id,g);scene.add(g);g.visible=false
   for(const o of g.children){
    if(id==='T/interior')removeTreads(o)
@@ -372,6 +388,8 @@ function configure(extra=[]){
    }
    if(id==='H/equipment'||id==='H/inside')on=l===lv||!!((nearWell||assisted?.r.med)&&l<=1)
    if(id==='T/walkdecks')on=l===lv
+   if(id==='T/mansour'&&role==='mosque'&&names.includes('T/rahman'))on=false
+   if(id==='T/mansour'&&names.includes('T/avenue')&&(role==='kerbCars'||role==='frontages'))on=false
    if(mode==='high'&&lv===4&&id==='T/continuation')on=l===3&&/Skylight/.test(o.name)
    if(id==='T/interior'){
     if(/Loadbearing outline|34\.754m|Low-iron insulating/.test(o.name))on=false
@@ -441,12 +459,13 @@ function radiance(){
 function label(){
  const med=mode==='clinic'
  const fromStair=['escalator','malldown','upperstep','upperdown','hospitalstep','hospitaldown'].includes(site)
- const down=['malldown','upperdown','hospitaldown'].includes(site)
  for(const link of document.querySelectorAll('#projects a')){
   const isH=link.id==='toH'
   link.textContent=isH?t('المستشفى','Hospital'):t('البرج','Tower')
   link.setAttribute('aria-current',isH===med?'page':'false')
-  link.href=isH===med?'../review/?lang='+(en?'en':'ar')+'#'+(med?'hospital':'tower')+'/'+(fromStair?'steps':place[8]):'walk.html?v=66'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(fromStair?(isH?(down?'hospitaldown':'hospitalstep'):(down?'malldown':'escalator')):isH?'welcome':'hall')
+  link.href='walk.html?v=90'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(isH?'gate':'gatefront')
+  link.title=isH===med?t('الرجوع للمدخل الرئيسي','Return to the entrance'):link.textContent
+  link.onclick=isH===med?event=>{event.preventDefault();if(!assisted&&!lifts.riding)visit(isH?'gate':'gatefront')}:null
  }
 
  setText('name',place[+en]);setText('lift',deck())
@@ -457,6 +476,7 @@ function label(){
 }
 function cancel(keepInput=false){
  routeID++;pending=null;xv=yv=0
+ resetRun()
  if(keepInput!==true)clearManualInput()
  if(auto)path=[];auto=false;goalName='';turnGoal=null
 }
@@ -473,10 +493,20 @@ async function openPlace(id,first=false,arrival=null,portal=null){
  lv=id==='wardwest'?8:id==='staff'||id==='bedview'?9:+(/^clinic[2-9](?:_|$)/.test(id)?id[6]:fieldKey.slice(mode.length))
  clinic=mode==='clinic'
  label()
- if(!arrival&&(first||old!==mode))$('loading').classList.remove('off')
+ if(!arrival&&(first||old!==mode&&!portal))$('loading').classList.remove('off')
+ if(portal){
+  // Avoid flashing the full loading page at the double sliding doors.
+  setTimeout(()=>{if(serial===job&&!ready)$('loading').classList.remove('off')},330)
+ }
  status.textContent=t('تهيئة الممرات','Preparing walkways')
  const nearStreet=clinic&&(surrounds.includes(id)||['eastlounge','eastentry','eastglazing','eastwindow','southward'].includes(id))
  const building=sources()
+ // Retain nearby streets while walking. Load city-scale detail only for dedicated off-site stops.
+ const compactView=lite&&!nearStreet&&mode!=='parking'
+ const extras=mode==='parking'?[]:clinic?[compactView?'H/context':'H/district']:
+  !compactView?['T/district','T/rahman','T/crossings']:
+  mode==='square'?['T/mansour','T/avenue']:mode==='high'?['T/mansour','T/rahman']:['T/mansour']
+ if(compactView)building.push(extras[0])
  const primary=mobileBudget?loadBatches(building,getGroup,()=>serial===job):Promise.all(building.map(getGroup))
  const district=nearStreet&&!mobileBudget?getGroup('H/district').catch(()=>null):null
  const results=await Promise.all([fieldKey==='clinic0'?campus():getField(fieldKey),primary,district])
@@ -489,13 +519,22 @@ async function openPlace(id,first=false,arrival=null,portal=null){
  status.textContent=t('تحضير الإضاءة','Preparing the light')
  z=field.z+(mode==='clinic'&&lv>2?5*(lv-2):0)
  if(!q.has('plain'))illumination(fieldKey,fieldKey==='clinic0'?0:z,()=>dirty=true)
- const p=portal&&field.nearest(...portal.from,2)||field.nearest(place[3],place[4],13,4)||field.nearest(place[3],place[4],32)
+ const startY=id==='gate'&&cam.aspect<.51?56.5:place[4]
+ const p=portal&&field.nearest(...portal.from,2)||field.nearest(place[3],startY,13,4)||field.nearest(place[3],startY,32)
  if(!p)throw Error('No clear space in '+fieldKey)
  ;[x,y]=p
  if(field.rules||mode==='square')z=ground(x,y)
  const datum=fieldKey==='clinic0'?0:z
  visibility.zone(fieldKey,datum)
  pitch=place[7];yaw=Math.atan2(place[5]-x,place[6]-y);bob=pace=phase=0
+ // Leave room under the mobile controls for the sign and the door.
+ // Settle to eye level over the approach, yielding to a deliberate look.
+ entryLook=null
+ if(!arrival&&!portal&&(site==='gate'||site==='gatefront')){
+  const portrait=cam.aspect<1
+  pitch=site==='gate'?(portrait?.322:.123):.095
+  if(!reduce)entryLook={pitch,start:y,dir:site==='gate'?1:-1,run:site==='gate'?74.6-y:10.6}
+ }
  movingStairs.zone(mode,lv);doors.zone(fieldKey,mode==='square'?.835:datum)
  const cabin=lifts.zone(fieldKey,lv,datum,arrival)
  if(cabin){
@@ -503,7 +542,6 @@ async function openPlace(id,first=false,arrival=null,portal=null){
   tell(t('وصلت إلى ','Arrived on ')+deck(),1453)
  }
  doors.tick(x,y,z,portal?.instant?1:0);lifts.tick(x,y,z,0,false)
- const extras=mode==='parking'?[]:clinic?['H/district']:['T/district','T/rahman','T/crossings']
  configure(extras.filter(key=>entries.has(key)));radiance()
  dirty=true;ready=true;rest=false
  updateCamera()
@@ -514,7 +552,7 @@ async function openPlace(id,first=false,arrival=null,portal=null){
  if(first&&q.has("sit")&&site==="manawi")takeSeat()
  if(!assisted&&!sitting)escalators()
  stairHint()
- if(!nearby&&first&&!interaction&&!closeBy(field.tea,x,y)){$('help').classList.add('on');helpTimer=setTimeout(hideHelp,6480)}
+ if(!nearby&&first&&!interaction&&!seatInReach()){$('help').classList.add('on');helpTimer=setTimeout(hideHelp,6480)}
  // Escalators and lifts request their landing grid on boarding. On smaller
  // devices avoid decoding the other two 13 MB floors on every new visit.
  if(mode==='gallery'&&!mobileBudget){
@@ -547,7 +585,16 @@ function mapNow(){(field.inset&&z>-.026&&field.inset.safe(x,y)?field.inset:field
 
 // The local longitudinal axis of each 5 m rise is transformed with the linked escalator.
 let inLift=false,nearby=null
-const readyExtras=()=>['H/district','T/district','T/rahman','T/crossings'].filter(k=>entries.get(k)?.visible)
+let districtJob=0
+function approachDistrict(){
+ if(districtJob===job||!entries.get('H/context')?.visible||!(x< -204||x>114||y<24||y>176))return
+ const ticket=districtJob=job
+ getGroup('H/district').then(()=>{
+  if(ticket!==job||!ready)return
+  configure(['H/district']);gpu.shadowMap.needsUpdate=true;dirty=true;wakeWalk()
+ }).catch(error=>console.warn('Street detail',error))
+}
+const readyExtras=()=>['H/district','H/context','T/district','T/mansour','T/avenue','T/rahman','T/crossings'].filter(k=>entries.get(k)?.visible)
 function escalators(dx=0,dy=0){
  if((mode!=='gallery'&&!clinic)||assisted||lifts.riding||sitting)return false
  const n=nearby=approachLane(clinic,lv,x,y)
@@ -656,9 +703,19 @@ function step(dx,dy){
  return Math.hypot(prevX-x,prevY-y)
 }
 let sitting=null,settle=0,pending=null
+// Avoid advertising a desk behind a wall or a chair behind the camera.
+function seatInReach(){
+ const sx=Math.sin(yaw),sy=Math.cos(yaw)
+ return field.tea?.some(seat=>{
+  const u=seat.x-x,v=seat.y-y,d=Math.hypot(u,v)
+  if(d>2.95||d>1.12&&u*sx+v*sy<.34*d)return false
+  for(let i=.17;i<d-.63;i+=.15)if(field.room(x+i*u/d,y+i*v/d)<2)return false
+  return true
+ })
+}
 function chairHint(){
  const button=$('takeSeat')
- button.hidden=!ready||assisted||(!sitting&&!pending&&!(closeBy(field.tea,x,y)))
+ button.hidden=!ready||!!assisted||(!sitting&&!pending&&(interaction||auto||nearby||!seatInReach()))
  if(button.hidden)return
  const label=pending?t('توقّف','Stop'):sitting?.standing?t('جلوس','Sit'):sitting?t('انهض','Stand up'):t('اقعد على كرسي','Take a seat')
  if(button.querySelector('b').textContent!==label)button.querySelector('b').textContent=label
@@ -669,7 +726,7 @@ function takeSeat(){
  if(!ready||assisted||menu.open)return
  if(sitting){sitting.standing=!sitting.standing;turnGoal=null;dirty=true;chairHint();return}
  if(pending){cancel();dirty=true;chairHint();return}
- if(!(closeBy(field.tea,x,y)))return
+ if(!seatInReach()||interaction)return
  const dest=approach(field,x,y,yaw)
  if(!dest){tell(t('اقترب من جانب الكرسي','Move beside a chair'));return}
  cancel()
@@ -698,8 +755,10 @@ function actionHint(){
  }
  else if(nearby){
   // The non-interactive direction hint replaces the old action button.
- }else if(auto&&path.length&&['@enter','@exit','foyer','forecourt'].includes(goalName)){
+ }else if(auto&&path.length&&['@enter','@exit','foyer','forecourt','welcome'].includes(goalName)){
   hint=t('توقّف','Stop');interaction='stop';icon='iClose'
+ }else if(!auto&&clinic&&lv===0&&Math.abs(x+15.931)<4.2&&y>54&&y<77.85&&Math.cos(yaw)>.38){
+  hint=t('ادخل المستشفى','Enter hospital');interaction='@hospital'
  }else if(!auto&&mode==='square'&&Math.abs(x-181.389)<6.132&&y>195.273&&y<215.713&&Math.cos(yaw)<-.26){
   hint=t('ادخل برج الزمن','Enter the tower');interaction='@enter'
  }else if(!auto&&mode==='gallery'&&lv===0&&Math.abs(x-206.976)<3.323&&y>199.186&&y<206.51&&Math.cos(yaw)>.29){
@@ -723,6 +782,11 @@ function actionHint(){
 }
 function engage(){
  if(!ready||assisted||menu.open||!interaction)return
+ if(interaction==='@hospital'){
+  if(reduce)visit('welcome')
+  else goTo(-15.931,82.7,'welcome')
+  return
+ }
  if(interaction==='@enter'||interaction==='@exit'){
   if(reduce)visit(interaction==='@enter'?'foyer':'forecourt')
   else if(interaction==='@enter')goTo(181.389,195.872,'@enter')
@@ -736,8 +800,8 @@ function engage(){
 }
 $('engage').onclick=engage
 function updateCamera(){
- chairHint();actionHint();stairHint()
- const sway=reduce||assisted?0:pace*.0136*Math.sin(phase*.5)
+ actionHint();chairHint();stairHint()
+ const sway=reduce||assisted?0:pace*.008*Math.sin(phase*.5)
  cam.position.set(x+Math.cos(yaw)*sway,y-Math.sin(yaw)*sway,z+1.607+(reduce?0:bob))
  if(sitting){
   const k=settle*settle*(3-2*settle)
@@ -750,6 +814,24 @@ function updateCamera(){
  if(!q.has('raw')&&!lifts.closed)visibility.update()
 }
 const down=k=>held.has(k)?1:0
+function resetRun(){
+ forwardSince=null
+ if(!running)return
+ running=false;xv=yv=0
+ joy.classList.remove('running')
+ joy.querySelector('span').textContent=stickHint
+}
+function forwardRun(f,now){
+ if(f<.8||sitting){resetRun();return 0}
+ forwardSince??=now
+ const blend=T.MathUtils.smoothstep(now-forwardSince,650,1050)
+ if(blend&&!running){
+  running=true
+  joy.classList.add('running')
+  joy.querySelector('span').textContent=t('جري','Running')
+ }
+ return blend
+}
 function move(dt,now){
  if(menu.open||document.hidden)return false
  if(lifts.riding){
@@ -764,10 +846,11 @@ function move(dt,now){
  const rot=down('ArrowRight')-down('ArrowLeft')+down('KeyE')-down('KeyQ')
  const elevation=down('PageUp')-down('PageDown')
  if(rot)yaw+=dt*rot*1.368
- if(elevation)pitch=clamp(pitch+dt*elevation,-1.371,1.384)
+ if(elevation){entryLook=null;pitch=clamp(pitch+dt*elevation,-1.371,1.384)}
  const fast=held.has('ShiftLeft')||held.has('ShiftRight')
- let speed=fast?4.256:1.761
  const length=Math.max(1,Math.hypot(f,d));f/=length;d/=length
+ const run=forwardRun(f,now),stride=fast?1:run
+ let speed=T.MathUtils.lerp(1.54,3.86,stride)
  let tx=(f*Math.sin(yaw)+d*Math.cos(yaw))*speed,ty=(f*Math.cos(yaw)-d*Math.sin(yaw))*speed
  if(f||d||rot||elevation){routeID++;pending=null;path=[];auto=false;goalName='';turnGoal=null;hideHelp()}
  if(turnGoal){
@@ -781,7 +864,7 @@ function move(dt,now){
   const [px,py]=path[0],distance=Math.hypot(px-x,py-y)
   if(distance<.086){if(field.safe(px,py)&&field.segment(x,y,px,py)){x=px;y=py}xv=yv=0;path.shift();if(!path.length)arrived()}
   else{
-   speed=Math.min(distance/Math.max(.00001,dt),fast?4.41:atGarden()?1.615:2.428)
+   speed=Math.min(distance/Math.max(.00001,dt),fast?3.86:atGarden()?1.54:1.84)
    tx=(px-x)/distance*speed;ty=(py-y)/distance*speed
    if(!drag&&now-lastMoved>930){
     const glance=goalName==='@in'&&path.length===1&&distance<1.74&&!reduce?lifts.glance:null
@@ -791,7 +874,8 @@ function move(dt,now){
    xv=tx;yv=ty
   }
  }
- const a=1-Math.exp(-dt*(f||d?9.81:13.248))
+ // Follow the timed acceleration closely, preserving the usual easing for short steps.
+ const a=1-Math.exp(-dt*(run?32:f||d?9.81:13.248))
  xv+=(tx-xv)*a;yv+=(ty-yv)*a
  const onFoot=Math.hypot(xv,yv)>.013
  if(!onFoot){xv=yv=0}
@@ -801,6 +885,8 @@ function move(dt,now){
   if((motion+=dt)>1.262){pending=null;path=[];auto=false;tell(t('توقّف المسار عند حاجز','An obstacle blocks this route'))}
  }else motion=0
  const plank=atGarden()&&Math.abs(x+97.286)<.556&&[116.59,125.121,128.047,139.06].some(u=>Math.abs(y-u-.42)<.635)
+ // Stream the interior on approach, keeping the outdoor camera responsive.
+ if(mode==='square'&&ty<-.1&&y<210.9&&y>196&&Math.abs(x-181.389)<3.6)prepareLobby()
  if(!auto&&(f||d)&&delta>.00001){
   if(mode==='square'&&Math.abs(x-181.389)<.94&&y<195.999&&y>195.28&&ty<-.121){
    crossEntry(true,false);return true
@@ -809,12 +895,18 @@ function move(dt,now){
    crossEntry(false,false);return true
   }
  }
+ if(entryLook&&delta>0){
+  const f=clamp((y-entryLook.start)*entryLook.dir/entryLook.run,0,1)
+  pitch=T.MathUtils.lerp(entryLook.pitch,.018,f*f*(3-2*f))
+  if(f===1||Math.abs(Math.cos(yaw))<.64)entryLook=null
+ }
  const targetZ=(field.rules||mode==='square'?ground(x,y):clinic&&lv===1?5:z)+(plank?.115:0)
  const settling=Math.abs(bob)>.00032||Math.abs(z-targetZ)>.00045
  if(field.rules||mode==='square'||clinic&&lv===1)z+=(targetZ-z)*(reduce?1:1-Math.exp(-dt*13.4))
  pace+=(Math.min(1,delta/Math.max(dt,.001))*.98-pace)*(1-Math.exp(-dt*15))
- phase+=delta*(fast?4.248:6.01)
- bob=pace*(.0168*Math.sin(phase)+.0038*Math.cos(2*phase))
+ phase+=delta*T.MathUtils.lerp(6.01,4.248,stride)
+ bob=pace*(.0105*Math.sin(phase)+.0024*Math.cos(2*phase))
+ if(clinic&&lv===0&&delta>.00001)approachDistrict()
  if(nearWell!==well()){configure(readyExtras());radiance()}
  if(Math.hypot(x-fx,y-fy)>(field.rules?8.645:14.634))radiance()
  return !!(onFoot||rot||elevation||settling||path.length)
@@ -903,6 +995,7 @@ function frame(now){
 }
 let lastRendered=0
 function head(dx,dy){
+ if(dx||dy)entryLook=null
  if(assisted&&(dx||dy))assisted.looked=true
  turnGoal=null
  yaw+=dx;pitch=clamp(pitch-dy,-1.354,1.413)
@@ -910,13 +1003,20 @@ function head(dx,dy){
 }
 let goalName='',turnGoal=null
 // The surveyed arrival and the Revit vestibule have independent coordinate systems.
+let landingRequest
+function prepareLobby(){
+ if(landingRequest||navigator.connection?.saveData)return
+ const ticket=job
+ landingRequest=Promise.all([getField('gallery0'),loadBatches(['T/interior','T/continuation'],getGroup,()=>ticket===job)])
+  .catch(()=>{landingRequest=null;fields.delete('gallery0')})
+}
 function crossEntry(inside,walk){
  const id=inside?'foyer':'forecourt'
  history.pushState(null,'','#'+id)
  openPlace(id,false,null,{walk,instant:true,from:inside?[206.974,205.149]:[181.396,196.476]}).catch(fallback)
 }
 function arrived(){
- auto=false;xv=yv=0;dirty=true
+ entryLook=null;auto=false;xv=yv=0;dirty=true
  if(pending){
   sitting={...pending,standing:false};pending=null;settle=0
   const court=sitting.kind==='lounge'&&atGarden()
@@ -1000,12 +1100,14 @@ function capture(el,e){
 }
 function releaseStick(e){
  if(e&&swipe!==e.pointerId)return
+ if(swipe!==null)resetRun()
  stick.x=stick.y=0;swipe=null
  joy.classList.remove('held')
  joy.firstElementChild.style.transform=''
 }
 function clearManualInput(){
  held.clear();drag=null;lastClick=null;goalZoom=1
+ resetRun()
  releaseStick()
 }
 if(touchScreen.addEventListener)touchScreen.addEventListener('change',syncTouch)
@@ -1078,6 +1180,7 @@ function setStick(e){
  const length=Math.hypot(dx,dy),radius=r.width*.302
  const effort=clamp((length/radius-.11)/.89,0,1)/Math.max(1,length)
  stick.x=dx*effort;stick.y=-dy*effort
+ if(stick.y<.8)resetRun()
  joy.firstElementChild.style.transform='translate('+stick.x*radius+'px,'+(-stick.y*radius)+'px)'
 }
 joy.addEventListener('pointerdown',e=>{
@@ -1103,17 +1206,19 @@ addEventListener('keydown',e=>{
  if(c==='Escape'){cancel();unlock()}
  if(c==='KeyV'){e.preventDefault();nearPhoto()}
  if(c==='KeyM')fullMap()
- if(c==='KeyR')visit(site)
+ if(c==='KeyR')visit(clinic?'gate':'gatefront')
  if(c==='KeyF')mouseToggle()
  if(c==='KeyT')changeSun()
  if(c==='KeyL')levels()
  if(c==='KeyH')guide()
  if(c==='KeyC'&&!e.repeat){e.preventDefault();takeSeat()}
 })
-addEventListener('keyup',e=>held.delete(e.code))
+addEventListener('keyup',e=>{
+ if(held.delete(e.code)&&(e.code==='KeyW'||e.code==='ArrowUp')&&!held.has('KeyW')&&!held.has('ArrowUp'))resetRun()
+})
 $('lock').onclick=mouseToggle
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.().catch(()=>{})
-$('reset').onclick=()=>visit(site)
+$('reset').onclick=()=>visit(clinic?'gate':'gatefront')
 function show(title,cls=''){
  if(!ready||lifts.riding||assisted)return false
  unlock()
@@ -1125,27 +1230,48 @@ function show(title,cls=''){
  return true
 }
 function el(k,s,node=box){const e=document.createElement(k);e.textContent=s;node.append(e);return e}
-function option(key,h,d=''){
- const e=el('button',h)
+function option(key,h,d='',parent=box){
+ const e=el('button',h,parent)
  if(d)el('span',d,e)
  if(site===key)e.classList.add('sel')
  e.onclick=()=>visit(key)
 }
 function places(){
- if(!show(t('اختار مكان','Choose a place')))return
- el('h3',t('السلّم المتحرّك','Escalators'))
- for(const key of clinic?['hospitalstep','hospitaldown']:['escalator','malldown','upperstep','upperdown']){
-   const down=key.endsWith('down')
-   const upper=key.startsWith('upper')
-   option(key,down?t('نزول','Ride down'):t('صعود','Ride up'),upper?(down?'L2 → L1':'L1 → L2'):(down?'L1 → G':'G → L1'))
+ if(!show(t('الوجهات','Places'),'places'))return
+ const top=clinic?['gate','welcome','garden0','lifts']:['gatefront','foyer','elevators','high14']
+ const selected=new Set()
+ function stop(key,parent=box){
+  const a=row(key),k=a[2]
+  const floor=surrounds.includes(key)||key==='gate'||k==='square'?'↗':key==='wardwest'?'L8':
+   key==='staff'||key==='bedview'?'L9':k==='parking'?'B1':k.startsWith('high')?key==='high4'?'L3':'L13':k.endsWith('0')?'G':'L'+k.slice(-1)
+  option(key,a[+en],floor,parent)
+  selected.add(key)
  }
- for(const items of clinic?[hospital,surrounds]:[tower]){
-  el('h3',items===surrounds?t('محيط المستشفى','Around the hospital'):items===tower?t('برج الزمن','Tower of Time'):t('مستشفى العمود الفقري','The Spine Hospital'))
-  for(const key of items){
-   if(["hospitalstep","hospitaldown","escalator","malldown","upperstep","upperdown"].includes(key))continue
-   const a=row(key),k=a[2]
-   option(key,a[+en],items===surrounds?'↗':key==='wardwest'?'L8':key==='staff'||key==='bedview'?'L9':k==='parking'?'B1':k.startsWith('high')?key==='high4'?'L3':'L13':k==='square'?'':k.endsWith('0')?'G':'L'+k.slice(-1))
+ for(const k of top)stop(k)
+ function section(title,keys,stairs=false){
+  const group=el('details','')
+  el('summary',title,group)
+  const body=el('div','',group)
+  for(const key of keys){
+   if(selected.has(key))continue
+   if(stairs){
+    const down=key.endsWith('down'),upper=key.startsWith('upper')
+    option(key,down?t('نزول','Ride down'):t('صعود','Ride up'),upper?(down?'L2 → L1':'L1 → L2'):(down?'L1 → G':'G → L1'),body)
+    selected.add(key)
+   }else stop(key,body)
+   if(site===key)group.open=true
   }
+ }
+ section(t('السلالم المتحركة','Escalators'),clinic?['hospitalstep','hospitaldown']:['escalator','malldown','upperstep','upperdown'],true)
+ if(clinic){
+  section(t('الحديقة والكافتيريا','Garden and café'),['portico','garden','cascade','cascade0','tea','teaup','westglass'])
+  section(t('العيادات والطوارئ والرقود','Clinics, emergency and wards'),['scan','opd','therapy','wardwalk','room','wardwindow','bedview','staff','reeds','emergency','firstaid','ambulance'])
+  section(t('المصاعد والأجنحة','Lifts and wings'),hospital)
+  section(t('المجاورات وضفّة دجلة','Neighbourhood and river'),surrounds)
+ }else{
+  section(t('الأتريوم والمول','Atrium and mall'),['entrance','hall','glass','link','windows','waterway','bridge','sky','westcourt','westbridge','westsky'])
+  section(t('المصاعد والإطلالة','Lifts and outlook'),['elevators1','elevators2','high4','bayseat'])
+  section(t('الحديقة والسرداب','Garden and basement'),tower)
  }
 }
 function sunTip(){
@@ -1177,6 +1303,7 @@ function levels(){
   option('garden',label('الحديقة','Garden'),'+5 m')
   for(let i=2;i<=9;i++)option(i===2?'room':'clinic'+i,'L'+i,'+'+i*5+' m')
  }else{
+  option('gatefront',label('مدخل البرج','Tower entrance'),'↗')
   option('parking',label('السرداب','Garage'),'B1')
   const west=inLift||mode==='high'||(mode==='gallery'&&x<162)
   if(west){
@@ -1262,7 +1389,7 @@ function guide(){
  if(!show(t('شلون تمشي؟','How to walk')))return
  if(touchMode){
   for(const [title,text] of [
-   [t('المشي والتلفّت','Walk and look around'),t('حرّك الدائرة أسفل اليسار بإبهامك. اسحب الجزء الفارغ من الشاشة بإصبع ثانٍ حتى تلتفت وأنت تمشي. ارفع إبهامك حتى تتوقّف.','Move the bottom-left stick with one thumb. Drag the scene with your other thumb to turn as you walk. Release the stick to stop.')],
+   [t('المشي والجري والتلفّت','Walk, run and look around'),t('حرّك الدائرة أسفل اليسار بإبهامك. اضغط مطوّلًا على السهم العلوي حتى تنتقل من المشي إلى الجري. اسحب الشاشة بإصبع ثانٍ للتلفّت، وارفع إبهامك حتى تتوقّف.','Move the bottom-left stick with one thumb. Hold the up arrow to go from walking to running. Drag with your other thumb to turn. Release the stick to stop.')],
    [t('بين الطوابق','Between floors'),t('ادفع الدائرة للأمام باتجاه السهم الأخضر حتى يصعدك السلّم أو ينزّلك تلقائياً. عند المصعد اضغط زر الدخول، اختار الطابق واضغط زر الخروج بعد الوصول.','Push forward toward the green arrow to ride the escalator automatically. At a lift, tap Enter, choose a floor and tap Exit when you arrive.')],
    [t('الوصول إلى مكان','Find a place'),t('اضغط مرتين على الأرض حتى تمشي إلها، أو اختار مسار من الخريطة أسفل اليمين. اضغط «الوجهات» للانتقال مباشرةً.','Double-tap the floor to walk there or pick a route on the bottom-right map. Tap Places to jump directly to another stop.')],
    [t('الجلوس والصور','Seats and photos'),t('اقترب من المقعد واضغط زر الجلوس. تحرّك حتى تنهض. لمشاهدة صورة قريبة اضغط زر الكاميرا.','Approach a seat and tap the seat button. Move to stand up. Use the camera button for nearby images.')]
@@ -1270,10 +1397,10 @@ function guide(){
   return
  }
  for(const [a,b,c,d]of [
-  ['المشي والتلفّت','Move and look','استخدم W A S D أو الأسهم. اضغط Shift لتسرّع. اسحب بالماوس حتى تلتفت، أو اضغط F لتثبيته و Esc حتى تحرّره.','Use WASD or arrows. Hold Shift to move faster. Drag to turn, or use F for mouse look and Esc to release.'],
+  ['المشي والجري والتلفّت','Walk, run and look around','استخدم W A S D أو الأسهم. اضغط مطوّلًا على W أو ↑ للجري، أو اضغط Shift مع الحركة للجري فورًا. اسحب بالماوس حتى تلتفت، أو اضغط F لتثبيته و Esc حتى تحرّره.','Use WASD or arrows. Hold W or ↑ to start running, or hold Shift while moving to run immediately. Drag to turn, or use F for mouse look and Esc to release.'],
   ...(clinic?[['استراحة','Take a seat','اضغط C أو زر الكرسي بالاستقبال أو الكافتيريا أو مظلّات الحديقة أو بالبستان ومناوي. تحرّك حتى تنهض.','Press C or tap a seat at reception, in the café, at a garden shelter, at Al Bustan or at Manawi. Move to stand.']]:[]),
   ['صور قريبة','View a scene','اضغط V أو زر الكاميرا وقرّب التفاصيل بإصبعين أو بعجلة الماوس. كمّل المشي يرجعك لنفس موقعك.','Press V or tap the camera for nearby views. Pinch or scroll for detail. Resume returns you to the same spot.'],
-  ['بالموبايل','On your phone','حرّك الدائرة بإيد واسحب الشاشة بالإيد الثانية.','Move the joystick and drag the screen with a second finger to look around.'],
+  ['بالموبايل','On your phone','حرّك الدائرة للمشي، واضغط مطوّلًا على السهم العلوي للجري. اسحب الشاشة بالإيد الثانية للتلفّت.','Drag the stick to walk. Hold ↑ to run. Drag the screen with a second finger to look around.'],
   ['اختار مسارك','Find a route','انقر مرتين على الأرض أو اختار مكان من الخريطة M. استخدم زر الوجهات للانتقال لمكان ثاني.','Double-tap the floor or choose a point on the map with M. Use Places for another scene.'],
   ['بين الطوابق','Between floors','بالبرج والمستشفى، قرّب من المصعد واضغط E. اختار طابقك من داخل الكابينة، وبعد الوصول اطلع بـ E. امشِ باتجاه السهم الأخضر ووقف على الدرجة. السلّم يوصلك تلقائياً. زر L يفتح قائمة الطوابق.','Press E at a lift to enter, select a floor, then press E to exit. Follow the green arrow onto the escalator. It carries you automatically. L opens the floor list.']
  ]){el('h3',t(a,b));el('p',t(c,d))}
@@ -1289,4 +1416,4 @@ function more(on){$('tools').hidden=!on;$('more').setAttribute('aria-expanded',S
 $('more').onclick=()=>more($('tools').hidden)
 document.addEventListener('click',e=>{if(!e.target.closest('#more'))more(false)})
 document.addEventListener('keydown',e=>{if(e.code==='Escape')more(false)})
-try{await beforeScene();setup();await openPlace(keyFromURL(),true)}catch(e){fallback(e)}
+try{await beforeScene();setup();await openPlace(keyFromURL(true),true)}catch(e){fallback(e)}

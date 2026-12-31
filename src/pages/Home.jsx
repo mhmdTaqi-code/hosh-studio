@@ -1,20 +1,24 @@
 import { useEffect, useState } from "react";
 import { isFeatured } from "../tours.js";
-import { Navigation, Courtyard, TourPicker, Profile } from "../components/Studio.jsx";
+import { Navigation, Intro, TourPicker, Profile } from "../components/Studio.jsx";
 import Footer from "../components/Footer.jsx";
 import ProjectCard from "../components/ProjectCard.jsx";
 import ProjectDetail from "../components/ProjectDetail.jsx";
+import { usePlayback } from "../components/PhotoReel.jsx";
+import Studies from "../components/Studies.jsx";
 import { api } from "../lib/api.js";
 import { useI18n } from "../lib/i18n.jsx";
 
 export default function Home() {
   const { t, isAr } = useI18n();
+  const playback = usePlayback();
   const [content, setContent] = useState(null);
   const [error, setError] = useState("");
   const [openProject, setOpenProject] = useState(null);
 
   useEffect(() => {
-    api.content().then(setContent).catch(e => setError(e.message));
+    Promise.all([api.content(),api.studies().catch(() => ({}))])
+      .then(([data,studies]) => setContent({...data,studies})).catch(e => setError(e.message));
   }, []);
 
   if (error) return <div className="folio-message" role="alert">
@@ -28,14 +32,15 @@ export default function Home() {
   return (
     <div id="top">
       <a href="#work" className="skip">{isAr ? "انتقل إلى المشاريع" : "Skip to projects"}</a>
-      <Navigation settings={settings} other={archive.length > 0} />
+      <Navigation settings={settings} other={archive.length > 0} nafas={!!content.studies.nafas} />
       <main>
-        <Courtyard settings={settings} />
-        <TourPicker projects={projects} />
+        <Intro settings={settings} />
+        <TourPicker projects={projects} playback={playback} />
+        <Studies projects={content.studies} playback={playback}/>
         {archive.length > 0 && (
           <section id="other" className="folio-wrap secondary" aria-labelledby="more-title">
             <div className="projects-heading">
-              <h2 id="more-title">{isAr ? "مشاريع أخرى" : "Other projects"}</h2>
+              <h2 id="more-title">{isAr ? "مشاريع برمجية" : "Software projects"}</h2>
               <i className="rule" />
             </div>
             {archive.map(project => (

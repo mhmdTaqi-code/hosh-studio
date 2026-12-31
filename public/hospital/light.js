@@ -67,7 +67,7 @@ const fragment=`
    #include <colorspace_fragment>
  }
 `
-import {resting} from '../tour/preview-heat.js?v=2'
+import {resting} from '../tour/preview-heat.js?v=3'
 export function light(gpu,scene,cam,lite){
  gpu.outputColorSpace=T.SRGBColorSpace
  gpu.shadowMap.enabled=true
@@ -143,7 +143,7 @@ export function light(gpu,scene,cam,lite){
  }
  const surfaces=flowCache(gpu,scene,cam,lite)
  function paint(still,targetPoint){
-   if(resting()){surfaces.stop();return}
+   if(document.hidden||resting()){surfaces.stop();return}
    surfaces.stop()
    if(still&&domain&&targetPoint){
     const room=cam.position.distanceTo(targetPoint)*Math.tan(cam.fov*Math.PI/360)*Math.max(1.04,cam.aspect)

@@ -1,11 +1,12 @@
 import {streetLight,references} from './nightpass.js?v=1'
 import {registerTunnels} from './nisour.js?v=1'
 import {includeRoads,frameRoad,fromRoad,studyActions} from './route-study.js?v=1'
-import {walkFor,walkURL} from './spawn.js?v=6'
+import {walkURL} from './spawn.js?v=90'
 import * as T from 'three'
 import {OrbitControls} from './OrbitControls.js'
-import {load,bounds} from './maquette-load.js?v=42'
-import {light} from './maquette-light.js?v=9'
+import {load,bounds} from './maquette-load.js?v=87'
+import {light} from './maquette-light.js?v=85'
+import {beforeScene,cooldown,pace} from './preview-heat.js?v=2'
 const $=q=>document.querySelector(q)
 const all=q=>[...document.querySelectorAll(q)]
 const stage=$('#stage'), canvas=$('#model'), pins=$('#pins')
@@ -18,9 +19,14 @@ const as=num=>num.toFixed(2)+' m'
 const leveltext=n=>(n>0?'+':'')+as(n)
 const urlFor=key=>'vista.html'+(en?'?en':'')+'#'+key
 const v=(...a)=>new T.Vector3(...a)
-const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
-const lite=q.has('lite')||(!q.has('full')&&(matchMedia('(pointer:coarse)').matches||(navigator.deviceMemory||8)<5))
-const data=await Promise.all([fetch('./mesh/survey.json',{cache:'no-store'}).then(r=>r.json()),fetch('./library.json',{cache:'no-store'}).then(r=>r.json())])
+const motionPreference=matchMedia('(prefers-reduced-motion: reduce)')
+const reduced=()=>motionPreference.matches
+const compact=matchMedia('(max-width:760px), (max-height:570px)')
+const narrowLandscape=matchMedia('(max-height:570px) and (min-width:480px)')
+const constrained=compact.matches||matchMedia('(pointer:coarse)').matches||(navigator.deviceMemory||8)<5
+const lite=q.has('lite')||(!q.has('full')&&constrained)
+const onDemand=lite||!q.has('full')
+const data=await Promise.all([fetch('./mesh/survey.json',{cache:'no-store'}).then(r=>r.json()),fetch('./library.json',{cache:'no-store'}).then(r=>r.json())]).catch(error=>{window.modelIntro?.failed();throw error})
 const [survey,{views}]=data
 const nav=[
  ['city','map','المنصور','District'],['tower','tower','البرج','Tower'],['arrival','gate','المداخل','Entrances'],
@@ -137,13 +143,20 @@ const spots={
 let current='',active=null,level=10,fitted=false,job=0,show=true,markerList=[],animate=0
 let scene,cam,gpu,controls,studio,ok=false,moving=false,stillTimer,activeFrame,fault=false,flyLock=false
 const groups=new Map(),cache=new Map()
+let wanted=[]
+const orbitButton=document.createElement('button'),title=document.createElement('div')
+orbitButton.type='button';orbitButton.id='orbit';orbitButton.hidden=true
+title.className='scene-title'
+$('h1').before(title);title.append($('h1'),orbitButton)
+const sweep=8*Math.PI/180,openingAxis=v()
+let playing=false,orbitFrame=0,phase=0,previousTick=0,pausedView=null
 const office=n=>n===0?t('السرداب','B1'):n===1?t('الأرضي','Ground'):n===39?t('السطح','Roof'):t('الطابق ','Level ')+String(n-1).padStart(2,'0')
 const stack=n=>n===0?'B1':n===1?'GF':n===39?'RF':'L'+String(n-1).padStart(2,'0')
 const modelHref=key=>(en?'?en':'?ar')+(q.has('lite')?'&lite':'')+'#'+key
 if(q.has('roads')||location.hash.startsWith('#rd-'))await includeRoads(places,q)
 const getKey=()=>{
  let key=location.hash.slice(1)
- if(!key||key==='home')return 'city'
+ if(!key||key==='home')return 'tower'
  if(key==='level')return 'l'+level
  return places[key]||/^[ls]([0-9]|[1-3][0-9])$/.test(key)?key:'city'
 }
@@ -214,8 +227,9 @@ spots.coffee=[261.31,192.06,6,'coffeeroom']
 spots.theatre=[90.775,179.98,11,'cinemahall']
 const skylightKeys=['skylight','sill','lightwell','arrival','base']
 let roofStyle='clear'
+function visibleShell(){return groups.get('skyline')?.visible?groups.get('skyline'):groups.get('spire')}
 function tuneGlass(){
- const shell=groups.get(inCourt(current)&&groups.get('interior')?.visible?'interior':'spire')
+ const shell=inCourt(current)&&groups.get('interior')?.visible?groups.get('interior'):visibleShell()
  if(!shell)return
  const m=shell.userData.roofPane??=shell.children.find(o=>o.material.name==='skylight')?.material
  if(!m)return
@@ -226,6 +240,8 @@ function tuneGlass(){
 }
 function buttonState(key){
  const x=active,info=x.n||(/^[ls]\d+$/.test(key)?'level':key)
+ orbitButton.hidden=key!=='tower'
+ orbitLabel()
  for(const o of all('nav button')){
   if(o.dataset.id===info){
    o.setAttribute('aria-current','page')
@@ -247,6 +263,8 @@ function buttonState(key){
    $('#choices').append(btn(t('خريطة الطرق','Road map'),()=>location.assign('roads.html?'+(en?'en':'')+'#nisour'+(x.under?'/'+(7-x.under):key==='beirut'?'/2':key==='fork'?'/1':''))))
  }
  for(const name of x.o||[])$('#choices').append(btn(both(chips[name]),()=>visit(name),name===key))
+ if(onDemand&&['tower','crown'].includes(key))
+  $('#choices').append(btn(t('المجاورات','District'),()=>visit('city')))
  if(skylightKeys.includes(key)){
   const cycle=btn('',()=>{
    roofStyle=roofStyle==='clear'?'light':roofStyle==='light'?'blue':'clear'
@@ -276,9 +294,12 @@ function buttonState(key){
  $('#guide').hidden=info==='level'
  $('#markers').disabled=!x.pins?.length
  $('main').classList.toggle('context',!['assembly','level','parking'].includes(info))
+ const selected=$('#choices [aria-pressed=true]')
+ if(selected&&compact.matches)selected.scrollIntoView({inline:'nearest',block:'nearest'})
  setPins()
 }
 function setPins(){
+ pinLayout=null
  markerList=[];pins.replaceChildren()
  for(const tag of active.pins||[]){
   const [x,y,z,photo,k]=spots[tag],to=k||tag,view=views[photo]
@@ -294,45 +315,77 @@ function setPins(){
   el.hidden=true;pins.append(el);markerList.push([el,v(x,y,z)])
  }
 }
-const screen=v()
+const screen=v(),pinObstacles=['#story','#see','#controls','#plates','#guide'].map($)
+let pinLayout=null
+function measurePins(){
+ const frame=stage.getBoundingClientRect()
+ const avoid=pinObstacles.filter(el=>!el.hidden).map(el=>{
+  const rect=el.getBoundingClientRect()
+  return {x1:rect.left-frame.left-19,x2:rect.right-frame.left+19,
+          y1:rect.top-frame.top-19,y2:rect.bottom-frame.top+19}
+ })
+ return {w:stage.clientWidth,h:stage.clientHeight,avoid}
+}
 function drawPins(){
  if(!show||!cam||!markerList.length)return
- const occupied=[],w=stage.clientWidth,h=stage.clientHeight
- const avoid=['#story','#see','#controls','#plates','#guide'].filter(id=>!$(id).hidden).map(id=>$(id).getBoundingClientRect())
- const frame=stage.getBoundingClientRect()
+ const {w,h,avoid}=pinLayout??=measurePins()
+ const occupied=[]
  for(const [o,p] of markerList){
   screen.copy(p).project(cam)
   let x=Math.round((screen.x+1)*w/2),y=Math.round((1-screen.y)*h/2)
   const blocked=screen.z<0||screen.z>1||x<23||x>w-23||y<33||y>h-25||occupied.some(([a,b])=>(a-x)**2+(b-y)**2<2304)||
-   avoid.some(r=>x+frame.left>r.left-19&&x+frame.left<r.right+19&&y+frame.top>r.top-19&&y+frame.top<r.bottom+19)
-  o.hidden=blocked
+   avoid.some(r=>x>r.x1&&x<r.x2&&y>r.y1&&y<r.y2)
+  if(o.hidden!==blocked)o.hidden=blocked
   if(!blocked){
    occupied.push([x,y])
-   o.style.transform='translate3d('+x+'px,'+y+'px,0)'
+   const position='translate3d('+x+'px,'+y+'px,0)'
+   if(o._pinPosition!==position){o.style.transform=position;o._pinPosition=position}
   }
  }
 }
 async function have(id){
  if(!cache.has(id)){
   const part=load(id,lite).then(g=>{
+   // A slow request can finish after a different destination has been selected.
+   if(onDemand&&!wanted.includes(id)){cache.delete(id);return}
    groups.set(id,g);g.visible=false;scene.add(g);return g
   }).catch(e=>{cache.delete(id);throw e})
   cache.set(id,part)
  }
  return cache.get(id)
 }
+function releaseHidden(){
+ // Keep only the two overview layers and the tunnel sign cache between destinations.
+ // Tree geometries and material instances can be shared between layers.
+ const keep=new Set(['skyline','mansour','carriages',...wanted]),shared=new Set()
+ for(const [id,g] of groups)if(keep.has(id)||g.visible)
+  for(const o of g.children)shared.add(o.geometry)
+ for(const [id,g] of groups){
+  if(keep.has(id)||g.visible)continue
+  scene.remove(g);groups.delete(id);cache.delete(id)
+  for(const o of g.children){
+   if(!shared.has(o.geometry))o.geometry?.dispose()
+   if(o.isInstancedMesh)o.dispose()
+  }
+ }
+}
 function layers(key){
+ // The exterior pair contains the survey-aligned skyline, streets and mosque.
+ // Interior fittings, detailed neighbourhoods and the flyovers have their own stops.
+ if(onDemand&&['tower','city','crown'].includes(key))return ['skyline','mansour']
  if(places[key]?.under)return ['district','carriages']
  if(key.startsWith('rd-'))return ['crossings']
- if(['mamoun','precinct','radio','boulevard','parkinglot','beirutfront','nisour','beirut','fork','underpass'].includes(key))return ['district','crossings','rahman','spire']
+ if(['mamoun','precinct','radio','boulevard','parkinglot','beirutfront','nisour','beirut','fork','underpass'].includes(key))return ['district','crossings','rahman',onDemand?'skyline':'spire']
  if(inCourt(key))return ['interior','continuation']
  if(key==='assembly')return ['plan','spire']
  if(key==='unfold')return ['plan']
  if(key==='original')return ['original']
  if(/^[ls]\d+$/.test(key))return [fitted?'plan':'original']
  if(['parking','east','north'].includes(key))return ['b1']
- if(['court','eastgarden','jet','courtyard','arcade','arrival','base','west','skylight','sill','lightwell'].includes(key))return ['spire','b1']
+ if(['court','eastgarden','jet','courtyard','arcade','arrival','base','west','skylight','sill','lightwell'].includes(key))return onDemand?['spire','b1','mansour']:['spire','b1']
  if(['tower','crown'].includes(key))return ['spire','plan','district','rahman','crossings']
+ if(onDemand&&['mosque','domes','cranes'].includes(key))return ['skyline','mansour','rahman']
+ if(onDemand&&['street','babylon','traffic','saba','sabafront','taxis','cabside','corolla','bongo','hilux'].includes(key))return ['skyline','mansour','avenue']
  return ['spire','b1','district','rahman','crossings']
 }
 
@@ -340,13 +393,17 @@ function layers(key){
 function shape(key,active,arts){
  streetLight(null,groups)
  for(const [g,o] of groups)o.visible=arts.includes(g)
+ if(onDemand)releaseHidden()
  for(const name of arts){
   const g=groups.get(name)
   if(!g)continue
   for(const o of g.children){
    const {role,level:l,bottom}=o.userData
    o.position.z=bottom
-   o.visible=true
+   const replaced=name==='mansour'&&(
+    (arts.includes('rahman')&&role==='mosque')||
+    (arts.includes('avenue')&&(role==='frontages'||role==='kerbCars')))
+   o.visible=!replaced
    if(o.userData.fullMaterial)o.material=o.userData.fullMaterial
    if(inCourt(key)){
     if(name==='interior'&&/Loadbearing outline|34\.754m|Low-iron insulating/.test(o.name))o.visible=false
@@ -373,7 +430,7 @@ function shape(key,active,arts){
  if(/^[ls]\d+$/.test(key)){
   const b=bounds(groups.get(arts[0]).children)
   const size=b.getSize(v()),centre=b.getCenter(v())
-  const mobile=innerWidth<741
+  const mobile=compact.matches
   const length=Math.max(size.x,size.y,size.z)
   // Register the Revit and fitted sections to the same viewing azimuth.
   const eye=v(.291,.477,.883).normalize(),up=v(0,0,1)
@@ -381,7 +438,9 @@ function shape(key,active,arts){
   if(level<5)eye.set(.132,.469,.947).normalize()
   const right=v().crossVectors(up,eye).normalize(),top=v().crossVectors(eye,right)
   const tan=Math.tan(active.zoom*Math.PI/360)
-  const X=tan*cam.aspect*(mobile?.864:.637),Y=tan*(mobile?.54:.813)
+  const frame=mobile?usableFrame():null
+  const X=tan*cam.aspect*(frame?frame.width/stage.clientWidth:.637),Y=tan*(frame?frame.height/stage.clientHeight:.813)
+  active.frame=frame
   let D=1
   const point=v()
   for(const o of groups.get(arts[0]).children){
@@ -399,72 +458,213 @@ function shape(key,active,arts){
  }
  if(active.road)frameRoad(groups.get('crossings'),active,cam.aspect)
  if(active.under)streetLight(active.under,groups)
- const city=inCourt(key)||arts.includes('district')||arts.includes('spire')&&key!=='assembly'
+ const neighbourhood=arts.includes('district')||arts.includes('mansour')
+ const city=inCourt(key)||neighbourhood||arts.includes('spire')&&key!=='assembly'
  tuneGlass()
  const inside=inCourt(key)||active.under||['plan','original','b1'].includes(arts[0])
  const centre=v(...active.a),floorZ=active.ground??(inside?(arts[0]==='b1'?-2.64:arts[0]==='plan'?28.83:-3.52):-.247)
  studio.exposure(centre,active.width,floorZ,city,inside)
  if(inCourt(key))scene.background=new T.Color('#95bddc')
- scene.fog=arts.includes('district')?new T.Fog('#f0ede5',key==='city'?689:393,key==='city'?1977:1530):null
+ scene.fog=neighbourhood?new T.Fog('#f0ede5',key==='city'?689:393,key==='city'?1977:1530):null
 }
 function distance(){
  return cam.position.distanceTo(controls.target)
 }
-function closeVehicle(){return ['saba','sabafront','cabside','taxis','hilux','corolla','bongo'].includes(current)}
-function lens(){
- const orbit=distance()
- // Protect centimetre-sized paint and material joints when the eye is a kilometre above grade.
- cam.near=active?.under?.238:active?.interior?.038:Math.max(.042,Math.min(191,orbit*.091,Math.max(.55,cam.position.z*.401)),Math.min(4.41,orbit*.007))
- cam.far=active?.under?1600:6200;cam.updateProjectionMatrix()
- // Leave space for the floor picker in portrait and for Arabic captions.
- const mobile=innerWidth<741
+// Camera offsets are in stage pixels. Reserve the actual control footprints
+// above and below the model, or on opposite sides of a landscape phone.
+function usableFrame(){
  const w=stage.clientWidth,h=stage.clientHeight
+ const story=$('#story'),plates=$('#plates'),see=$('#see'),controls=$('#controls')
+ let left=10,right=w-10,top=10,bottom=h-10
+ if(narrowLandscape.matches||!compact.matches){
+  const landscape=narrowLandscape.matches
+  if(!landscape&&!see.hidden)bottom=see.offsetTop-10
+  for(const item of landscape?[story,plates,see,controls]:[story,controls]){
+   if(item.hidden)continue
+   if(item.offsetLeft<w/2)left=Math.max(left,item.offsetLeft+item.offsetWidth+8)
+   else right=Math.min(right,item.offsetLeft-8)
+  }
+ }else{
+  top=story.offsetTop+story.offsetHeight+6
+  for(const item of [see,plates,controls])if(!item.hidden)bottom=Math.min(bottom,item.offsetTop-8)
+ }
+ return {width:Math.max(w*.32,right-left),height:Math.max(h*.36,bottom-top),
+         dx:(w-right-left)/2,dy:(h-bottom-top)/2}
+}
+function fitTower(group,frame,focus,aim){
+ // Look south from the avenue on tall screens. Al Rahman sits behind the
+ // mall, on the opposite side of the frame from the tower, during the sweep.
+ const aspect=frame.width/frame.height
+ const spread=T.MathUtils.clamp((aspect-.55)/.92,0,1)
+ const yaw=1.50-spread*.49
+ aim.set(Math.cos(yaw),Math.sin(yaw),.43-spread*.18).normalize()
+ const right=v(-aim.y,aim.x,0).normalize(),up=v().crossVectors(aim,right)
+ const fov=34-spread*4,tan=Math.tan(fov*Math.PI/360)
+ const X=tan*frame.width/stage.clientHeight,Y=tan*frame.height/stage.clientHeight
+ // Solve the four frustum half-planes for both distance and optical centre.
+ // Only the actual envelope and podium count, not roads or landscaping.
+ const point=v(),corners=[]
+ let l=-Infinity,r=-Infinity,t=-Infinity,b=-Infinity
+ focus.set(170,152,90)
+ for(const mesh of group.children){
+  if(!['shell','podium'].includes(mesh.userData.role))continue
+  const box=mesh.isInstancedMesh?mesh.boundingBox:mesh.geometry.boundingBox
+  mesh.updateWorldMatrix(true,false)
+  for(let i=0;i<8;i++){
+   point.set((i&1?box.max:box.min).x,(i&2?box.max:box.min).y,(i&4?box.max:box.min).z)
+   point.applyMatrix4(mesh.matrixWorld)
+   corners.push(point.clone())
+   point.sub(focus)
+   const x=point.dot(right),y=point.dot(up),z=point.dot(aim)
+   l=Math.max(l,z*X-x);r=Math.max(r,z*X+x)
+   b=Math.max(b,z*Y-y);t=Math.max(t,z*Y+y)
+  }
+ }
+ focus.addScaledVector(right,(r-l)/2).addScaledVector(up,(t-b)/2)
+ // Leave clearance for both ends of the opening sweep without changing zoom.
+ let distance=0
+ const normal=v(),vertical=v(0,0,1)
+ for(let step=-4;step<=4;step++){
+  normal.copy(aim).applyAxisAngle(vertical,sweep*step/4)
+  right.crossVectors(vertical,normal).normalize();up.crossVectors(normal,right)
+  for(const c of corners){
+   point.copy(c).sub(focus)
+   distance=Math.max(distance,point.dot(normal)+Math.max(Math.abs(point.dot(right))/X,Math.abs(point.dot(up))/Y))
+  }
+ }
+ aim.multiplyScalar(distance*1.015)
+ return fov
+}
+function closeVehicle(){return ['saba','sabafront','cabside','taxis','hilux','corolla','bongo'].includes(current)}
+let viewWidth=0,viewHeight=0,portraitUI=false,lastFov=0
+function lens(orbit){
+ // Protect centimetre-sized paint and material joints when the eye is a kilometre above grade.
+ const near=active?.under?.238:active?.interior?.038:Math.max(.042,Math.min(191,orbit*.091,Math.max(.55,cam.position.z*.401)),Math.min(4.41,orbit*.007))
+ const far=active?.under?1600:6200
+ // Leave space for the floor picker in portrait and for Arabic captions.
+ const w=viewWidth,h=viewHeight,vehicle=closeVehicle()
  // Keep horizontal vehicle clearance constant in portrait without moving the eye into a neighbouring lane.
- cam.zoom=closeVehicle()?Math.min(.99,(w/h)/2.086):1
+ const zoom=vehicle?Math.min(.99,(w/h)/2.086):1
  let dx=0,dy=0
- if(mobile&&h>w){dy=h*(closeVehicle()?.025:-.043);if(current==='city')dx=w*-.085}
- else if(!mobile&&h>460)dx=(en?-1:1)*w*(/^[ls]\d+$/.test(current)?.066:.025)
- if(closeVehicle())dx=0
+ if(active?.frame){dx=active.frame.dx;dy=active.frame.dy}
+ else if(portraitUI&&h>w){dy=h*(vehicle?.025:-.043);if(current==='city')dx=w*-.085}
+ else if(!portraitUI&&h>460)dx=(en?-1:1)*w*(/^[ls]\d+$/.test(current)?.066:.025)
+ if(vehicle)dx=0
+ // A horizontal orbit changes the view matrix but not the projection.
+ const view=cam.view
+ if(view?.enabled&&view.width===w&&view.height===h&&view.offsetX===dx&&view.offsetY===dy&&
+    Math.abs(cam.near-near)<1e-7&&cam.far===far&&cam.zoom===zoom&&cam.fov===lastFov)return
+ cam.near=near;cam.far=far;cam.zoom=zoom;lastFov=cam.fov
  cam.setViewOffset(w,h,dx,dy,w,h)
 }
-addEventListener('preview-resume',()=>image(true))
-function image(final=false){
- if(!ok||fault)return
- lens();cam.updateMatrixWorld();tuneGlass()
+function orbitLabel(){
+ const label=playing?t('إيقاف الحركة','Pause motion'):t('تشغيل الحركة','Play motion')
+ const icon=playing?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3l15 9-15 9z'
+ aria(orbitButton,label)
+ orbitButton.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+icon+'"/></svg>'+(
+  playing?t('إيقاف','Pause'):t('تحريك','Play'))
+}
+function scheduleOrbit(){
+ cancelAnimationFrame(orbitFrame);orbitFrame=0;previousTick=0
+ if(playing&&current==='tower'&&!document.hidden&&!cooldown()&&!fault&&!flyLock)
+  orbitFrame=requestAnimationFrame(orbitTick)
+}
+function orbitTick(time){
+ orbitFrame=0
+ if(!playing||fault||current!=='tower'||document.hidden||cooldown()||flyLock)return
+ orbitFrame=requestAnimationFrame(orbitTick)
+ if(!previousTick)previousTick=time
+ const elapsed=time-previousTick
+ if(elapsed<pace(32))return
+ previousTick=time
+ phase=(phase+Math.min(100,elapsed)*2*Math.PI/20000)%(2*Math.PI)
+ cam.position.copy(openingAxis).applyAxisAngle(cam.up,sweep*Math.sin(phase)).add(controls.target)
+ cam.lookAt(controls.target)
+ image(false,true)
+}
+function pauseOrbit(event){
+ if(!playing||event&&orbitButton.contains(event.target))return
+ pausedView={position:cam.position.clone(),target:controls.target.clone()}
+ playing=false;scheduleOrbit();orbitLabel();update()
+}
+orbitButton.onclick=()=>{
+ if(playing){pauseOrbit();return}
+ if(!ok||current!=='tower'||flyLock||current!==getKey())return
+ playing=true;orbitLabel()
+ if(pausedView?.position.equals(cam.position)&&pausedView.target.equals(controls.target))scheduleOrbit()
+ else cameraPose(true)
+}
+for(const event of ['pointerdown','wheel','keydown'])
+ document.addEventListener(event,pauseOrbit,{capture:true,passive:true})
+motionPreference.addEventListener('change',()=>{if(reduced())pauseOrbit()})
+function resumeView(){
+ cancelPendingFrame()
+ scheduleOrbit()
+ if(!flyLock&&!orbitFrame)image(true)
+}
+document.addEventListener('visibilitychange',resumeView)
+addEventListener('preview-rest',resumeView)
+addEventListener('preview-resume',resumeView)
+function image(final=false,cameraOnly=false){
+ if(!ok||fault||!active||!viewWidth||document.hidden||cooldown())return
+ const d=distance()
+ lens(d)
+ if(!cameraOnly||gpu.shadowMap.needsUpdate)tuneGlass()
  if(scene.fog){
-  const d=distance()
-  scene.fog.near=Math.max(298,d*(current==='city'?.953:.913))
+  scene.fog.near=Math.max(298,d*(current==='tower'?.985:current==='city'?.953:.913))
   scene.fog.far=Math.max(1128,d+722)
  }
- studio.paint(final,controls?.target)
- drawPins()
+ // The renderer updates the camera's world matrix before projecting the pins.
+ studio.paint(final,controls.target,cameraOnly||moving)
+ if(current==='tower'&&!flyLock&&!document.hidden&&!cooldown())window.modelIntro?.ready()
+ if(!flyLock&&!(onDemand&&moving))drawPins()
+}
+let lastDrag=-Infinity
+function cancelPendingFrame(){
+ if(activeFrame)cancelAnimationFrame(activeFrame)
+ activeFrame=0;clearTimeout(stillTimer)
+}
+function drawChange(time){
+ activeFrame=0
+ if(flyLock||orbitFrame||document.hidden||cooldown())return
+ if(moving&&time-lastDrag<pace(lite&&constrained?32:15)){
+  activeFrame=requestAnimationFrame(drawChange)
+  return
+ }
+ lastDrag=time
+ image(false)
+ if(!moving&&!playing)
+  stillTimer=setTimeout(()=>{if(!moving&&!flyLock&&!playing)image(true)},128)
 }
 function update(){
- if(!ok||fault||activeFrame)return
- activeFrame=requestAnimationFrame(()=>{
-  activeFrame=0
-  image(false)
-  clearTimeout(stillTimer)
-  stillTimer=setTimeout(()=>{if(!moving&&!flyLock)image(true)},128)
- })
+ // While orbiting or transitioning, the next animation tick picks up changes.
+ if(!ok||fault||!active||activeFrame||orbitFrame||flyLock||document.hidden||cooldown())return
+ clearTimeout(stillTimer)
+ activeFrame=requestAnimationFrame(drawChange)
 }
 function resize(){
  if(!ok)return
  const w=stage.clientWidth,h=stage.clientHeight
  if(!w||!h)return
- gpu.setPixelRatio(Math.min(devicePixelRatio,lite?1.26:1.65,Math.sqrt((lite?1450000:3000000)/(w*h))))
- gpu.setSize(w,h,false);cam.aspect=w/h
- studio.resize()
+ viewWidth=w;viewHeight=h;portraitUI=innerWidth<741;pinLayout=null
+ const ratio=Math.min(devicePixelRatio,lite?1.26:1.65,Math.sqrt((lite?1450000:3000000)/(w*h)))
+ const travel=lite&&constrained?Math.min(ratio,Math.max(.88,Math.min(1,Math.sqrt(480000/(w*h))))):ratio
+ cam.aspect=w/h
+ studio.resize(w,h,ratio,travel)
  update()
 }
 function cameraPose(initial){
+ cancelPendingFrame()
  const focus=v(...active.a),eye=v(...active.p)
  controls.enablePan=controls.enableZoom=!active.interior
  controls.maxPolarAngle=active.interior?Math.PI-.008:Math.PI/2-.013
  controls.rotateSpeed=active.interior?-.364:.68
  if(active.interior)focus.copy(eye).addScaledVector(v(...active.a).sub(eye).normalize(),.046)
  const aim=eye.clone().sub(focus)
- const adjustment=active.interior||active.road?1:closeVehicle()?1:/^[ls]\d+$/.test(current)?1:
+ const autoFit=current==='tower'
+ if(autoFit)active.frame=usableFrame()
+ const fov=autoFit?fitTower(visibleShell(),active.frame,focus,aim):active.zoom
+ const adjustment=autoFit||active.interior||active.road?1:closeVehicle()?1:/^[ls]\d+$/.test(current)?1:
   cam.aspect<.85&&current==='city'?Math.max(1.12,Math.min(2.05,.961/cam.aspect)):
   cam.aspect<.85&&['tower','crown','assembly','unfold','original'].includes(current)?Math.max(1.15,.724/cam.aspect):
   ['tower','crown','assembly','unfold','original'].includes(current)?Math.max(1,.63/cam.aspect):Math.max(1,Math.min(2.44,1.225/cam.aspect))
@@ -477,44 +677,57 @@ function cameraPose(initial){
  const phi1=Math.asin(aim.z/aim.length())
  const FOV=cam.fov,base=controls.target.clone()
  const t=++animate
- const ms=initial||reduced()||active.interior?0:Math.min(2010,Math.max(690,580+326*Math.abs(theta)+focus.distanceTo(base)*1.3+Math.abs(Math.log(d/Math.max(1,max0)))*224))
+ const ms=initial||reduced()||active.interior?0:onDemand?420:Math.min(2010,Math.max(690,580+326*Math.abs(theta)+focus.distanceTo(base)*1.3+Math.abs(Math.log(d/Math.max(1,max0)))*224))
  flyLock=true;pins.style.opacity=0;controls.enabled=false
  controls.minDistance=active.interior?.046:.88;controls.maxDistance=active.interior?.046:active.road?4270:3100
+ let last=-Infinity
  const go=time=>{
   if(t!==animate||!ok)return
+  if(onDemand&&time-mark<ms&&time-last<pace(32)){requestAnimationFrame(go);return}
+  last=time
   const f=ms===0?1:T.MathUtils.clamp((time-mark)/ms,0,1),u=f*f*f*(f*(f*6-15)+10)
   const a=th0+theta*u,b=T.MathUtils.lerp(phi0,phi1,u)
   const ease=Math.min(.37,base.distanceTo(focus)/830)
   const r=T.MathUtils.lerp(max0,d,u)*(1+ease*Math.sin(u*Math.PI))
-  cam.fov=T.MathUtils.lerp(FOV,active.zoom,u)
+  cam.fov=T.MathUtils.lerp(FOV,fov,u)
   controls.target.lerpVectors(base,focus,u)
   cam.position.set(r*Math.cos(b)*Math.cos(a),r*Math.cos(b)*Math.sin(a),r*Math.sin(b)).add(controls.target)
   cam.lookAt(controls.target)
   if(f<1){
    image(false);requestAnimationFrame(go)
   }else{
-   flyLock=false;controls.enabled=true;controls.update()
+   controls.enabled=true;controls.update();flyLock=false
    pins.style.opacity=show?1:0
-   image(true)
+   image(!playing)
    if(current===getKey())$('#loading').hidden=true
+   if(playing){
+    openingAxis.copy(cam.position).sub(controls.target)
+    phase=0;scheduleOrbit()
+   }
   }
  }
  go(mark)
 }
 async function showPlace(key,initial=false){
+ if(key!=='tower')window.modelIntro?.cancel()
  const prior=current,token=++job
  if(!ok)return
+ if(playing)pauseOrbit()
  ++animate
  if(/^[ls]\d+$/.test(key)){
   level=Number(key.slice(1));fitted=key[0]==='s'&&level>=5
  }
  const arts=layers(key)
+ wanted=arts
  if(arts.some(name=>!groups.has(name)))$('#loading').hidden=false
  try{
-  // For a direct project entry, make the building interactive before the wider city.
+  // Open the compact building and neighbourhood together. In full mode stream the district afterwards.
   const firstModel=!prior&&key==='tower'
-  const primary=firstModel?arts.slice(0,2):arts
-  if(firstModel)await Promise.all(primary.map(have))
+  const primary=firstModel&&!onDemand?arts.slice(0,2):arts
+  if(firstModel){
+   window.modelIntro?.begin(primary)
+   await Promise.all(primary.map(have))
+  }
   else for(const id of primary){
    await have(id)
    if(token!==job)return
@@ -522,6 +735,7 @@ async function showPlace(key,initial=false){
   if(token!==job)return
   if(places[key]?.under){await references();if(token!==job)return}
   current=key;active=describe(key);syncBack()
+  playing=firstModel&&!reduced()
   buttonState(key);shape(key,active,primary)
   if(prior&&(inCourt(prior)||inCourt(key)||places[prior]?.under||active.under)&&!reduced())canvas.animate([{opacity:.26},{opacity:1}],{duration:270,easing:'ease-out'})
   cameraPose(initial||!prior||places[prior]?.under||inCourt(prior)||(/^([ls])\d+$/.test(key)&&/^[ls]\d+$/.test(prior)&&Math.abs(+key.slice(1)- +prior.slice(1))>3))
@@ -543,10 +757,9 @@ function syncBack(){
  const toTour=q.has('home')?'../?lang='+(en?'en':'ar')+'#work':viaRoad?fromRoad(q,en):urlFor(views[q.get('from')]?q.get('from'):'skysite')
  $('.identity').href=toTour
  const at=location.hash.slice(1)
- const spawn=walkFor(at)
- $('#explore').title=t('امشِ داخل المشروع','Walk through the project')
+ $('#explore').title=t('ابدأ المشي من المدخل الرئيسي','Walk from the main entrance')
  $('#explore').setAttribute('aria-label',$('#explore').title)
- $('#explore').href=walkURL(spawn,en,/^[ls][0-9]{1,2}$/.test(at)?'l'+Number(at.slice(1)):views[places[at]?.photo]?places[at].photo:'')
+ $('#explore').href=walkURL('tower',en,/^[ls][0-9]{1,2}$/.test(at)?'l'+Number(at.slice(1)):views[places[at]?.photo]?places[at].photo:'')
  $('#return').href=prev?'#'+prev:toTour
  $('#backText').textContent=prev||q.has('from')||viaRoad?t('رجوع','Back'):q.has('home')?t('المشاريع','Projects'):t('الجولة','Tour')
  $('#return').setAttribute('aria-label',$('#backText').textContent)
@@ -572,6 +785,7 @@ function zoomBy(n){
  controls.update();update()
 }
 function failure(error){
+ window.modelIntro?.cancel()
  console.warn('3D preview',error)
  fault=true;$('#loading').hidden=true
  $('#fallback').hidden=false
@@ -585,7 +799,6 @@ function selectIndex(n){
  const index=T.MathUtils.clamp(n,0,survey.length-1)
  visit((fitted&&index>=5?'s':'l')+index)
 }
-import {beforeScene} from './preview-heat.js?v=2'
 async function init(){
  await beforeScene()
  translate()
@@ -602,19 +815,30 @@ async function init(){
   controls.panSpeed=.53;controls.screenSpacePanning=true
   controls.update()
   controls.addEventListener('change',()=>{if(!flyLock)update()})
-  controls.addEventListener('start',()=>{moving=true})
-  controls.addEventListener('end',()=>{moving=false;update()})
+  controls.addEventListener('start',()=>{moving=true;if(onDemand)pins.style.visibility='hidden'})
+  controls.addEventListener('end',()=>{moving=false;pins.style.visibility='';update()})
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();failure('GPU')})
   canvas.addEventListener('webglcontextrestored',()=>location.reload())
   ok=true
   resize()
-  let rt
+  const overlayResize=new ResizeObserver(()=>{
+   pinLayout=null
+   if(active&&!fault&&!moving&&!playing&&!flyLock&&!document.hidden)drawPins()
+  })
+  for(const el of pinObstacles)overlayResize.observe(el)
+  let rt,lastWidth=stage.clientWidth,lastHeight=stage.clientHeight
   new ResizeObserver(()=>{
    if(!ok||fault)return
+   if(lastWidth===stage.clientWidth&&lastHeight===stage.clientHeight)return
+   const toolbarOnly=lastWidth===stage.clientWidth&&Math.abs(lastHeight-stage.clientHeight)<128
+   lastWidth=stage.clientWidth;lastHeight=stage.clientHeight
    resize()
+   // A mobile browser expanding its address bar must not undo a pinch or pan.
+   if(toolbarOnly&&!playing&&!rt)return
    clearTimeout(rt)
    rt=setTimeout(()=>{
-    if(!active)return
+    rt=0
+    if(!active||moving||current!==getKey())return
     if(/^[ls]\d+$/.test(current))shape(current,active,layers(current))
     cameraPose(true)
    },220)
@@ -629,7 +853,11 @@ $('#lang').onclick=()=>{
  if(en)u.searchParams.set('en','1')
  history.replaceState(history.state,'',u)
  translate()
- if(current){active=describe(current);buttonState(current);shape(current,active,layers(current));update()}
+ if(current){
+  active=describe(current);buttonState(current);shape(current,active,layers(current))
+  if(current==='tower')active.frame=usableFrame()
+  update()
+ }
  if(fault)failure('WebGL')
 }
 $('#reset').onclick=()=>{if(current)cameraPose(false)}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useI18n, pick } from "../lib/i18n.jsx";
 import { asset } from "../lib/api.js";
+import PhotoReel from "./PhotoReel.jsx";
 import { features, model, walk, photos, icons } from "../tours.js";
 
 export function Icon({ name }) {
@@ -8,25 +9,25 @@ export function Icon({ name }) {
 }
 
 function Download({ href }) {
-  const { isAr } = useI18n();
-  return href && <a className="book-link" href={href} target="_blank" rel="noopener noreferrer">
+  const { isAr, lang } = useI18n();
+  return href && <a className="book-link" href={href.endsWith('/Mohammad-Taqi-Portfolio.pdf') ? asset('/portfolio/?lang='+lang) : href} target="_blank" rel="noopener noreferrer">
     <Icon name="download" />{isAr ? "ملف الأعمال" : "Portfolio"} <bdi>PDF</bdi>
   </a>;
 }
 
-export function Navigation({ settings, other }) {
+export function Navigation({ settings, other, nafas }) {
   const { isAr, setLang } = useI18n();
   const [menu, setMenu] = useState(false);
   const [current, setCurrent] = useState("");
   const nav = useRef(null), trigger = useRef(null);
-  const links = [["work","المشاريع","Projects"], ...(other ? [["other","مشاريع أخرى","Other projects"]] : []), ["about","عنّي","About"]];
+  const links = [["work","العمارة","Architecture"], ...(nafas ? [["nafas","نَفَس","Nafas"]] : []), ...(other ? [["other","البرمجة","Software"]] : []), ["about","عنّي","About"]];
   useEffect(() => {
-    const sections = ["work","other","about","contact"].map(id => document.getElementById(id)).filter(Boolean);
+    const sections = ["work","nafas","studies","other","about","contact"].map(id => document.getElementById(id)).filter(Boolean);
     let frame;
     const locate = () => {
       frame = null;
       const active = sections.filter(section => section.getBoundingClientRect().top <= window.innerHeight * .33).at(-1);
-      setCurrent(window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 3 ? "contact" : active?.id || "");
+      setCurrent(window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 3 ? "contact" : active?.id==="studies" ? "work" : active?.id || "");
     };
     const refresh = () => { if (!frame) frame = requestAnimationFrame(locate); };
     // The anchor may have arrived before the portfolio data.
@@ -77,11 +78,7 @@ export function Navigation({ settings, other }) {
   return <nav className="folio-nav" ref={nav} aria-label={isAr ? "التنقّل الرئيسي" : "Main navigation"}>
     <div className="folio-wrap folio-top" onClick={e => { if (e.target.closest("a")) setMenu(false); }}>
       <a href="#top" className="folio-brand">
-        <svg width="40" height="44" viewBox="0 0 40 44" fill="none" aria-hidden="true">
-          <path d="M2 40V20C2 10 9.8 2 20 2S38 10 38 20V40H30V20A10 10 0 0 0 10 20V40Z" fill="currentColor"/>
-          <path d="M16 40V20a4 4 0 0 1 8 0v20Z" fill="var(--clay)" />
-        </svg>
-        <span>{isAr ? "محمد تقي" : settings.ownerName}<small>{isAr ? "معماري  ·  بغداد" : "Architect  ·  Baghdad"}</small></span>
+        <span dir="ltr">mhmdtaqi<span>.me</span></span>
       </a>
       <button className="folio-menu-toggle" ref={trigger} type="button" aria-expanded={menu} aria-controls="folio-menu" aria-label={isAr ? "القائمة" : "Menu"} onClick={() => setMenu(!menu)}><Icon name={menu ? "close" : "menu"}/></button>
       <div id="folio-menu" className="folio-navlinks" data-active={menu}>
@@ -97,87 +94,113 @@ export function Navigation({ settings, other }) {
   </nav>;
 }
 
-export function Courtyard({ settings }) {
-  const { isAr, lang } = useI18n();
+
+function Socials({links}) {
+  return <div className="socials" dir="ltr">
+    {["instagram", "linkedin", "github"].map(network => links?.[network] &&
+      <a key={network} href={links[network]} target="_blank" rel="noopener noreferrer">
+        <Icon name={network}/>{{instagram:"Instagram",linkedin:"LinkedIn",github:"GitHub"}[network]}
+      </a>)}
+  </div>;
+}
+
+export function Intro({ settings }) {
+  const { lang } = useI18n();
   const [failed, setFailed] = useState(false);
-  const headline = settings.hero?.[lang] || settings.hero?.en || settings.ownerName;
-  // Split only this particular slogan. Custom editor text stays intact.
-  const parts = headline.match(/^(العمل هو|The work is) (الحوش\.?|the courtyard\.?)$/);
-  const photo = <span className="portrait">
-    <span className="portrait-frame">
-      {failed ? <span className="monogram">MT</span> :
-      <picture>
-        {!settings.portrait && <source type="image/webp" srcSet={asset("/img/portrait-640.webp")}/>}
-        <img width="640" height="440" src={settings.portrait || asset("/img/portrait-960.jpg")} alt={isAr ? "محمد تقي" : settings.ownerName} fetchpriority="high" onError={() => setFailed(true)} />
-      </picture>}
-    </span>
-  </span>;
-  return <header className="courtyard" id="portfolio">
-    <div aria-hidden="true" className="draft draft-tower"></div>
-    <div aria-hidden="true" className="draft draft-hospital"></div>
-    <div className={"headline" + (parts ? "" : " custom-heading")}>
-      <h1 className="sr-only">{headline}</h1>
-      {parts && <span className="title-start" aria-hidden="true">{parts[1]}</span>}
-      {photo}
-      <span className="title-end" aria-hidden="true">{parts ? parts[2] : headline}</span>
+  const name = settings.hero?.[lang] || settings.ownerName;
+  return <header className="intro" id="portfolio">
+    <a className="drawing drawing-tower" href={"/plans/?lang="+lang+"#tower/ground"}
+      aria-label={lang==="ar" ? "مخططات برج الزمن" : "Tower of Time floor plans"}/>
+    <a className="drawing drawing-spine" href={"/plans/?lang="+lang+"#hospital/ground"}
+      aria-label={lang==="ar" ? "مخططات مستشفى العمود الفقري" : "Spine Hospital floor plans"}/>
+    <div className="portrait">
+      {failed ? <span>MT</span> :
+      <img width="640" height="440" src={settings.portrait || asset("/img/portrait-640.webp")} alt="" fetchpriority="high" onError={() => setFailed(true)}/>}
     </div>
+    <h1>{name}</h1>
     <p>{settings.heroLead?.[lang] || settings.heroLead?.en}</p>
+    <Socials links={settings.links}/>
   </header>;
 }
 
-export function TourPicker({ projects }) {
+// Keep touch devices free of background WebGL contexts, even in landscape.
+function useDesktop() {
+  const [desktop, setDesktop] = useState(false);
+  useEffect(() => {
+    const wide = matchMedia("(min-width: 960px) and (pointer:fine) and (hover:hover)");
+    const update = () => setDesktop(wide.matches && !navigator.connection?.saveData);
+    update();
+    wide.addEventListener("change",update);
+    navigator.connection?.addEventListener?.("change",update);
+    return () => {
+      wide.removeEventListener("change",update);
+      navigator.connection?.removeEventListener?.("change",update);
+    };
+  }, []);
+  return desktop;
+}
+
+export function TourPicker({ projects, playback }) {
   const { lang, isAr: ar } = useI18n();
-  const [paused, setPaused] = useState(false);
-  const [images, setImages] = useState(() => new URLSearchParams(location.search).get("view") === "photos");
+  const desktop = useDesktop();
+  const { paused, toggle:toggleMotion } = playback;
+  const [images, setImages] = useState(() => new URLSearchParams(location.search).get("view") !== "3d");
+  const [supported, setSupported] = useState(() => typeof WebGL2RenderingContext !== "undefined" && typeof DecompressionStream !== "undefined");
+  const canPreview = desktop && supported;
+  const live = canPreview && !images;
   const setPreview = photos => {
     const url = new URL(location.href);
     if (photos) url.searchParams.set("view","photos");
-    else url.searchParams.delete("view");
+    else url.searchParams.set("view","3d");
     history.replaceState(history.state,"",url);
     setImages(photos);
   };
-  const [supported, setSupported] = useState(() => typeof WebGL2RenderingContext !== "undefined" && typeof DecompressionStream !== "undefined" && !navigator.connection?.saveData);
   useEffect(() => {
-    const fallback = () => setSupported(false);
-    document.addEventListener("portfolio-model-error", fallback);
-    return () => document.removeEventListener("portfolio-model-error", fallback);
-  }, []);
-  useEffect(() => { document.dispatchEvent(new Event("portfolio-motion")); }, [paused, images, supported]);
+    if (!live) return;
+    let active = true;
+    const fallback = () => { if (active) setSupported(false); };
+    document.addEventListener("portfolio-model-error",fallback);
+    import(/* @vite-ignore */ asset("/spin.js?v=79")).catch(fallback);
+    return () => {
+      active = false;
+      document.removeEventListener("portfolio-model-error",fallback);
+    };
+  }, [live]);
+  useEffect(() => {
+    document.dispatchEvent(new Event("portfolio-motion"));
+  }, [paused,live]);
   const control = paused ? (ar ? "تشغيل الحركة" : "Play motion") : (ar ? "إيقاف الحركة" : "Pause motion");
   return <section id="work" className="folio-wrap" aria-labelledby="projects-title">
-    <div id="model" data-images={images || !supported}>
+    <div id="model" data-images={!live}>
       <div className="projects-heading">
-        <h2 id="projects-title">{ar ? "مشاريع مختارة" : <><span>Selected </span>projects</>}</h2>
-        <i className="rule"/>
-        {supported && <div className="view-controls">
-          <div className="switch-view" role="group" aria-label={ar ? "طريقة عرض المشروعين" : "Project preview style"}>
-            <button type="button" aria-pressed={!images} onClick={() => setPreview(false)}><Icon name="cube"/><bdi dir="ltr">3D</bdi></button>
+        <h2 id="projects-title">{ar ? "مشاريع معمارية" : "Architecture"}</h2>
+        <div className="view-controls">
+          <button type="button" aria-pressed={paused} title={control} aria-label={control} className="project-motion" onClick={toggleMotion}><Icon name={paused ? "play" : "pause"}/></button>
+          {canPreview && <div className="switch-view" role="group" aria-label={ar ? "طريقة المعاينة" : "Preview style"}>
+            <button type="button" aria-pressed={live} onClick={() => setPreview(false)}><Icon name="cube"/><bdi dir="ltr">3D</bdi></button>
             <button type="button" aria-pressed={images} onClick={() => setPreview(true)}><Icon name="photo"/>{ar ? "صور" : "Photos"}</button>
-          </div>
-          <button type="button" aria-pressed={paused} disabled={images} title={control} aria-label={control} className="project-motion" onClick={() => setPaused(!paused)}><Icon name={paused ? "play" : "pause"}/></button>
-        </div>}
+          </div>}
+        </div>
       </div>
       <div className="project-pair">{features.map(f => {
         const p = projects.find(p => p.id === f.id);
         if (!p) return null;
         const name = pick(ar,p.title,p.titleAr);
-        return <article key={f.key} className="project-card" aria-labelledby={f.key+"-name"}>
+        return <article key={f.key} className={"project-card "+f.key} aria-labelledby={f.key+"-name"}>
           <a className="project-open" href={model(f,ar)} aria-label={ar ? "افتح مجسّم "+name+" 3D" : "Open 3D model of "+name}>
-            <div className="project-poster" data-orbit={f.key}>
-              <img src={p.cover || p.renders[0].url} alt="" decoding="async"/>
+            <div className="project-poster" data-orbit={live ? f.key : undefined}>
+              <PhotoReel project={p} group={f.key} paused={live || paused}/>
+              <span className="place"><Icon name="pin"/>{f.district[ar ? 1 : 0]}{ar ? "، بغداد" : ", Baghdad"}</span>
             </div>
             <div className="project-caption">
-              <div>
-                <div className="project-location"><bdi dir="ltr">{p.index}</bdi>{f.district[ar ? 1 : 0]}</div>
-                <h3 id={f.key+"-name"}>{name}</h3>
-              </div>
-              <span className="project-go"><Icon name="cube"/>{ar ? "افتح المجسّم" : "Open 3D"}</span>
+              <h3 id={f.key+"-name"}>{name}</h3>
+              <span className="project-go"><Icon name="cube"/>{ar ? "المجسّم" : "View"} <bdi dir="ltr">3D</bdi></span>
             </div>
           </a>
           <div className="project-actions">
-            <a href={walk(f,ar)} aria-label={ar ? "امشِ في "+name : "Walk through "+name}><Icon name="walk"/>{ar ? "امشِ بالداخل" : "Walk inside"}</a>
+            <a href={walk(f,ar)} aria-label={ar ? "ابدأ المشي من المدخل الرئيسي في "+name : "Walk from the main entrance of "+name}><Icon name="walk"/>{ar ? "جولة مشي" : "Walk inside"}</a>
             <a href={"/plans/?lang="+lang+"#"+f.key+"/ground"} aria-label={ar ? "مخططات "+name : name+" plans"}><Icon name="plan"/>{ar ? "المخططات" : "Plans"}</a>
-            <a href={photos(f,ar)} aria-label={ar ? "صور "+name : "Photos of "+name}><Icon name="photo"/>{ar ? "معرض الصور" : "Gallery"}</a>
+            <a href={photos(f,ar)} aria-label={ar ? "صور "+name : "Photos of "+name}><Icon name="photo"/>{ar ? "الصور" : "Gallery"}</a>
           </div>
         </article>;
       })}</div>
@@ -192,6 +215,8 @@ export function Profile({ settings, tower }) {
     <div className="bio-copy">
       <h2>{isAr ? "عنّي" : "About me"}</h2>
       <p>{settings.about?.[lang] || settings.about?.en}</p>
+      <p>{isAr ? <>فزت مع فريقي بالمركز الأول في مسابقة <bdi>DevSprint 2025</bdi> برعاية وزارة الشباب والرياضة، عن مشروع <a href="https://github.com/mhmdTaqi-code/streamix" target="_blank" rel="noreferrer">Streamix</a>، منصّة تجمع البث المباشر والمحادثات واجتماعات الفيديو والألعاب الجماعية.</> :
+        <>My team won first place at DevSprint 2025, sponsored by Iraq’s Ministry of Youth and Sports. We built <a href="https://github.com/mhmdTaqi-code/streamix" target="_blank" rel="noreferrer">Streamix</a> for live streaming, chat, video meetings and multiplayer games.</>}</p>
       <Download href={settings.cvUrl}/>
     </div>
     {image && <a className="interior" href={"/review/?lang="+lang+"#tower/spine"}>

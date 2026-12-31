@@ -1,0 +1,496 @@
+{
+  "nafas": {
+    "titleAr": "نَفَس",
+    "title": "Nafas",
+    "districtAr": "الرصافة",
+    "district": "Al Rusafa",
+    "descriptionAr": "يمتدّ المشروع قرابة ٩٥٠ متراً بين جسرين في الرصافة. تربط أروقة السوق وأفنيته شارع الرشيد بحدائق الكورنيش ومركز التراث الثقافي على ضفّة دجلة.",
+    "description": "Along 950 metres of the Rusafa riverfront, shaded markets and courtyards link Al Rashid Street to the gardens and cultural heritage centre on the Tigris.",
+    "creditAr": "مشروع جماعي · جامعة النهرين",
+    "credit": "Team project · Al-Nahrain University",
+    "renders": [
+      {
+        "id": "site",
+        "url": "/img/projects/nafas/site.webp",
+        "thumb": "/img/projects/nafas/site-thumb.webp",
+        "small": "/img/projects/nafas/site-mobile.webp",
+        "labelAr": "نَفَس من دجلة",
+        "label": "Nafas from the Tigris",
+        "captionAr": "مسارات مظلّلة تتّسع إلى أفنية بين شارع الرشيد وضفّة دجلة. يطلّ المركز الثقافي على النهر من شرفات متدرّجة.",
+        "caption": "Shaded passages open onto courtyards between Al Rashid Street and the Tigris. The cultural centre steps down to the river."
+      },
+      {
+        "id": "waterfront",
+        "url": "/img/projects/nafas/view-1372.webp",
+        "thumb": "/img/projects/nafas/view-1372-thumb.webp",
+        "small": "/img/projects/nafas/view-1372-mobile.webp",
+        "labelAr": "الضفّة من النهر",
+        "label": "From the water",
+        "captionAr": "تنزل المصاطب من الحدائق إلى الممشى المحاذي لدجلة.",
+        "caption": "Garden terraces descend to the promenade along the Tigris."
+      },
+      {
+        "id": "arcade",
+        "url": "/img/projects/nafas/view-1402.webp",
+        "thumb": "/img/projects/nafas/view-1402-thumb.webp",
+        "small": "/img/projects/nafas/view-1402-mobile.webp",
+        "labelAr": "رواق الطابوق",
+        "label": "Brick arcade",
+        "captionAr": "تستمرّ شبكة التظليل فوق الرواق وتلتقي بالأعمدة عند زاوية المبنى.",
+        "caption": "The shade lattice meets the columns at the corner of the arcade."
+      },
+      {
+        "id": "corner",
+        "url": "/img/projects/nafas/view-1196.webp",
+        "thumb": "/img/projects/nafas/view-1196-thumb.webp",
+        "small": "/img/projects/nafas/view-1196-mobile.webp",
+        "labelAr": "زاوية الرواق",
+        "label": "Arcade corner",
+        "captionAr": "تلتقي واجهتان عند رواق يفتح على فسحة للمشاة.",
+        "caption": "Two façades meet at an arcade opening onto a pedestrian square."
+      },
+      {
+        "id": "canopy",
+        "url": "/img/projects/nafas/view-284.webp",
+        "thumb": "/img/projects/nafas/view-284-thumb.webp",
+        "small": "/img/projects/nafas/view-284-mobile.webp",
+        "labelAr": "تحت المظلّة",
+        "label": "Under the canopy",
+        "captionAr": "تُلقي الشبكة الخفيفة بظلال متقاطعة على الواجهات والأرضية.",
+        "caption": "The lightweight lattice casts shifting patterns across the walls and paving."
+      },
+      {
+        "id": "lawn",
+        "url": "/img/projects/nafas/view-288.webp",
+        "thumb": "/img/projects/nafas/view-288-thumb.webp",
+        "small": "/img/projects/nafas/view-288-mobile.webp",
+        "labelAr": "الفناء الأخضر",
+        "label": "Green court",
+        "captionAr": "يمتدّ شريط أخضر بين صفّين من الأروقة.",
+        "caption": "A strip of lawn runs between two arcades."
+      },
+      {
+        "id": "fountain",
+        "url": "/img/projects/nafas/view-1343.webp",
+        "thumb": "/img/projects/nafas/view-1343-thumb.webp",
+        "small": "/img/projects/nafas/view-1343-mobile.webp",
+        "labelAr": "فناء الماء",
+        "label": "Fountain court",
+        "captionAr": "تلتفّ المقاعد حول حوض الماء تحت ظلال الأشجار والأروقة.",
+        "caption": "Seats surround a pool beneath trees and arcades."
+      },
+      {
+        "id": "shade",
+        "url": "/img/projects/nafas/view-1199.webp",
+        "thumb": "/img/projects/nafas/view-1199-thumb.webp",
+        "small": "/img/projects/nafas/view-1199-mobile.webp",
+        "labelAr": "باحة داخلية",
+        "label": "Inner courtyard",
+        "captionAr": "تحيط الباحة المزروعة بمقاعد تحت السقف الشبكي.",
+        "caption": "A planted courtyard shelters seats under a latticed roof."
+      },
+      {
+        "id": "brick",
+        "url": "/img/projects/nafas/view-1404.webp",
+        "thumb": "/img/projects/nafas/view-1404-thumb.webp",
+        "small": "/img/projects/nafas/view-1404-mobile.webp",
+        "labelAr": "واجهة السوق",
+        "label": "Market façade",
+        "captionAr": "تخفّف فتحات الطابوق ضوء الشمس عند الشرفات المطلة على الساحة.",
+        "caption": "Perforated brick screens temper sunlight on the balconies facing the square."
+      },
+      {
+        "id": "screen",
+        "url": "/img/projects/nafas/view-1358.webp",
+        "thumb": "/img/projects/nafas/view-1358-thumb.webp",
+        "small": "/img/projects/nafas/view-1358-mobile.webp",
+        "labelAr": "المشبّكات",
+        "label": "Screen walls",
+        "captionAr": "تتكرّر فتحات الطابوق في جدار الدرج عند مدخل السوق.",
+        "caption": "A perforated brick stair enclosure marks the market entrance."
+      },
+      {
+        "id": "gallery",
+        "url": "/img/projects/nafas/view-639.webp",
+        "thumb": "/img/projects/nafas/view-639-thumb.webp",
+        "small": "/img/projects/nafas/view-639-mobile.webp",
+        "labelAr": "الشرفات الداخلية",
+        "label": "Stacked galleries",
+        "captionAr": "تطلّ الأروقة العلوية على ممرّات المشاة من خلف الأعمدة والنباتات.",
+        "caption": "Upper galleries overlook pedestrian paths through columns and planting."
+      },
+      {
+        "id": "lane",
+        "url": "/img/projects/nafas/lane.webp",
+        "thumb": "/img/projects/nafas/lane-thumb.webp",
+        "small": "/img/projects/nafas/lane-mobile.webp",
+        "labelAr": "الممرّ المظلّل",
+        "label": "The shaded passage",
+        "captionAr": "تربط ممرّات المشاة بين أفنية متعاقبة على الطريق إلى النهر.",
+        "caption": "A series of planted courts links the pedestrian route to the river."
+      },
+      {
+        "id": "square",
+        "url": "/img/projects/nafas/square.webp",
+        "thumb": "/img/projects/nafas/square-thumb.webp",
+        "small": "/img/projects/nafas/square-mobile.webp",
+        "labelAr": "فسحة السوق",
+        "label": "Market square",
+        "captionAr": "يتّسع الممرّ عند الأشجار، وتحيط به مصاطب الجلوس والأروقة.",
+        "caption": "A shaded route widens around trees, framed by low seating and shopfronts."
+      },
+      {
+        "id": "roof",
+        "url": "/img/projects/nafas/view-1353.webp",
+        "thumb": "/img/projects/nafas/view-1353-thumb.webp",
+        "small": "/img/projects/nafas/view-1353-mobile.webp",
+        "labelAr": "فوق المظلّات",
+        "label": "Above the canopies",
+        "captionAr": "تقترب حدائق الأسطح من مستوى المظلّات التي تغطي الممرات.",
+        "caption": "Planted roofs meet the canopy line above the passages."
+      },
+      {
+        "id": "walkway",
+        "url": "/img/projects/nafas/view-1382.webp",
+        "thumb": "/img/projects/nafas/view-1382-thumb.webp",
+        "small": "/img/projects/nafas/view-1382-mobile.webp",
+        "labelAr": "ممشى دجلة",
+        "label": "Tigris promenade",
+        "captionAr": "يمرّ المسار بمحاذاة الرواق، بين أحواض الزرع وصفوف النخيل.",
+        "caption": "The promenade follows the arcade between planting beds and palms."
+      },
+      {
+        "id": "landscape",
+        "url": "/img/projects/nafas/view-1295.webp",
+        "thumb": "/img/projects/nafas/view-1295-thumb.webp",
+        "small": "/img/projects/nafas/view-1295-mobile.webp",
+        "labelAr": "حدائق السطح",
+        "label": "Roof gardens",
+        "captionAr": "تلتقي الممرات فوق السقف المزروع، وتربط المدينة بمصاطب النهر.",
+        "caption": "Paths across the planted roof lead from the city to the river terraces."
+      },
+      {
+        "id": "pavilion",
+        "url": "/img/projects/nafas/view-1385.webp",
+        "thumb": "/img/projects/nafas/view-1385-thumb.webp",
+        "small": "/img/projects/nafas/view-1385-mobile.webp",
+        "labelAr": "الجناح النهري",
+        "label": "River pavilion",
+        "captionAr": "يظهر السقف المزروع فوق الواجهة الزجاجية من الجهة المقابلة للنهر.",
+        "caption": "From across the water, a planted roof rises above the glazed river façade."
+      },
+      {
+        "id": "steps",
+        "url": "/img/projects/nafas/view-1388.webp",
+        "thumb": "/img/projects/nafas/view-1388-thumb.webp",
+        "small": "/img/projects/nafas/view-1388-mobile.webp",
+        "labelAr": "حافّة الماء",
+        "label": "Water’s edge",
+        "captionAr": "يمتدّ السقف فوق الدرجات الحجرية عند طرف الجناح.",
+        "caption": "The projecting roof shades the stone steps at the end of the pavilion."
+      },
+      {
+        "id": "outlook",
+        "url": "/img/projects/nafas/view-1298.webp",
+        "thumb": "/img/projects/nafas/view-1298-thumb.webp",
+        "small": "/img/projects/nafas/view-1298-mobile.webp",
+        "labelAr": "إطلالة دجلة",
+        "label": "River outlook",
+        "captionAr": "تطلّ جلسات الحديقة على امتداد دجلة والجسر.",
+        "caption": "Garden seating faces the river and the bridge."
+      },
+      {
+        "id": "lawns",
+        "url": "/img/projects/nafas/view-1300.webp",
+        "thumb": "/img/projects/nafas/view-1300-thumb.webp",
+        "small": "/img/projects/nafas/view-1300-mobile.webp",
+        "labelAr": "مسطّحات الحديقة",
+        "label": "Garden lawns",
+        "captionAr": "تفصل الممرّات بين مساحات العشب وأحواض الأزهار.",
+        "caption": "Paths divide the lawns and flower beds."
+      },
+      {
+        "id": "seating",
+        "url": "/img/projects/nafas/view-1302.webp",
+        "thumb": "/img/projects/nafas/view-1302-thumb.webp",
+        "small": "/img/projects/nafas/view-1302-mobile.webp",
+        "labelAr": "جلسات الكورنيش",
+        "label": "Garden seating",
+        "captionAr": "تتوزّع المقاعد على المصاطب بمحاذاة أحواض الزرع.",
+        "caption": "Benches line planted beds on the terraced bank."
+      },
+      {
+        "id": "terrace",
+        "url": "/img/projects/nafas/terrace.webp",
+        "thumb": "/img/projects/nafas/terrace-thumb.webp",
+        "small": "/img/projects/nafas/terrace-mobile.webp",
+        "labelAr": "مصاطب الضفّة",
+        "label": "River terraces",
+        "captionAr": "تتدرج الجلسات من الرواق إلى الماء، ويمرّ فوقها جسر تحميه مظلّة مخرّمة.",
+        "caption": "A covered footbridge crosses above the stepped seating along the water."
+      },
+      {
+        "id": "court",
+        "url": "/img/projects/nafas/court.webp",
+        "thumb": "/img/projects/nafas/court-thumb.webp",
+        "small": "/img/projects/nafas/court-mobile.webp",
+        "labelAr": "فناء المركز الثقافي",
+        "label": "Cultural centre courtyard",
+        "captionAr": "يؤطّر الرواق المظلّل مشهد البوّابة والفناء المزروع بالنخيل.",
+        "caption": "The shaded gallery frames the entrance arch across a palm court."
+      },
+      {
+        "id": "hall",
+        "url": "/img/projects/nafas/hall.webp",
+        "thumb": "/img/projects/nafas/hall-thumb.webp",
+        "small": "/img/projects/nafas/hall-mobile.webp",
+        "labelAr": "القاعة الداخلية",
+        "label": "Inner hall",
+        "captionAr": "يسقط الضوء من السقف الزجاجي على الممرات المحيطة بالقاعة.",
+        "caption": "Daylight filters through the roof into the galleries around the hall."
+      },
+      {
+        "id": "elevation",
+        "url": "/img/projects/nafas/elevation.webp",
+        "thumb": "/img/projects/nafas/elevation-thumb.webp",
+        "small": "/img/projects/nafas/elevation-mobile.webp",
+        "labelAr": "واجهة المركز الثقافي",
+        "label": "Cultural centre elevation",
+        "captionAr": "يظهر المدخل بين الرواق الأفقي وتدرّج طوابق المركز.",
+        "caption": "A tall arch marks the entrance between the low arcade and the stepped upper floors."
+      },
+      {
+        "id": "axo",
+        "url": "/img/projects/nafas/axo.webp",
+        "thumb": "/img/projects/nafas/axo-thumb.webp",
+        "small": "/img/projects/nafas/axo-mobile.webp",
+        "labelAr": "من الرشيد إلى دجلة",
+        "label": "Al Rashid Street to the Tigris",
+        "captionAr": "يمتدّ المشروع قرابة ٩٥٠ متراً بين الجسرين، وتتخلّله ممرّات تصل المدينة بالماء.",
+        "caption": "The site spans about 950 metres between two bridges. Side passages reconnect the street to the water."
+      }
+    ],
+    "plans": [
+      {
+        "id": "board",
+        "kind": "board",
+        "url": "/img/projects/nafas/sheet-board.webp",
+        "thumb": "/img/projects/nafas/sheet-board-thumb.webp",
+        "labelAr": "البانوراما النهائية · اللوحات الست",
+        "label": "Final panorama · all six panels"
+      },
+      {
+        "id": "plate1",
+        "kind": "board",
+        "url": "/img/projects/nafas/sheet-plate1.webp",
+        "thumb": "/img/projects/nafas/sheet-plate1-thumb.webp",
+        "labelAr": "01 · الدراسات الحضرية والبيئية",
+        "label": "01 · Urban and environmental studies"
+      },
+      {
+        "id": "plate2",
+        "kind": "board",
+        "url": "/img/projects/nafas/sheet-plate2.webp",
+        "thumb": "/img/projects/nafas/sheet-plate2-thumb.webp",
+        "labelAr": "02 · المخطط العام للواجهة النهرية",
+        "label": "02 · Riverfront masterplan"
+      },
+      {
+        "id": "plate3",
+        "kind": "board",
+        "url": "/img/projects/nafas/sheet-plate3.webp",
+        "thumb": "/img/projects/nafas/sheet-plate3-thumb.webp",
+        "labelAr": "03 · الأروقة والأفنية",
+        "label": "03 · Arcades and courtyards"
+      },
+      {
+        "id": "plate4",
+        "kind": "board",
+        "url": "/img/projects/nafas/sheet-plate4.webp",
+        "thumb": "/img/projects/nafas/sheet-plate4-thumb.webp",
+        "labelAr": "04 · شارع السوق",
+        "label": "04 · Market street"
+      },
+      {
+        "id": "plate5",
+        "kind": "board",
+        "url": "/img/projects/nafas/sheet-plate5.webp",
+        "thumb": "/img/projects/nafas/sheet-plate5-thumb.webp",
+        "labelAr": "05 · حافة النهر",
+        "label": "05 · River edge"
+      },
+      {
+        "id": "plate6",
+        "kind": "board",
+        "url": "/img/projects/nafas/sheet-plate6.webp",
+        "thumb": "/img/projects/nafas/sheet-plate6-thumb.webp",
+        "labelAr": "06 · المركز الثقافي",
+        "label": "06 · Cultural heritage centre"
+      },
+      {
+        "id": "master",
+        "kind": "plan",
+        "url": "/img/projects/nafas/sheet-master.webp",
+        "thumb": "/img/projects/nafas/sheet-master-thumb.webp",
+        "labelAr": "مخطط الموقع",
+        "label": "Site plan"
+      },
+      {
+        "id": "route",
+        "kind": "plan",
+        "url": "/img/projects/nafas/sheet-route.webp",
+        "thumb": "/img/projects/nafas/sheet-route-thumb.webp",
+        "labelAr": "المسار إلى النهر",
+        "label": "Route to the river"
+      },
+      {
+        "id": "basement",
+        "kind": "plan",
+        "url": "/img/projects/nafas/sheet-basement.webp",
+        "thumb": "/img/projects/nafas/sheet-basement-thumb.webp",
+        "labelAr": "السرداب",
+        "label": "Basement"
+      },
+      {
+        "id": "ground",
+        "kind": "plan",
+        "url": "/img/projects/nafas/sheet-ground.webp",
+        "thumb": "/img/projects/nafas/sheet-ground-thumb.webp",
+        "labelAr": "الطابق الأرضي",
+        "label": "Ground floor"
+      },
+      {
+        "id": "bridge",
+        "kind": "plan",
+        "url": "/img/projects/nafas/sheet-bridge.webp",
+        "thumb": "/img/projects/nafas/sheet-bridge-thumb.webp",
+        "labelAr": "مصطبة الكورنيش والجسر",
+        "label": "Terrace and bridge"
+      },
+      {
+        "id": "library",
+        "kind": "plan",
+        "url": "/img/projects/nafas/sheet-library.webp",
+        "thumb": "/img/projects/nafas/sheet-library-thumb.webp",
+        "labelAr": "المكتبة والقاعة الثقافية",
+        "label": "Library and cultural lounge"
+      },
+      {
+        "id": "media",
+        "kind": "plan",
+        "url": "/img/projects/nafas/sheet-media.webp",
+        "thumb": "/img/projects/nafas/sheet-media-thumb.webp",
+        "labelAr": "الاستوديوهات والإعلام",
+        "label": "Studios and media"
+      },
+      {
+        "id": "garden",
+        "kind": "plan",
+        "url": "/img/projects/nafas/sheet-garden.webp",
+        "thumb": "/img/projects/nafas/sheet-garden-thumb.webp",
+        "labelAr": "الإدارة وحديقة السطح",
+        "label": "Administration and roof garden"
+      },
+      {
+        "id": "salon",
+        "kind": "plan",
+        "url": "/img/projects/nafas/sheet-salon.webp",
+        "thumb": "/img/projects/nafas/sheet-salon-thumb.webp",
+        "labelAr": "الصالون الأدبي",
+        "label": "Literary salon"
+      },
+      {
+        "id": "panorama",
+        "kind": "plan",
+        "url": "/img/projects/nafas/sheet-panorama.webp",
+        "thumb": "/img/projects/nafas/sheet-panorama-thumb.webp",
+        "labelAr": "قاعة البانوراما",
+        "label": "Panorama hall"
+      },
+      {
+        "id": "section",
+        "kind": "section",
+        "url": "/img/projects/nafas/sheet-section.webp",
+        "thumb": "/img/projects/nafas/sheet-section-thumb.webp",
+        "labelAr": "مقاطع المركز الثقافي",
+        "label": "Cultural centre sections"
+      },
+      {
+        "id": "front",
+        "kind": "elevation",
+        "url": "/img/projects/nafas/sheet-front.webp",
+        "thumb": "/img/projects/nafas/sheet-front-thumb.webp",
+        "labelAr": "واجهة النهر",
+        "label": "River elevation"
+      }
+    ]
+  },
+  "syntax": {
+    "titleAr": "شبكة الشوارع",
+    "title": "Street network",
+    "districtAr": "تحليل حضري",
+    "district": "Urban analysis",
+    "descriptionAr": "ثلاث خرائط تقارن طرق الوصول والترابط والمرور في نموذج من ٣٦٤ خطاً محورياً.",
+    "description": "Three maps compare integration, connectivity and choice across a model of 364 axial lines.",
+    "creditAr": "تحليل محمد تقي",
+    "credit": "Analysis by Mohammed Taqi",
+    "renders": [
+      {
+        "id": "site",
+        "url": "/img/projects/syntax/site.webp",
+        "thumb": "/img/projects/syntax/site-thumb.webp",
+        "small": "/img/projects/syntax/site-mobile.webp",
+        "labelAr": "التكامل",
+        "label": "Integration",
+        "captionAr": "يقيس التكامل عدد تغيّرات الاتجاه اللازمة للوصول من كل محور إلى بقية الشبكة.",
+        "caption": "Integration describes how few changes of direction connect each line to the rest of the network."
+      },
+      {
+        "id": "connectivity",
+        "url": "/img/projects/syntax/connectivity.webp",
+        "thumb": "/img/projects/syntax/connectivity-thumb.webp",
+        "small": "/img/projects/syntax/connectivity-mobile.webp",
+        "labelAr": "الاتصالية",
+        "label": "Connectivity",
+        "captionAr": "توضّح الخريطة عدد المحاور التي تتقاطع مباشرةً مع كل محور.",
+        "caption": "Connectivity counts the direct intersections of each line."
+      },
+      {
+        "id": "choice",
+        "url": "/img/projects/syntax/choice.webp",
+        "thumb": "/img/projects/syntax/choice-thumb.webp",
+        "small": "/img/projects/syntax/choice-mobile.webp",
+        "labelAr": "الاختيار",
+        "label": "Choice",
+        "captionAr": "يبيّن المؤشّر تكرار مرور أقصر المسارات عبر كل محور في النموذج. هذه القيم لا تمثّل إحصاءً ميدانياً لحركة المرور.",
+        "caption": "Choice measures how often a line falls on the shortest paths in this model. Traffic counts require a separate field survey."
+      }
+    ],
+    "plans": [
+      {
+        "id": "site",
+        "kind": "plan",
+        "url": "/img/projects/syntax/sheet-site.webp",
+        "thumb": "/img/projects/syntax/sheet-site-thumb.webp",
+        "labelAr": "التكامل",
+        "label": "Integration"
+      },
+      {
+        "id": "connectivity",
+        "kind": "plan",
+        "url": "/img/projects/syntax/sheet-connectivity.webp",
+        "thumb": "/img/projects/syntax/sheet-connectivity-thumb.webp",
+        "labelAr": "الاتصالية",
+        "label": "Connectivity"
+      },
+      {
+        "id": "choice",
+        "kind": "plan",
+        "url": "/img/projects/syntax/sheet-choice.webp",
+        "thumb": "/img/projects/syntax/sheet-choice-thumb.webp",
+        "labelAr": "الاختيار",
+        "label": "Choice"
+      }
+    ]
+  }
+}
