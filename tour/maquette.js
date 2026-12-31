@@ -4,8 +4,8 @@ import {includeRoads,frameRoad,fromRoad,studyActions} from './route-study.js?v=1
 import {walkURL} from './spawn.js?v=102'
 import * as T from 'three'
 import {OrbitControls} from './OrbitControls.js'
-import {load,bounds} from './maquette-load.js?v=102'
-import {light} from './maquette-light.js?v=102'
+import {load,bounds} from './maquette-load.js?v=103'
+import {light} from './maquette-light.js?v=103'
 import {beforeScene,cooldown,pace} from './preview-heat.js?v=2'
 const $=q=>document.querySelector(q)
 const all=q=>[...document.querySelectorAll(q)]

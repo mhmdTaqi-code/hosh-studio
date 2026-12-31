@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {finish,batches,panelTexture,enamel,limit} from './mill.js?v=3'
+import {finish,batches,panelTexture,enamel,limit} from './mill.js?v=103'
 import {runs,rampHeight,treadSpeed} from './ride-path.js?v=66'
 const ramps=runs(false),visitors=runs(true)
 const pi=Math.PI,Y=new T.Vector3(0,1,0)

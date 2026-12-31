@@ -1,6 +1,6 @@
 import {fixedDoor} from './openings.js?v=5'
 import * as T from 'three'
-import {batches,finish,veneer,moveTo,smooth} from './mill.js?v=3'
+import {batches,finish,veneer,moveTo,smooth} from './mill.js?v=103'
 const kinds=['portals','hall-doors','wing-doors']
 export async function collect(){
  return Promise.all([...kinds,'docks'].map(id=>fetch('./passages/'+id+'.json?v=6').then(r=>r.json())))

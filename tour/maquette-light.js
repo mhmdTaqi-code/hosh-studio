@@ -1,8 +1,8 @@
 import * as T from 'three'
-import {develop} from './finish-pass.js?v=102'
+import {develop} from './finish-pass.js?v=103'
 import {flowCache} from './hydro.js?v=5'
 import {skyProbe} from './sky-probe.js?v=1'
-import {sunFrame} from './gi.js?v=2'
+import {sunFrame} from './gi.js?v=103'
 // View-space ambient occlusion, evaluated only when the camera is at rest.
 const vertex=`
  varying vec2 vUv;

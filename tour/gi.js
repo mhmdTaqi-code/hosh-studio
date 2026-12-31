@@ -15,6 +15,9 @@ uniform highp sampler3D giA;uniform highp sampler3D giB;uniform highp sampler3D 
 uniform vec4 giBox;uniform vec4 giH;uniform vec4 giN;uniform mat4 giSun;uniform vec3 giSunDir;uniform float giPad;uniform vec3 giShift;uniform float giMix;uniform float giClip;uniform float giHull;
 vec3 giP;vec3 giQ;vec3 giFace;
 float giLevel(float z){return clamp(floor((z-giH.x+.45)/giH.y),0.,giN.y-1.);}
+// Deep halls hold many small lamps that the bake left out. Lift only what is
+// nearly black, so lit rooms keep their contrast.
+vec3 giLift(vec3 v){float l=dot(v,vec3(.3,.6,.1));return v+vec3(.2,.185,.16)*exp(-l*7.);}
 vec3 giRead(vec3 p,vec3 n){
  float L=giLevel(p.z);
  float h=clamp((p.z-giH.x-L*giH.y-giH.z)*giH.w,0.,1.);
@@ -22,7 +25,7 @@ vec3 giRead(vec3 p,vec3 n){
  vec4 a=texture(giA,q),b=texture(giB,q),c=texture(giC,q);
  vec3 w=n*n,v=n.z>0.?a.rgb:b.rgb;
  float turn=max(.12,1.+dot(n.xy,vec2(a.a,b.a)*2.-1.)/max(.05,length(n.xy)));
- return giN.z*(v*v*w.z+c.rgb*c.rgb*turn*(w.x+w.y));
+ return giLift(giN.z*(v*v*w.z+c.rgb*c.rgb*turn*(w.x+w.y)));
 }
 float giInside(){
  vec2 e=(giQ.xy-giBox.xy)*giBox.zw;e=min(e,1.-e)/giBox.zw;
@@ -34,7 +37,7 @@ vec3 giDiffuse(vec3 n){
  float k=smoothstep(.8,.96,n.z)*(1.-smoothstep(.03,.09,d));
  if(k>0.){
   vec2 q=(giQ.xy-giBox.xy)*giBox.zw;q.y=(L+clamp(q.y,.001,.999))/giN.y;
-  vec3 f=texture2D(giF,q).rgb;v=mix(v,giN.z*f*f,k);
+  vec3 f=texture2D(giF,q).rgb;v=mix(v,giLift(giN.z*f*f),k);
  }
  return v;
 }
@@ -42,12 +45,32 @@ vec3 giDiffuse(vec3 n){
 // along the real face instead, which removes striping on walls and columns.
 vec4 giShade(vec4 fallback){return giSun*vec4(giP+giFace*giPad*(1.+2.*(1.-abs(dot(giFace,giSunDir)))),1.);}
 `
+// Weigh sixteen neighbouring texels by distance. The stock filter counts them
+// all alike, which leaves square steps along a sunlit edge on a nearby wall.
+T.ShaderChunk.shadowmap_pars_fragment=T.ShaderChunk.shadowmap_pars_fragment.replace(
+ /(#if defined\( SHADOWMAP_TYPE_PCF \)\s+vec2 texelSize = vec2\( 1\.0 \) \/ shadowMapSize;)[\s\S]*?\* \( 1\.0 \/ 17\.0 \);/,
+ `$1
+ vec2 soft=shadowCoord.xy*shadowMapSize-.5,cell=floor(soft);soft-=cell;
+ vec4 across=vec4(1.-soft.x,1.,1.,soft.x),along=vec4(1.-soft.y,1.,1.,soft.y);
+ shadow=0.;
+ for(int j=0;j<4;j++){
+  float y=(cell.y+float(j)-.5)*texelSize.y;
+  vec4 row=vec4(
+   texture2DCompare(shadowMap,vec2((cell.x-.5)*texelSize.x,y),shadowCoord.z),
+   texture2DCompare(shadowMap,vec2((cell.x+.5)*texelSize.x,y),shadowCoord.z),
+   texture2DCompare(shadowMap,vec2((cell.x+1.5)*texelSize.x,y),shadowCoord.z),
+   texture2DCompare(shadowMap,vec2((cell.x+2.5)*texelSize.x,y),shadowCoord.z));
+  shadow+=along[j]*dot(row,across);
+ }
+ shadow/=9.;`)
 const begin=T.ShaderChunk.lights_fragment_begin.replace('vDirectionalShadowCoord[ i ]','giShade(vDirectionalShadowCoord[ i ])')
 const setup=`
  giP=cameraPosition-vViewPosition*mat3(viewMatrix);
+#ifndef GI_WHOLE
  if(giP.y>giClip&&giMix>.99)discard;
  // The street model's own rough rooms never show inside the surveyed mall.
  if(giHull>.5&&giMix<.01&&giP.y<194.9&&giP.z<15.&&giP.x>152.&&giP.x<318.)discard;
+#endif
  giQ=giP+giShift;
  giFace=cross(dFdx(vViewPosition),dFdy(vViewPosition));
  giFace=giFace*inversesqrt(max(dot(giFace,giFace),1e-20))*mat3(viewMatrix);
@@ -70,7 +93,12 @@ const maps=T.ShaderChunk.lights_fragment_maps+`
  }
 #endif
 `
-const done=new WeakSet(),one={value:1}
+// A sliver seen edge-on has no measurable slope. Dividing by its zero area gave
+// an invalid normal, which some graphics chips paint as a black dot.
+const facing=T.ShaderChunk.normal_fragment_begin.replace('vec3 normal = normalize( cross( fdx, fdy ) );',
+ 'vec3 normal = cross( fdx, fdy );float normalArea = dot( normal, normal );normal = normalArea > 1e-30 ? normal * inversesqrt( normalArea ) : normalize( vViewPosition );')
+export const adopted=new WeakSet()
+const done=adopted,one={value:1}
 export function adopt(root){
  root.traverse(o=>{
   if(!o.isMesh)return
@@ -86,8 +114,9 @@ export function adopt(root){
     s.fragmentShader=s.fragmentShader.replace('void main() {',pars+'void main() {')
      .replace('#include <lights_fragment_begin>',setup+begin)
      .replace('#include <lights_fragment_maps>',maps)
+     .replace('#include <normal_fragment_begin>',facing)
    }
-   m.customProgramCacheKey=()=>key+'|gi3'
+   m.customProgramCacheKey=()=>key+'|gi6'
    m.needsUpdate=true
   }
  })
@@ -113,7 +142,9 @@ async function read(name){
   return t
  }
  plan.flipY=false;plan.colorSpace=T.NoColorSpace;plan.generateMipmaps=false;plan.minFilter=T.LinearFilter;plan.needsUpdate=true
- return {info,A:field(0),B:field(1),C:field(2),F:plan}
+ const rest=()=>new Promise(done=>setTimeout(done,4)),A=field(0);await rest()
+ const B=field(1);await rest()
+ return {info,A,B,C:field(2),F:plan}
 }
 export const giKey=(field,night)=>{const k=/^(gallery|clinic)/.exec(field);return k?k[1]+(night?'-dusk':'-day'):null}
 export function fetchLight(key){
