@@ -1,4 +1,5 @@
 import {lightField} from './transport.js?v=1'
+import {gi} from './gi.js?v=2'
 // Metric detail projections. No UV map is required on the native Revit triangles.
 // The light field follows the actual built contours in metres.
 import * as T from 'three'
@@ -27,6 +28,8 @@ const body=`
  uniform vec4 roomWindow;
  uniform float roomZ;
  uniform float roomDusk;
+ uniform vec4 roomBaked;
+ uniform vec3 roomSeam;
  #ifdef ROOM_DETAIL
  uniform sampler2D millwork;
  uniform sampler2D millGrain;
@@ -45,7 +48,7 @@ const matt=`
   // Curved shells need a stable projection independent of a changing tangent.
   rrUV=rrFlat?rrP.xy:(rrAbs.x>rrAbs.y?rrP.yz:rrP.xz);
  #endif
- float rrFar=smoothstep(40.,131.,length(rrP-cameraPosition));
+ float rrFar=smoothstep(40.,131.,length(rrP-(cameraPosition+roomSeam)));
  float rrLift=smoothstep(0.,.83,rrAbs.z);
  float rrMicro=0.;
  vec2 rrNor=vec2(0.);
@@ -105,7 +108,7 @@ const matt=`
  float rrGel=rrLight*.563+rrWash*.814;
  vec3 rrExpose=max(vec3(.242),(1.-rrShadow)*(1.+rrMix*rrGel));
  // Warm reflected light near wood, stone and terrazzo skirtings.
- diffuseColor.rgb*=rrExpose*(1.+vec3(.107,.038,-.028)*rrWall*(1.-rrHeight));
+ diffuseColor.rgb*=mix(rrExpose*(1.+vec3(.107,.038,-.028)*rrWall*(1.-rrHeight)),vec3(1.),roomBaked.w);
 `
 const relief=`
  vec3 rrDn=(rrNor.x*rrX+rrNor.y*rrY)*(1.-rrFar);
@@ -114,8 +117,8 @@ const relief=`
 `
 const tone=`
  float rrPool=max(0.,rrLight)*(1.-rrAO);
- totalEmissiveRadiance+=diffuseColor.rgb*rrPool*rrMix*(.262+roomDusk*.19);
- vec3 rrEye=normalize(cameraPosition-rrP);
+ totalEmissiveRadiance+=diffuseColor.rgb*rrPool*rrMix*(.262+roomDusk*.19)*(1.-roomBaked.w);
+ vec3 rrEye=normalize(cameraPosition+roomSeam-rrP);
  float rrAtFloor=(1.-smoothstep(.029,.086,abs(rrH)))*rrMask*rrLift;
  #if !defined(ROOM_TILE) && !defined(ROOM_CLINIC)
   rrAtFloor*=ROOM_OTHER;
@@ -126,18 +129,18 @@ const tone=`
    // reflected cove without drawing a dotted grid over adjacent walls.
    vec2 rrMirror=rrLuv-(rrEye.xy + rrNor*.177)*(ROOM_HEAD/max(rrEye.z,.124))*roomWindow.zw;
    float rrEdge=min(min(rrMirror.x,rrMirror.y),min(1.-rrMirror.x,1.-rrMirror.y));
-   float rrPower=smoothstep(.001,.005,rrEdge)*(1.-smoothstep(7.,15.24,length(rrP-cameraPosition)))*(1.-rrAO*.97);
+   float rrPower=smoothstep(.001,.005,rrEdge)*(1.-smoothstep(7.,15.24,length(rrP-(cameraPosition+roomSeam))))*(1.-rrAO*.97);
    vec4 rrB=textureLod(roomField,rrMirror,1.047);
    vec4 rrC=textureLod(roomField,rrMirror,2.289);
    float rrSpot=mix(rrB.b,rrC.b,.58);
    float rrSkim=pow(max(0.,1.-rrEye.z),2.);
-   float rrSpec=rrSpot*(.12+rrSkim*.243)+max(0.,rrC.g-.421)*.091;
+   float rrSpec=rrSpot*(.12+rrSkim*.243)*(1.-.45*roomBaked.w)+max(0.,rrC.g-.421)*.091*(1.-roomBaked.w);
    totalEmissiveRadiance+=vec3(1.,.788,.517)*rrAtFloor*rrPower*rrSpec*clamp(1.+rrMicro*1.171,.478,1.42);
    roughnessFactor=clamp(.315+rrMicro*.288,.195,.525);
  }
  #endif
  // Pools of grazing light from nearby fittings on vertical wall faces.
- totalEmissiveRadiance+=vec3(.092,.073,.054)*rrWash*rrPool;
+ totalEmissiveRadiance+=vec3(.092,.073,.054)*rrWash*rrPool*(1.-roomBaked.w);
 `
 const themes={
  wood:['walnut',.873,.398,1.449,.349,.368],
@@ -213,16 +216,16 @@ export function enrich(obj,group,lite,dirty){
  if(theme==='tile'||theme==='clinic'){result.metalness=.058;result.envMapIntensity=.799}
  result.onBeforeCompile=(s,r)=>{
    previous(s,r)
-   Object.assign(s.uniforms,{roomField:data.irr,roomWindow:data.window,roomZ:data.z,roomDusk:data.dusk,
+   Object.assign(s.uniforms,{roomField:data.irr,roomWindow:data.window,roomZ:data.z,roomDusk:data.dusk,roomBaked:gi.giN,roomSeam:gi.giShift,
       roomTint:img(base),roomGrain:img(base+'N')})
    if(d.ROOM_DETAIL)Object.assign(s.uniforms,{millwork:img('oak'),millGrain:img('oakN')})
-   s.vertexShader='varying vec3 roomWorld;\n'+s.vertexShader.replace('#include <project_vertex>',`
+   s.vertexShader='varying vec3 roomWorld;uniform vec3 roomSeam;\n'+s.vertexShader.replace('#include <project_vertex>',`
     #include <project_vertex>
     vec4 roomLocal=vec4(transformed,1.);
     #ifdef USE_INSTANCING
       roomLocal=instanceMatrix*roomLocal;
     #endif
-    roomWorld=(modelMatrix*roomLocal).xyz;
+    roomWorld=(modelMatrix*roomLocal).xyz+roomSeam;
    `)
    s.fragmentShader=body+s.fragmentShader
        .replace('#include <color_fragment>','#include <color_fragment>\n'+matt)

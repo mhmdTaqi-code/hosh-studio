@@ -78,6 +78,19 @@ for(const [id,file] of Object.entries({'H/shell':'hospital/mesh/shell','H/struct
   }
   const start=Date.now()
   clearReveals(group,id,files)
+  if(id==='H/shell'){
+   // Stand on both sides of the cafe link and check the complete height
+   // of each passage, including the old sloping cladding edge.
+   const skin=group.children.filter(o=>o.name==='Outpatient / Soft corner')
+   assert(skin.length)
+   for(const [lv,y0,y1] of [[0,103.17,106.52],[1,103.88,106.82]]){
+    for(let y=y0;y<y1;y+=.09)for(const z of [.08,.8,1.6,1.98]){
+     const ray=new T.Raycaster(new T.Vector3(-44.4,y,lv*5+z),new T.Vector3(1,0,0),0,1)
+     assert(!ray.intersectObjects(skin).length,'Cladding inside clinic '+lv+' at y='+y)
+    }
+   }
+   assert(field('clinic1').segment(-44.55,104.8,-43.35,104.8))
+  }
   console.log(file+suffix,group.children.length,'parts',Date.now()-start,'ms')
   for(const o of group.children){
    const g=o.geometry,cell=g.userData.cells

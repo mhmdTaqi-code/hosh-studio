@@ -4,6 +4,9 @@ import * as T from 'three'
 import crossSections from './shore.js?v=1'
 const phase={value:0},dusk={value:0},eyeFrame={value:null},zBuffer={value:null},step={value:new T.Vector2()},vp={value:new T.Matrix4()}
 let wave,bank
+const grade={value:new T.Vector4(0,1,0,0)}
+// Same response as the finish pass: film, gain, indoor, night.
+export function waterGrade(...v){grade.value.set(...v)}
 export function riverLight(state){dusk.value=state?1:0}
 function texture(){
  if(wave)return wave
@@ -186,6 +189,8 @@ vec3 shade(vec3 p,vec3 local,vec3 v){
  bool within=p.x< -90.&&p.x> -103.&&p.y>112.2&&p.y<151.;
  float z=within?mod(p.z+.002,5.)-.002:p.z;
  bool fall=within&&p.y>147.&&z>.184;
+ // Pools under the mall ceilings mirror mostly plaster, with some skylight.
+ bool hall=p.x>200.&&p.x<292.&&p.y>158.&&p.y<196.&&p.z<1.4&&p.z>.7;
  bool terrace=p.x>270.&&p.x<275.&&p.y>166.&&p.y<170.7;
  vec2 d=vec2(p.x+97.286,p.y-((p.y<126.9)?120.16:133.95));
  if(!within)d=p.xy-(p.x>240.?vec2(273.2,169.52):p.x>200.?vec2(219.71,180.09):p.x>100.?vec2(145.011,127.062):vec2(-34.884,92.38));
@@ -213,7 +218,7 @@ vec3 shade(vec3 p,vec3 local,vec3 v){
  bool jet=(within&&z>.198)||(terrace&&abs(geom.z)<.707)||(p.x>135.&&p.x<153.&&p.y<136.&&p.y>118.&&z>.754)||(p.x< -31.&&p.x> -38.&&z>.304);
  vec3 n=normalize(vec3(slope,1.));
  vec3 r=reflect(-v,n);
- vec3 sky=within?conservatory(p,r):reflectedScene(p,r,5.5,skyLobe(r),.55);
+ vec3 sky=within?conservatory(p,r):reflectedScene(p,r,5.5,hall?mix(vec3(.52,.49,.44),skyLobe(r),.42):skyLobe(r),hall?0.:.55);
  float fr=.034+.827*pow(1.-clamp(dot(n,v),0.,1.),4.8);
  float caustic=abs(M.x*.91+N.y+F.x*.342);
  vec2 joints=abs(fract((p.xy+slope*.328)*8.2)-.5);
@@ -279,21 +284,34 @@ export function waterSkin(m){
 }
 function blend(sea){
  return new T.ShaderMaterial({
-  uniforms:{...reading(),lastView:eyeFrame,dryDepth:zBuffer,pixelPitch:step,worldView:vp},
+  uniforms:{...reading(),grade,lastView:eyeFrame,dryDepth:zBuffer,pixelPitch:step,worldView:vp},
   side:T.DoubleSide,depthWrite:false,depthTest:false,
   vertexShader:bindings+`
   void main(){
    vec3 transformed=position;`+assign+`
    gl_Position=projectionMatrix*(viewMatrix*vec4(hydPoint,1.));
   }`,
-  fragmentShader:'#define REUSE_VIEW\n'+style(sea)+`
+  fragmentShader:'#define REUSE_VIEW\nuniform vec4 grade;\n'+style(sea)+`
+  vec3 tone(vec3 c,vec2 uv){
+   vec2 e=uv*2.-1.;const vec3 L=vec3(.2126,.7152,.0722);
+   if(grade.x>.5){
+    c*=grade.y;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);
+    c=mix(vec3(dot(c,L)),c,1.06);
+    return clamp(c*(1.015-.075*dot(e,e)),0.,1.);
+   }
+   c*=grade.y*mix(1.02,1.073,grade.w)*mix(vec3(1.011,1.,1.004),vec3(1.047,1.026,1.043),grade.z);
+   c*=mix(.702,1.08,smoothstep(.012,.614,dot(c,L)));
+   vec3 h=max(c-.617,vec3(0.));c=min(c,vec3(.617))+.388*h/(h+.385);
+   c=mix(vec3(dot(c,L)),c,1.045);
+   return max(c*(1.018-.069*dot(e,e)),vec3(.0021));
+  }
   void main(){
    vec2 uv=pixelPitch*gl_FragCoord.xy;
    float ground=texture2D(dryDepth,uv).x;
    // Occluded area never overwrites handrails, leaves or the near bank.
-   if(gl_FragCoord.z>ground+0.000000139)discard;
+   if(gl_FragCoord.z>ground+0.0000012)discard;
    vec3 v=normalize(cameraPosition-hydPoint);
-   vec3 fresh=shade(hydPoint,hydLocal,v);
+   vec3 fresh=tone(shade(hydPoint,hydLocal,v),uv);
    vec3 base=texture2D(lastView,uv).rgb;
    float weight=${sea?'.872':'.891'}*(1.-smoothstep(630.,950.,length(cameraPosition-hydPoint)));
    gl_FragColor=vec4(mix(base,fresh,weight),1.);

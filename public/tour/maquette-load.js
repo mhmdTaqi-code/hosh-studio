@@ -1,6 +1,7 @@
+import {towerReturns} from './returns.js?v=102'
 import {readStream} from './transport.js?v=1'
 import * as T from 'three'
-import {waterSkin} from './hydro.js?v=4'
+import {waterSkin} from './hydro.js?v=5'
 import {plant} from './canopy.js?v=3'
 import {surface,forMesh} from './surface.js?v=6'
 // Our GLBs use a Y-up export root with metric Z-up children. Rendering the children
@@ -51,7 +52,8 @@ function decode(buffer,id){
  }
  const bins=new Map()
  for(const n of gltf.nodes){
-  if(n.mesh===undefined)continue
+  // Scale figures were never lifelike enough for a walk at eye level.
+  if(n.mesh===undefined||/(?:hiker|walker)\s*\/|\/\s*(?:Father|Graduate|Shopper)\s*$/.test(gltf.meshes[n.mesh].name))continue
   const x=n.extras
   const key=n.mesh+'-'+x.role+'-'+x.level
   if(!bins.has(key))bins.set(key,[])
@@ -99,6 +101,26 @@ function decode(buffer,id){
    ;(group.userData.roles[n.extras.role]??=[]).push(o)
   }
  }
+ // The basin below the stepped cascade had a painted floor but no water surface.
+ const basin=id==='interior'&&group.children.find(o=>o.material.name==='solid'&&/Water garden and the stone edge/.test(o.name))
+ const wet=basin&&materials.find(m=>m.name==='stream')
+ if(wet){
+  const g=basin.geometry,ix=g.index,p=g.attributes.position,v=new T.Vector3(),out=[]
+  basin.updateMatrix()
+  for(let i=0;i<ix.count;i+=3){
+   const t=[0,1,2].map(k=>v.fromBufferAttribute(p,ix.getX(i+k)).applyMatrix4(basin.matrix).toArray())
+   if(t.every(q=>q[2]>.744&&q[2]<.756))for(const q of t)out.push(q[0],q[1],.858)
+  }
+  if(out.length){
+   const w=new T.BufferGeometry()
+   w.setAttribute('position',new T.Float32BufferAttribute(out,3))
+   w.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(out.length).fill(.35),3))
+   w.computeVertexNormals();w.computeBoundingBox();w.computeBoundingSphere()
+   const o=new T.Mesh(w,wet)
+   o.name='Court   /   Reflecting pool   /   basin';o.userData={...basin.userData};o.receiveShadow=true
+   group.add(o);group.userData.roles[basin.userData.role].push(o)
+  }
+ }
  return group
 }
 export async function load(id,light,plaza=false){
@@ -107,6 +129,7 @@ export async function load(id,light,plaza=false){
  const url=new URL('./mesh/'+key+'.bin?v='+version,import.meta.url)
  const raw=await readStream(id,plaza&&id==='b1'?'approach':key,url,light)
  const g=decode(raw,id)
+ towerReturns(g)
  if(id==='spire'||id==='district')await plant(g,light)
  return g
 }

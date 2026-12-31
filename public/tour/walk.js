@@ -1,26 +1,29 @@
-import {galleryField} from '../hospital/garden.js?v=99'
-import {clearReveals,clearThresholds,relocateSeat,guardFacade} from './openings.js?v=4'
+import {galleryField} from '../hospital/garden.js?v=102'
+import {clearReveals,clearThresholds,relocateSeat,guardFacade} from './openings.js?v=5'
 import {jambReturns} from './door-returns.js?v=89'
-import {doorways,collect} from './hinges.js?v=13'
+import {doorways,collect} from './hinges.js?v=102'
 import {liftBank} from './lift.js?v=7'
 import {machines,removeTreads} from './conveyors.js?v=69'
 import {approachLane,boarding,beginRide,advance} from './ride-path.js?v=66'
 let lifts,doors,movingStairs
-import {sectors} from './sectors.js?v=98'
-import {motorpool} from './motorpool.js?v=2'
+import {sectors} from './sectors.js?v=102'
+import {motorpool} from './motorpool.js?v=3'
 let visibility,depot
 import {nearbyImage} from './nearview.js?v=13'
 import {paper,flags} from './plot.js?v=1'
 import {grounding} from './contact.js?v=1'
 import {approach,closeBy,furnish} from './terrace.js?v=6'
 import * as T from 'three'
-import {riverLight} from './hydro.js?v=4'
-import {enrich,illumination,sundown} from './sunrooms.js?v=98'
-import {readField} from './footing.js?v=98'
-import {load as mallMesh} from './maquette-load.js?v=99'
-import {load as clinicMesh} from '../hospital/read.js?v=99'
-import {light} from './maquette-light.js?v=99'
-import {loadBatches,motionBudget} from './walk-budget.js?v=99'
+import {riverLight} from './hydro.js?v=5'
+import {enrich,illumination,sundown} from './sunrooms.js?v=101'
+import {readField} from './footing.js?v=100'
+import {load as mallMesh} from './maquette-load.js?v=102'
+import {load as clinicMesh} from '../hospital/read.js?v=102'
+import {light} from './maquette-light.js?v=102'
+import {gi,adopt,fetchLight,giKey,useLight,lightInfo,lightOn,sunFrame} from './gi.js?v=2'
+import {shift,north,street as streetSide,setStreet} from './seam.js?v=1'
+import {shopSigns} from './signs.js?v=1'
+import {loadBatches,motionBudget} from './walk-budget.js?v=100'
 const q=new URLSearchParams(location.search)
 const $=s=>document.getElementById(s),en=q.has('en')||q.get('lang')==='en',t=(a,b)=>en?b:a
 const keyMode=matchMedia('(pointer:fine)').matches
@@ -34,7 +37,10 @@ const host=$('game'),menu=$('menu'),box=$('content'),status=document.querySelect
 const english=en?'?en=1':''
 const lite=q.has('lite')||(!q.has('full')&&(!keyMode||touchAvailable()||(navigator.deviceMemory||8)<6))
 const mobileBudget=lite&&touchAvailable()
-const dynamicScale=motionBudget()
+// The compact models are fine on a computer, the soft picture is not. Draw at
+// the screen's own resolution there and let the frame budget step it down.
+const sharp=keyMode&&innerWidth>900&&!q.has('soft')
+const dynamicScale=motionBudget(sharp)
 // Start maps while the door schedules are in flight on the two default landings.
 const initialMaps=new Map()
 if(mobileBudget&&['','#gate','#gatefront'].includes(location.hash)){
@@ -57,6 +63,7 @@ const sites={
  lifts1:['مصاعد المستشفى · الأول','Hospital lifts · L1','clinic1',53.509,102.073,53.774,100.218,.136,'garden'],
  lifts2:['مصاعد الرقود','Inpatient lifts','clinic2',53.509,102.073,53.774,100.218,.136,'room'],
  hospitalstep:['سلّم المستشفى المتحرك','Lobby escalator','clinic0',-25.36,96.186,-12.83,96.18,.114,'steps'],
+ cafelink:['ممر الكافتيريا · الأول','Café corridor · L1','clinic1',-44.07,104.80,-41.68,107.08,-.19,'tea'],
  hospitaldown:['النزول للاستقبال','Down to reception','clinic1',-9.659,94.886,-18.73,94.876,-.33,'steps'],
  malldown:['النزول إلى الأتريوم','Down to the atrium','gallery1',255.906,162.137,268,162.137,-.283,'entry'],
  upperdown:['النزول من الشرفة','Down from the balcony','gallery2',278.495,166.539,268,166.539,-.314,'skywalk'],
@@ -136,7 +143,7 @@ const sites={
  room:['غرف المرضى','Patient rooms','clinic2',58.531,108.949,60.194,104.642,-.074,'room']
 }
 const tower=['gatefront','entrance','foyer','hall','glass','link','westcourt','elevators','windows','waterway','escalator','malldown','upperstep','upperdown','bridge','westbridge','sky','westsky','high4','high14','bayseat','square','parking','garagehall']
-const hospital=['gate','welcome','south','clinicwindow','portico','westglass','fold','southward','eastglazing','eastentry','eastlounge','eastwindow','centralcab','eastcab','wardwest','lifts','hospitalstep','hospitaldown','tea','teaup','scan','opd','therapy','garden0','cascade0','garden','cascade','lifts1','lifts2','wardwalk','reeds','room','wardwindow','bedview','staff','emergency','firstaid','ambulance','grounds']
+const hospital=['gate','welcome','south','clinicwindow','portico','westglass','fold','southward','eastglazing','eastentry','eastlounge','eastwindow','centralcab','eastcab','wardwest','lifts','hospitalstep','hospitaldown','cafelink','tea','teaup','scan','opd','therapy','garden0','cascade0','garden','cascade','lifts1','lifts2','wardwalk','reeds','room','wardwindow','bedview','staff','emergency','firstaid','ambulance','grounds']
 const surrounds=['frontage','mudallal','balconywalk','inlay','marketwalk','grocer','atifiya','lanes','orchards','localrow','karkhdoor','karkher','depot','bustan','fitness','buratha','jami','manawi','quay']
 const fields=new Map(),cache=new Map(),entries=new Map(),buttons={}
 let twilight=q.has('sunset'),evening,viewZoom=1,goalZoom=1
@@ -146,7 +153,7 @@ let x=0,y=0,z=0,yaw=0,pitch=0,xv=0,yv=0,bob=0,time=0,turning=false,assisted=null
 let stick={x:0,y:0},drag=null,swipe=null,lastClick=null,lastMoved=0,motion=0,fx=0,fy=0,infoTimer,helpTimer,updateID=0
 let forwardSince=null,running=false,cruise=false,routeRun=false,routeSpeed=0
 const stickHint=t('ثبّت ↑ ثانيتين','Hold ↑ for 2s')
-let mapLast=0,pace=0,phase=0,cap=lite?1280:1670,dirty=true,destMark=null,locked=false
+let mapLast=0,pace=0,phase=0,cap=sharp?2560:lite?1280:1670,dirty=true,destMark=null,locked=false
 const held=new Set(),zones=['gallery','clinic','high','parking','square']
 const setText=(k,s)=>$(k).querySelector('b').textContent=s
 function ui(){
@@ -291,8 +298,8 @@ function setup(){
  scene=new T.Scene()
  cam=new T.PerspectiveCamera(62,1,.052,2450)
  cam.up.set(0,0,1)
- gpu=new T.WebGLRenderer({canvas:host,alpha:false,antialias:false,powerPreference:q.has('full')?'default':'low-power'})
- lamp=light(gpu,scene,cam,lite,!q.has('plain'))
+ gpu=new T.WebGLRenderer({canvas:host,alpha:false,antialias:false,powerPreference:sharp?'high-performance':'low-power'})
+ lamp=light(gpu,scene,cam,lite&&!sharp,!q.has('plain'))
  if(!q.has('raw'))depot=motorpool(scene,mallMesh,()=>{visibility.invalidate();dirty=true},lite)
  visibility=sectors(cam,gpu,entries,()=>dirty=true,q.has("stats")&&!q.has("raw"),depot)
  gpu.shadowMap.autoUpdate=false
@@ -336,7 +343,7 @@ function resize(){
  cam.aspect=innerWidth/innerHeight
  lensAngle()
  cam.updateProjectionMatrix()
- const ratio=Math.min(devicePixelRatio,cap/Math.max(innerWidth,innerHeight),1.48)
+ const ratio=Math.min(devicePixelRatio,cap/Math.max(innerWidth,innerHeight),sharp?2:1.48)
  gpu.setDrawingBufferSize(innerWidth,innerHeight,ratio)
  lamp.resize();dirty=true;visibility.invalidate()
 }
@@ -374,6 +381,14 @@ async function getGroup(id){
    if(scope==='H'&&o.name.includes('Hardware'))o.castShadow=false
    if(file==='rahman'||file==='district'&&(!/^Mudallal|^Atifiya . (?:iron|brick|house|canopies|lemon|roofs|street fa|forecourts)|Urban footprints . near|^Karkh|^Buratha|^Riverwalk|^Corniche|^Terrace|^Phoenix|^Canopy|^hazel|^olive-tree|Bustan|Near field|Golden Fitness/i.test(o.name)&&o.userData.role!=='traffic'))o.castShadow=false
   }
+  if(id==='T/interior'){
+   // Real type replaces the torn letter meshes; keep them only if it fails to load.
+   const signs=await shopSigns(()=>dirty=true).catch(e=>{console.warn('Shop signs',e);return null})
+   if(signs){for(const o of g.children.filter(o=>o.name.trim()==='Signage'))g.remove(o);g.add(signs)}
+  }
+  adopt(g)
+  if(/^T\/(spire|mansour|avenue|rahman|district|crossings)$/.test(id))streetSide(g,true)
+  if(/^(T\/b1|H\/(shell|grounds|district|context))$/.test(id))streetSide(g,false)
   if(id==='H/district')grounding(g)
   depot?.add(g)
  }
@@ -382,7 +397,7 @@ async function getGroup(id){
 function sources(){
  if(mode==='gallery')return ['T/interior','T/continuation','T/spire']
  if(mode==='parking')return ['T/walkb1']
- if(mode==='square')return ['T/spire','T/b1']
+ if(mode==='square')return seamWanted()?['T/spire','T/b1','T/interior','T/continuation']:['T/spire','T/b1']
  if(mode==='high')return lv===4?['T/spire','T/landing','T/continuation']:['T/spire','T/walkdecks']
  return ['H/shell','H/structure','H/equipment','H/inside','H/grounds']
 }
@@ -391,6 +406,7 @@ const inCourt=()=>clinic&&lv<=1&&Math.abs(y-130.07)<24&&Math.abs(x+97.286)<15
 const well=()=>clinic&&lv<=1&&(Math.abs(y-95.53)<14&&Math.abs(x+17.086)<17||Math.abs(y-92.33)<19&&Math.abs(x+35.14)<11||inCourt())
 const betweenRuns=(X,Y)=>256.82<X&&X<279.81&&161.667<Y&&Y<169.197
 function configure(extra=[]){
+ placeSeam()
  const names=sources().concat(extra)
  nearWell=well()
  for(const [id,g]of entries){
@@ -432,10 +448,14 @@ function configure(extra=[]){
     }
     if(o.userData.onStairs)on=false
    }
-   if(id==='T/spire'&&mode==='square'&&o.name.includes('Arrival • sliding leaves'))on=false
+   if(id==='T/spire'&&mode==='square'){
+    if(o.name.includes('Arrival • sliding leaves'))on=false
+    // The placeholder rooms give way to the surveyed mall once it has loaded.
+    if(seamOn&&/^Lantern|^Entry hall\s+\/\s+Interior floor/.test(o.name))on=false
+   }
    if(id==='T/spire'&&mode==='gallery'){
     on=['site','water','gardens','traffic','vehicle'].includes(role)
-    if(/Colonnade|Arcade piers|Bronze shoes/i.test(o.name))on=true
+    if(/Colonnade|Arcade piers|Bronze shoes|Entry canopy/i.test(o.name))on=true
    }
    if(id==='T/spire'&&o.material.name==='envelope'){
     if(!o.userData.fullGlass){
@@ -445,8 +465,16 @@ function configure(extra=[]){
       pane.color.set('#98bed0');pane.opacity=.122;pane.metalness=.305;pane.roughness=.102;pane.envMapIntensity=.71
       o.userData.thin=pane
     }
-    o.material=mode==='high'?o.userData.thin:o.userData.fullGlass
-    o.castShadow=mode!=='high'
+    const lobby=seamOn&&/^Entry hall/.test(o.name)
+    if(lobby&&!o.userData.lobbyGlass){
+     const pane=o.userData.fullGlass.clone(),src=o.userData.fullGlass
+     pane.defines={...src.defines};pane.onBeforeCompile=src.onBeforeCompile;pane.customProgramCacheKey=()=>src.customProgramCacheKey()+'|lobby'
+     pane.userData={...src.userData}
+     pane.transparent=true;pane.depthWrite=false;pane.forceSinglePass=true;pane.opacity=.2;pane.color.set('#7d959a')
+     o.userData.lobbyGlass=pane
+    }
+    o.material=mode==='high'?o.userData.thin:lobby?o.userData.lobbyGlass:o.userData.fullGlass
+    o.castShadow=mode!=='high'&&!lobby
    }
    if(id==='T/b1'&&mode==='square')on=role==='ramp'||role==='parking'
    o.visible=on
@@ -456,7 +484,62 @@ function configure(extra=[]){
  scene.fog=new T.FogExp2('#e7e1d7',mode==='parking'?.002:mode==='gallery'?.001139:.000572)
 }
 let streetLight=false
-function radiance(){
+// ---- One continuous place: the street and the mall share a doorway (seam.js)
+const doorX=181.389,doorY=195.931,platform=.835
+let seamOn=false,mallReady=false,mallField=null,plazaField=null
+const seamWanted=()=>mode==='square'&&mallReady&&y>186
+const lightKey=()=>mode==='square'?(mallReady?'gallery0':'square'):place[2]
+function placeSeam(){
+ seamOn=seamWanted()
+ for(const id of ['T/interior','T/continuation']){
+  const g=entries.get(id);if(!g)continue
+  g.position.set(0,0,0);if(seamOn)g.position.sub(shift)
+  g.updateMatrixWorld(true)
+  g.userData.offset=seamOn?{x:-shift.x,y:-shift.y,z:-shift.z,from:-1e9}:null
+ }
+ const moved=mode==='gallery'
+ setStreet(moved)
+ for(const g of entries.values())if(g.userData.street)g.userData.offset=moved?{x:shift.x,y:shift.y,z:shift.z,from:north}:null
+ gi.giShift.value.set(0,0,0);if(seamOn)gi.giShift.value.copy(shift)
+ gi.giClip.value=seamOn?195.55:1e6;gi.giHull.value=seamOn?1:0
+}
+// 0 on the plaza, 1 inside. The exposure follows the visitor through the door.
+function indoors(){
+ if(mode==='clinic')return outdoor()?0:1
+ const S=T.MathUtils.smoothstep
+ if(mode==='square')return seamOn&&Math.abs(x-doorX)<4?S(doorY-y,-2.6,6.4):0
+ if(mode!=='gallery'||lv)return 1
+ return 1-(1-S(doorY+shift.y-y,-2.6,6.4))*(1-S(Math.abs(x-doorX-shift.x),4,9))
+}
+const look={out:.78,in:.88,mix:1,polish:0,ground:0,film:false}
+let lightGoal=null
+const lightNow=()=>({S:lamp.sun.intensity,H:lamp.hemi.intensity,F:lamp.fill.intensity,E:scene.environmentIntensity,B:scene.backgroundIntensity,O:gi.giOuter.value,
+ s:lamp.sun.color.clone(),h:lamp.hemi.color.clone(),g:lamp.hemi.groundColor.clone()})
+function lightSet(a,b,k){
+ const f=T.MathUtils.lerp
+ lamp.sun.intensity=f(a.S,b.S,k);lamp.hemi.intensity=f(a.H,b.H,k);lamp.fill.intensity=f(a.F,b.F,k)
+ scene.environmentIntensity=f(a.E,b.E,k);scene.backgroundIntensity=f(a.B,b.B,k);gi.giOuter.value=f(a.O,b.O,k)
+ lamp.sun.color.lerpColors(a.s,b.s,k);lamp.hemi.color.lerpColors(a.h,b.h,k);lamp.hemi.groundColor.lerpColors(a.g,b.g,k)
+}
+// Eyes adapt over about a second instead of the light switching in one frame.
+function lightStep(dt){
+ let busy=false
+ if(lightGoal){
+  lightGoal.t=Math.min(1,lightGoal.t+dt/(reduce?.01:1.15))
+  const k=lightGoal.t*lightGoal.t*(3-2*lightGoal.t)
+  lightSet(lightGoal.from,lightGoal.to,k)
+  busy=true
+  if(lightGoal.t===1)lightGoal=null
+ }
+ if(look.film){
+  const want=indoors(),d=want-look.mix
+  if(Math.abs(d)>.0015){look.mix+=d*(reduce?1:1-Math.exp(-dt*(mode==='clinic'?1.7:9)));busy=true;grade()}
+ }
+ return busy
+}
+function grade(){lamp.lighting?.(look.ground,true,look.polish,twilight,T.MathUtils.lerp(look.out,look.in,look.mix))}
+function radiance(snap=false){
+ const from=lightNow()
  lamp.probe(twilight?evening:daylight,twilight)
  riverLight(twilight)
  const street=outdoor()&&mode==='clinic'
@@ -465,22 +548,22 @@ function radiance(){
  // The entire two-storey court fits in one fixed daylight shadow map.
  gardenLight=inCourt()
  const centre=gardenLight?vec(-97.286,130.07,5):vec(x,y,z+1.6)
- lamp.exposure(centre,mode==='square'?69:mode==='gallery'?42:bistro?16:23,z-.26,true,mode!=='square'&&!street,bistro,gardenLight)
+ // Both sides of the entrance use the same shadow frame.
+ const lobby=mode==='gallery'&&lv===0&&Math.hypot(x-doorX-shift.x,y-doorY-shift.y)<15
+ lamp.exposure(centre,mode==='square'||lobby?69:mode==='gallery'?42:bistro?16:23,z-.26,true,mode!=='square'&&!street,bistro,clinic)
  scene.background=twilight?evening:daylight;scene.backgroundIntensity=twilight?.912:1.07
- const S=scene.children.find(o=>o.isDirectionalLight&&o.castShadow)
+ const S=lamp.sun,H=lamp.hemi,town=mode==='square'||mode==='gallery'
  S.color.set(twilight?'#ffb770':'#fff0dd')
- if(twilight)S.intensity=mode==='square'?2.215:1.667
- const H=scene.children.find(o=>o.isHemisphereLight)
- H.intensity=mode==='parking'?1.56:clinic?1.629:mode==='gallery'?1.628:1.243
- if(street&&!twilight){H.intensity=1.08;S.intensity=3.27}
- H.color.set(clinic?'#fff3e6':mode==='gallery'?'#fff8ed':'#e3edf3')
+ if(twilight)S.intensity=1.667
+ H.intensity=mode==='parking'?1.56:clinic?1.629:town?1.36:1.243
+ if(street&&!twilight)H.intensity=1.34
+ H.color.set(clinic?'#fff3e6':'#e3edf3')
  H.groundColor.set(mode==='parking'?'#cec1ae':clinic?'#ddc7a9':'#d3bea2')
- scene.environmentIntensity=mode==='square'?.56:mode==='high'?.62:clinic?.50:.56
- if(street){H.color.set('#e8edfe');H.groundColor.set('#d9c5a6');scene.environmentIntensity=.43}
+ scene.environmentIntensity=mode==='high'?.62:clinic?.50:.56
+ if(street){H.color.set('#f1f0f2');H.groundColor.set('#dfcaa9');scene.environmentIntensity=.43}
  if(gardenLight&&!twilight){
   H.color.set('#edf5ff');H.groundColor.set('#e4cfb0')
-  H.intensity=1.69;S.intensity=2.82
-  scene.environmentIntensity=.64
+  H.intensity=1.69;scene.environmentIntensity=.64
  }
  if(twilight){
    H.intensity*=clinic?.917:.796
@@ -489,8 +572,32 @@ function radiance(){
    scene.environmentIntensity*=.88
  }
  sundown(twilight)
- const roofed=!street&&mode!=='square'&&lv!==39
- lamp.lighting?.(field.rules?0:z,roofed,roofed?(mode==='parking'?.16:mode==='clinic'?.89:1.):0.,twilight)
+ const roofed=mode!=='square'&&lv!==39
+ const baked=town||clinic?lightInfo():null
+ lightOn(!!baked&&(mode!=='square'||seamOn),clinic&&lv>2?5*(lv-2):0)
+ look.film=town||clinic
+ if(look.film){
+  // The same sun on both sides of every threshold.
+  S.intensity=twilight?(clinic?1.3:1.45):clinic?3.4:3.6
+  S.color.setRGB(...(twilight?[1,.6,.34]:clinic?[1,.92,.8]:[1,.9,.76]))
+  lamp.fill.intensity=0
+  gi.giOuter.value=clinic&&!street?1:0
+  look.ground=mode==='square'?platform:field.rules?0:z
+  look.polish=.92
+  look.out=twilight?.98:clinic?.74:.76
+  look.in=baked?.exposure??(twilight?.9:.9)
+  if(snap)look.mix=indoors()
+  grade()
+ }else{
+  lamp.fill.intensity=.34;gi.giOuter.value=0
+  lamp.lighting?.(field.rules?0:z,roofed,roofed?(mode==='parking'?.16:1.):0.,twilight)
+ }
+ adopt(scene);sunFrame(S)
+ lightGoal=null
+ if(!snap&&look.film){
+  const to=lightNow()
+  if(Math.abs(to.S-from.S)+Math.abs(to.H-from.H)+Math.abs(to.O-from.O)+Math.abs(to.E-from.E)>.02){lightSet(from,to,0);lightGoal={from,to,t:0}}
+ }
  fx=x;fy=y;gpu.shadowMap.needsUpdate=true;dirty=true
 }
 function label(){
@@ -500,7 +607,7 @@ function label(){
   const isH=link.id==='toH'
   link.textContent=isH?t('المستشفى','Hospital'):t('البرج','Tower')
   link.setAttribute('aria-current',isH===med?'page':'false')
-  link.href='walk.html?v=99'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(isH?'gate':'gatefront')
+  link.href='walk.html?v=102'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(isH?'gate':'gatefront')
   link.title=isH===med?t('الرجوع للمدخل الرئيسي','Return to the entrance'):link.textContent
   link.onclick=isH===med?event=>{event.preventDefault();if(!assisted&&!lifts.riding)visit(isH?'gate':'gatefront')}:null
  }
@@ -544,8 +651,9 @@ async function openPlace(id,first=false,arrival=null,portal=null){
  const compactView=lite&&!nearStreet&&mode!=='parking'
  const extras=mode==='parking'?[]:clinic?[compactView?'H/context':'H/district']:
   !compactView?['T/district','T/rahman','T/crossings']:
-  mode==='square'?['T/mansour','T/avenue']:mode==='high'?['T/mansour','T/rahman']:['T/mansour']
+  mode==='square'?['T/mansour','T/avenue']:mode==='high'?['T/mansour','T/rahman']:['T/mansour','T/avenue']
  if(compactView)building.splice(1,0,extras[0])
+ fetchLight(giKey(lightKey(),twilight))
  const primary=mobileBudget?loadBatches(building,getGroup,()=>serial===job):Promise.all(building.map(getGroup))
  const district=nearStreet&&!mobileBudget?getGroup('H/district').catch(()=>null):null
  const results=await Promise.all([fieldKey==='clinic0'?campus():getField(fieldKey),primary,district])
@@ -553,6 +661,10 @@ async function openPlace(id,first=false,arrival=null,portal=null){
  if(serial===job&&nearStreet&&mobileBudget)await getGroup('H/district').catch(()=>null)
  if(serial!==job)return
  field=results[0]
+ if(fieldKey==='gallery0'){mallField=field;mallReady=true}
+ if(fieldKey==='square')plazaField=field
+ useLight(await fetchLight(giKey(lightKey(),twilight)))
+ if(serial!==job)return
  await arrangeSeats(field,fieldKey)
  if(serial!==job)return
  status.textContent=t('تحضير الإضاءة','Preparing the light')
@@ -581,7 +693,9 @@ async function openPlace(id,first=false,arrival=null,portal=null){
   tell(t('وصلت إلى ','Arrived on ')+deck(),1453)
  }
  doors.tick(x,y,z,portal?.instant?1:0);lifts.tick(x,y,z,0,false)
- configure(extras.filter(key=>entries.has(key)));radiance()
+ configure(extras.filter(key=>entries.has(key)))
+ if(seamOn&&!q.has('plain'))illumination('gallery0',mallField.z,()=>{dirty=true;wakeWalk()})
+ radiance(true)
  if(keepRunning&&transition===routeID&&!document.hidden&&document.hasFocus())lockRun()
  dirty=true;ready=true;rest=false
  updateCamera()
@@ -605,6 +719,8 @@ async function openPlace(id,first=false,arrival=null,portal=null){
   try{await getGroup(extra)}catch(e){console.warn(e);continue}
   if(serial===job){configure(extras);gpu.shadowMap.needsUpdate=true;dirty=true;wakeWalk()}
  }
+ // The real mall stands behind the entrance before anyone reaches the door.
+ if(serial===job&&mode==='square'){if(mobileBudget)setTimeout(()=>{if(serial===job)prepareLobby()},900);else prepareLobby()}
 }
 function fallback(err){
  console.error(err);ready=false
@@ -939,10 +1055,10 @@ function move(dt,now){
  // Stream the interior on approach, keeping the outdoor camera responsive.
  if(mode==='square'&&ty<-.1&&y<210.9&&y>196&&Math.abs(x-181.389)<3.6)prepareLobby()
  if(!auto&&(f||d)&&delta>.00001){
-  if(mode==='square'&&Math.abs(x-181.389)<.94&&y<195.999&&y>195.28&&ty<-.121){
+  if(mode==='square'&&Math.abs(x-181.389)<.94&&y<doorY&&y>194.6&&ty<-.121){
    crossEntry(true,false);return true
   }
-  if(mode==='gallery'&&lv===0&&Math.abs(x-206.974)<1.321&&y>205.312&&y<205.957&&ty>.121){
+  if(mode==='gallery'&&lv===0&&Math.abs(x-206.974)<1.321&&y>doorY+shift.y-(plazaField?.2:.42)&&y<206.9&&ty>.121){
    crossEntry(false,false);return true
   }
  }
@@ -958,6 +1074,8 @@ function move(dt,now){
  phase+=delta*T.MathUtils.lerp(6.01,4.248,stride)
  bob=pace*(.0105*Math.sin(phase)+.0024*Math.cos(2*phase))
  if(clinic&&lv===0&&delta>.00001)approachDistrict()
+ if(mode==='gallery'&&lv===0&&!plazaField&&Math.hypot(x-doorX-shift.x,y-doorY-shift.y)<26)preparePlaza()
+ if(mode==='square'&&seamOn!==seamWanted()){configure(readyExtras());radiance()}
  if(nearWell!==well()){configure(readyExtras());radiance()}
  else if(gardenLight!==inCourt()||(!gardenLight&&Math.hypot(x-fx,y-fy)>(field.rules?10.65:14.634))||streetLight!==!!(clinic&&outdoor()))radiance()
  return !!(onFoot||rot||elevation||settling||path.length)
@@ -1017,6 +1135,7 @@ function frame(now){
  }
  const walk=move(dt,now)
  if(!ready)return
+ if(lightStep(dt))dirty=true
  if(mobileBudget){
   const scale=dynamicScale(now,elapsed*1000,walk||now-lastMoved<100||lifts.riding)
   lamp.motion?.(scale)
@@ -1056,12 +1175,73 @@ let goalName='',turnGoal=null
 // The surveyed arrival and the Revit vestibule have independent coordinate systems.
 let landingRequest
 function prepareLobby(){
- if(landingRequest||navigator.connection?.saveData)return
+ if(landingRequest||mallReady||navigator.connection?.saveData)return
  const ticket=job
- landingRequest=Promise.all([getField('gallery0'),loadBatches(['T/interior','T/continuation'],getGroup,()=>ticket===job)])
+ landingRequest=Promise.all([getField('gallery0'),loadBatches(['T/interior','T/continuation'],getGroup,()=>ticket===job),fetchLight(giKey('gallery0',twilight))])
+  .then(async ([walkable])=>{
+   landingRequest=null
+   if(!entries.has('T/interior')||!entries.has('T/continuation'))return
+   await arrangeSeats(walkable,'gallery0')
+   mallField=walkable;mallReady=true
+   if(mode!=='square'||!ready)return
+   useLight(await fetchLight(giKey('gallery0',twilight)))
+   configure(readyExtras())
+   if(seamOn&&!q.has('plain'))illumination('gallery0',mallField.z,()=>{dirty=true;wakeWalk()})
+   radiance(true);wakeWalk()
+   warmLobby()
+  })
   .catch(()=>{landingRequest=null;fields.delete('gallery0')})
 }
+// Compile the lift bank while the visitor is still outside, so the first step
+// through the door never waits for the graphics driver.
+function warmLobby(){
+ try{
+  lifts.zone('gallery0',0,mallField.z,null)
+  adopt(scene)
+  const bank=new Set();scene.traverse(o=>{if(o.name==='Passenger lift bank')bank.add(o)})
+  const target=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType}),was=gpu.getRenderTarget()
+  gpu.setRenderTarget(target)
+  for(const g of bank){
+   g.visible=false
+   g.traverse(o=>{for(const m of [].concat(o.material||[]))for(const v of Object.values(m))if(v?.isTexture)gpu.initTexture(v)})
+   gpu.compile(g,cam,scene)
+  }
+  gpu.setRenderTarget(was);target.dispose()
+ }catch(e){console.warn('Lobby warm-up',e)}
+ // Give the driver time to finish before the bank is put away again.
+ const ticket=job
+ setTimeout(()=>{if(ticket===job&&mode==='square')lifts.zone('square',0,platform,null)},2500)
+}
+let plazaRequest
+function preparePlaza(){
+ plazaRequest??=getField('square').then(f=>{plazaField=f}).catch(()=>{plazaRequest=null;fields.delete('square')})
+}
+// Step across the shared doorway: same pose, same speed, same light. Nothing reloads.
+function crossSeam(inside,walk){
+ const next=inside?mallField:plazaField
+ if(!next||!mallReady||inside&&!seamOn)return false
+ const k=inside?1:-1
+ let X=x+k*shift.x,Y=y+k*shift.y
+ if(!next.safe(X,Y)){const p=next.nearest(X,Y,1.3);if(!p)return false;[X,Y]=p}
+ const serial=++job,id=inside?'foyer':'forecourt',key=inside?'gallery0':'square'
+ history.pushState(null,'','#'+id)
+ site=id;place=row(id);mode=inside?'gallery':'square';lv=0;clinic=false
+ field=next;x=X;y=Y;z=inside?next.z:ground(X,Y)
+ nearby=null;path=[];entryLook=null;$('takeSeat').hidden=true
+ label()
+ const datum=inside?z:platform
+ visibility.zone(key,inside?z:0);movingStairs.zone(mode,lv);doors.zone(key,datum);lifts.zone(key,lv,datum,null)
+ doors.tick(x,y,z,0);lifts.tick(x,y,z,0,false)
+ configure(readyExtras());radiance(true)
+ dirty=true;rest=false;updateCamera();mapNow();wakeWalk()
+ for(const extra of ['T/mansour','T/avenue',...(inside?[]:['T/b1'])])if(!entries.has(extra))getGroup(extra).then(()=>{
+  if(serial===job){configure([...new Set([...readyExtras(),...(extra==='T/b1'?[]:[extra])])]);gpu.shadowMap.needsUpdate=true;dirty=true;wakeWalk()}
+ }).catch(e=>console.warn(e))
+ if(walk)goTo(place[3],place[4],id)
+ return true
+}
 function crossEntry(inside,walk){
+ if(crossSeam(inside,walk))return
  const id=inside?'foyer':'forecourt'
  history.pushState(null,'','#'+id)
  openPlace(id,false,null,{walk,instant:true,from:inside?[206.974,205.149]:[181.396,196.476]}).catch(fallback)
@@ -1118,7 +1298,7 @@ function goTo(a,b,goal='',run=cruise){
    clearTimeout(retire)
    const grids=worker?null:[smallGrid(fo),smallGrid(fo.inset)]
    if(!worker){
-    worker=new Worker(new URL('./waypoints.js?v=4',import.meta.url),{type:'module'})
+    worker=new Worker(new URL('./waypoints.js?v=102',import.meta.url),{type:'module'})
     worker.onmessage=({data})=>{
      clearTimeout(retire);retire=setTimeout(stopRouter,19600)
      if(data.id===routeID)finish?.(data.path)
@@ -1352,6 +1532,8 @@ function sunTip(){
 function changeSun(){
  if(!ready)return
  twilight=!twilight;sunTip();radiance()
+ const baked=giKey(lightKey(),twilight),ticket=job
+ if(baked)fetchLight(baked).then(book=>{if(ticket===job&&giKey(lightKey(),twilight)===baked){useLight(book);radiance();wakeWalk()}})
  tell(twilight?t('ضوء المساء','Evening light'):t('ضوء النهار','Daylight'),1368)
 }
 $('sun').onclick=changeSun

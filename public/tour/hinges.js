@@ -1,4 +1,4 @@
-import {fixedDoor} from './openings.js?v=4'
+import {fixedDoor} from './openings.js?v=5'
 import * as T from 'three'
 import {batches,finish,veneer,moveTo,smooth} from './mill.js?v=3'
 const kinds=['portals','hall-doors','wing-doors']
@@ -17,21 +17,29 @@ export function doorways(scene,files,reduce,lite){
   lowiron:finish(0xbbdce5,.154,.32,{opacity:.161,transparent:true,depthWrite:false,envMapIntensity:1.194,forceSinglePass:true}),
   frost:finish(0xc5e2dd,.514,.025,{opacity:.679,transparent:true,depthWrite:false,forceSinglePass:true})
  }
+ let carried=[]
  const isGlass=new Set(['slide','entry','shop'])
  let all=[],close=[],base=0,u=-9999,v=0,key='',arq
  const M=batches(root,mat,768)
  function zone(name,z){
+  // Keep the leaves moving through the same doorway after a crossing.
+  carried=all.filter(d=>d.f>0).map(d=>[d.id,d.f,d.hold,d.side])
   key=name;base=z;u=-1e5;arq=name.startsWith('clinic')
   const n=Number(name.match(/\d+$/)?.[0]||0)
   let data=arq?files[0][Math.min(n,2)]:name.startsWith('gallery')?files[1][n]:files[2][name]
   // Meet the recessed fixed lights in each plan at their own doorstep.
-  if(name==='square')data=[...(data||[]),[181.389,195.931,Math.PI-.008739,2.568,'entry',1,90101]]
+  if(name==='square')data=[...(data||[]),[181.389,195.931,Math.PI-.008739,2.568,'entry',1,90101],[181.389,192.64,Math.PI,2.925,'entry',1,90103]]
   if(name==='gallery0')data=[...(data||[]),[206.974,205.731,Math.PI,2.925,'entry',1,90102],[206.974,202.44,Math.PI,2.925,'entry',1,90103]]
   all=(data||[]).map(([x,y,a,w,kind,s,id])=>({
    fixed:fixedDoor(name,id),
    x,y,a,w,s,id,kind,c:Math.cos(a),r:Math.sin(a),glass:isGlass.has(kind)||arq&&id===1178154,f:0,hold:0,side:1,
    colour:arq?['oak','maple','maple','oak','sage'][id%5]:['teak','oak','teak','maple'][id%4]
   }))
+  for(const [id,f,hold,side] of carried){
+   const same=name==='square'&&id===90102?90101:name==='gallery0'&&id===90101?90102:id
+   const d=same>90100&&all.find(d=>d.id===same)
+   if(d)Object.assign(d,{f,hold,side})
+  }
   close=[];root.visible=all.length>0
  }
  function glazing(d,b,h){

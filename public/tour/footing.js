@@ -1,7 +1,7 @@
 // Signed clearance sampled in metres at 12–19 cells/m, baked from the rendered meshes.
 const clamp=(v,m,M)=>Math.max(m,Math.min(v,M))
 export async function readField(id){
- const r=await fetch('./passages/'+id+'.nav?v=19')
+ const r=await fetch('./passages/'+id+'.nav?v=20')
  if(!r.ok)throw Error('Missing floor '+id)
  const b=await r.blob(),hint=new Uint8Array(await b.slice(0,2).arrayBuffer())
  const raw=hint[0]===31?await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():await b.arrayBuffer()

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {reveal} from '../tour/openings.js?v=4'
+import {reveal} from '../tour/openings.js?v=5'
 
 // A single stepped void follows the garden axis. The west return clears the
 // sliding door at y=140.19. Keep a continuous gallery to the north overlook.

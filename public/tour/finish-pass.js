@@ -2,6 +2,7 @@
 // Light falloff, edge contacts and floor reflections reuse the camera samples.
 // No second scene camera, planar mirror pass, network frames or ray tracing.
 import * as T from 'three'
+import {waterGrade} from './hydro.js?v=5'
 const vs=`
  varying vec2 st;
  void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}
@@ -20,6 +21,7 @@ const fs=`
  uniform float gain;
  uniform float night;
  uniform float glimmer;
+ uniform float film;
  varying vec2 st;
  float luma(vec3 a){return dot(a,vec3(.2126,.7152,.0722));}
  float depth(vec2 t){return clipZ.y/(clipZ.x-texture2D(zTex,t).x);}
@@ -99,7 +101,7 @@ const fs=`
   if(ok<.01)return vec4(0.);
   float clarity=(1.-smoothstep(8.,15.5,march))*border(hit);
   spread=clamp(.513*march/max(1.,eye*.41),0.,1.);
-  float mip=1.22+spread*2.79+fine*.29;
+  float mip=1.5+spread*3.1+fine*.29;
   vec2 fuzz=invSize*exp2(mip)*vec2(.23,.54);
   vec3 glass=filterAt(hit,mip)*.48+.26*(filterAt(hit+fuzz,mip)+filterAt(hit-fuzz,mip));
   return vec4(glass,clarity*ok);
@@ -118,6 +120,14 @@ const fs=`
  }
  vec3 finish(vec3 c){
   c=max(c,vec3(0.));
+  if(film>.5){
+   // Filmic response for the baked interiors: open shadows, soft highlights.
+   vec3 a=c*gain;
+   a=(a*(2.51*a+.03))/(a*(2.43*a+.59)+.14);
+   float g=luma(a);a=mix(vec3(g),a,1.06);
+   vec2 e=st*2.-1.;
+   return clamp(a*(1.015-.075*dot(e,e)),0.,1.);
+  }
   // Soft shoulder over diffuse white, with a limited toe in deep shadows.
   c*=gain*mix(1.02,1.073,night);
   c*=mix(vec3(1.011,1.,1.004),vec3(1.047,1.026,1.043),indoor);
@@ -153,6 +163,15 @@ const fs=`
   vec3 p=at(st);
   vec4 rawSurface=textureLod(room,st,0.);
   vec3 color=rawSurface.rgb;
+  // Reject isolated zero samples on bright continuous surfaces. A dark edge
+  // or a rail has at least one dark neighbour, so leave those pixels alone.
+  if(dot(color,color)<.00001){
+   vec2 u=vec2(invSize.x,0.),v=vec2(0.,invSize.y);
+   vec3 a=filterAt(st-u,0.),b=filterAt(st+u,0.);
+   vec3 c=filterAt(st-v,0.),d=filterAt(st+v,0.);
+   vec3 low=min(min(a,b),min(c,d)),high=max(max(a,b),max(c,d));
+   if(luma(low)>.018&&luma(high-low)<.055+.38*luma(low))color=(a+b+c+d)*.25;
+  }
   float noise=fract(52.982*fract(dot(floor(st/invSize),vec2(.06711056,.00583715))));
   vec3 col=optic(st,color);
   if(p.z> -99. && p.z<-.055){
@@ -195,7 +214,7 @@ export function develop(gpu,cam,lite){
  const u={
   room:{value:null},zTex:{value:null},up:{value:new T.Vector3()},invSize:{value:new T.Vector2()},proj:{value:new T.Vector2()},
   clipZ:{value:new T.Vector2()},height:{value:1.61},indoor:{value:1},polished:{value:1},fine:{value:1},
-  night:{value:0},gain:{value:1},glimmer:{value:hdr?1.134:.69}
+  night:{value:0},film:{value:0},gain:{value:1},glimmer:{value:hdr?1.134:.69}
  }
  const material=new T.ShaderMaterial({uniforms:u,vertexShader:vs,fragmentShader:fs,defines:fineTouch?{SMALL_GPU:1}:{},depthTest:false,depthWrite:false})
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),material);quad.frustumCulled=false
@@ -250,12 +269,15 @@ export function develop(gpu,cam,lite){
   visibility.setSize(Math.ceil(w*fraction),Math.ceil(h*fraction))
   u.aoDelta.value.set(1/visibility.width,1/visibility.height)
  }
- function lighting(ground,inside,polish,night){
+ function lighting(ground,inside,polish,night,exposure=0){
   datum=ground
   u.indoor.value=inside?1:0
   u.polished.value=polish
   u.gain.value=inside?1.062:1.047
   u.night.value=night?1:0
+  u.film.value=exposure?1:0
+  if(exposure)u.gain.value=exposure
+  waterGrade(u.film.value,u.gain.value,u.indoor.value,u.night.value)
  }
  function paint(stop,scene,surfaces){
   let target=moving

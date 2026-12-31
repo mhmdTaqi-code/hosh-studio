@@ -10,9 +10,9 @@ export async function loadBatches(keys,load,current){
 
 // Keep full resolution on capable phones. Use a rolling budget with
 // hysteresis so a door, shader warm-up or a brief pause can't cause thrashing.
-export function motionBudget(){
+export function motionBudget(sharp=false){
  let level=0,frames=0,late=0,fast=0,lastMotion=-Infinity
- const ratios=[1,.9,.80]
+ const ratios=sharp?[1,.85,.7,.58]:[1,.9,.80]
  return (now,ms,moving)=>{
   if(!moving){
    if(now-lastMotion>150)frames=late=fast=0
@@ -23,7 +23,7 @@ export function motionBudget(){
     if(ms>38)late++
     fast=ms<26?fast+1:0
     if(++frames>=12){
-     if(late>=8&&level<2){level++;fast=0}
+     if(late>=8&&level<ratios.length-1){level++;fast=0}
      else if(fast>=60&&level){level--;fast=0}
      frames=late=0
     }

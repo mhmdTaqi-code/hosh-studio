@@ -1,7 +1,8 @@
 import * as T from 'three'
-import {develop} from './finish-pass.js?v=99'
-import {flowCache} from './hydro.js?v=4'
+import {develop} from './finish-pass.js?v=102'
+import {flowCache} from './hydro.js?v=5'
 import {skyProbe} from './sky-probe.js?v=1'
+import {sunFrame} from './gi.js?v=2'
 // View-space ambient occlusion, evaluated only when the camera is at rest.
 const vertex=`
  varying vec2 vUv;
@@ -123,6 +124,7 @@ export function light(gpu,scene,cam,lite,walk=false){
    sun.shadow.bias=-Math.max(.000003,Math.min(.00021,.208*pitch/(arm*2)))
    sun.shadow.radius=domain?1.57:1.874
    sunCam.updateProjectionMatrix()
+   sunFrame(sun)
    gpu.shadowMap.needsUpdate=true
  }
  function exposure(look,width,ground,city,inside=false,cafe=false,court=false){
@@ -169,5 +171,5 @@ export function light(gpu,scene,cam,lite,walk=false){
    gpu.setRenderTarget(null)
    surfaces.image(pass,eye,target)
  }
- return {resize,exposure,paint,probe,motion:optic?.motion,lighting:optic?.lighting}
+ return {resize,exposure,paint,probe,motion:optic?.motion,sun,hemi,fill,lighting:optic?.lighting}
 }

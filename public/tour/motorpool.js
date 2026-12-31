@@ -1,8 +1,9 @@
 // The close model shares its tyre centres, colour and orientation with the
 // lighter city instance. Keep the original transform until the replacement loaded.
 import * as T from 'three'
+import {street,moved,streetMoved,shift,north} from './seam.js?v=1'
 const paint=['f1f1ee','212429','878b91','626360','213650','992c27','ffb10a','8c6a43','b9ae9d'].map(k=>new T.Color('#'+k))
-const B=new T.Matrix4(),C=new T.Matrix4()
+const B=new T.Matrix4(),C=new T.Matrix4(),aside=new T.Vector3()
 
 // A soft occlusion lobe under the chassis plus four tire contacts. No screen
 // texture, extra light or shadow pass. One translucent draw for nearby vehicles.
@@ -13,9 +14,12 @@ const sizes={
 }
 const cushion=()=>new T.ShaderMaterial({
  transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,
- vertexShader:`varying vec2 xy;void main(){
+ uniforms:{seamMove:moved},
+ vertexShader:`varying vec2 xy;uniform vec4 seamMove;void main(){
   xy=(uv-.5)*vec2(2.61,3.27);
-  gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+  vec4 at=modelMatrix*instanceMatrix*vec4(position,1.);
+  if(seamMove.w>.5&&(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).y>194.)at.xyz+=seamMove.xyz;
+  gl_Position=projectionMatrix*viewMatrix*at;
  }`,
  fragmentShader:`varying vec2 xy;void main(){
    vec2 e=abs(xy);
@@ -51,6 +55,7 @@ export function motorpool(scene,load,refresh,lite){
   const signal=new T.InstancedMesh(new T.BoxGeometry(.143,.485,.115),new T.MeshStandardMaterial({color:0xffb52c,roughness:.32,emissive:0x683403}),capacity)
   signal.count=0;signal.frustumCulled=false;signal.visible=false
   stock.set('taxi',[signal]);cars.add(signal)
+  street(cars,true)
   dirty=true;refresh()
  }
  function add(group){
@@ -95,7 +100,7 @@ export function motorpool(scene,load,refresh,lite){
    if(!g.visible)continue
    for(const car of a){
     if(!car.batch.items[0].visible||!stock.has(car.type))continue
-    let d=car.pos.distanceToSquared(eye)
+    let d=streetMoved()&&car.pos.y>north?aside.copy(car.pos).add(shift).distanceToSquared(eye):car.pos.distanceToSquared(eye)
     if(d<8041&&shadows.count<128){
      const [l,w]=sizes[car.type]||sizes.corolla
      B.makeScale(l*1.305,w*1.635,1).setPosition(0,0,.018)

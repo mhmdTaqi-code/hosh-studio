@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s), element=id=>document.getElementById(id)
 const viewer=$('#viewer'), stage=$('#stage'), still=$('#still'), jump=$('#travel'), film=$('#feature'), drawer=$('#drawer'), sky=$('#sky'), sphere=$('#sphere'), thumbs=$('#thumbs'), pins=$('#spots')
-import {walkURL} from './spawn.js?v=99'
+import {walkURL} from './spawn.js?v=102'
 import {optics} from './detail.js?v=2'
 const detail=optics(still)
 let original=false
