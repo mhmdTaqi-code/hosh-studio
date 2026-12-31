@@ -151,7 +151,7 @@ const sections=[
  ['landscape','حافّة النهر','The river edge','مسار علوي فوق الجناح يصل إلى الحديقة، ومسار ثانٍ ينزل بالمصاطب نحو الماء.','One route crosses the pavilion roof to the garden. Another steps down towards the water.'],
  ['court','مركز التراث الثقافي','Heritage centre','يقود الفناء إلى القاعات والمكتبة، وتتدرّج شرفات المركز باتجاه دجلة.','The courtyard leads into the halls and library. Terraces step down towards the Tigris.']
 ]
-const data=await fetch('../studies.json?v=94').then(r=>r.json())
+const data=await fetch('../studies.json?v=95').then(r=>r.json())
 for(const [i,[id,ar,eng,aa,bb]] of sections.entries()){
  const shot=data.nafas.renders.find(s=>s.id===id)
  const article=document.createElement('article')
