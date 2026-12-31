@@ -400,3 +400,9 @@ body.touch-ui{
 #content.places button{min-height:46px;gap:10px}
 #content.places button span{direction:ltr;flex:none}
 #content.places :is(button,summary):focus-visible{outline:2px solid #235dcc;outline-offset:-2px}
+
+#tools #music[aria-pressed=true]{color:#10253c;background:#84f5d0}
+.touch-ui #joystick.cruise{border-color:#84f5d0;box-shadow:0 0 0 5px #84f5d047}
+.touch-ui #joystick.cruise i,.touch-ui #joystick.cruise span{background:#84f5d0;color:#10253c;opacity:1}
+.touch-ui #joystick.cruise i svg{display:none}
+.touch-ui #joystick.cruise i::after{content:"";width:35%;height:35%;border-radius:3px;background:currentColor}

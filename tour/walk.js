@@ -1,5 +1,6 @@
+import {clearReveals,clearThresholds,relocateSeat} from './openings.js?v=1'
 import {jambReturns} from './door-returns.js?v=89'
-import {doorways,collect} from './hinges.js?v=9'
+import {doorways,collect} from './hinges.js?v=10'
 import {liftBank} from './lift.js?v=7'
 import {machines,removeTreads} from './conveyors.js?v=69'
 import {approachLane,boarding,beginRide,advance} from './ride-path.js?v=66'
@@ -136,8 +137,8 @@ let daylight,scene,cam,gpu,lamp,field,site='',place,mode,lv,clinic=false,ready=f
 let entryLook=null
 let x=0,y=0,z=0,yaw=0,pitch=0,xv=0,yv=0,bob=0,time=0,turning=false,assisted=null,path=[],auto=false
 let stick={x:0,y:0},drag=null,swipe=null,lastClick=null,lastMoved=0,motion=0,fx=0,fy=0,infoTimer,helpTimer,updateID=0
-let forwardSince=null,running=false
-const stickHint=t('ثبّت ↑ للجري','Hold ↑ to run')
+let forwardSince=null,running=false,cruise=false,routeRun=false,routeSpeed=0
+const stickHint=t('ثبّت ↑ ثانيتين','Hold ↑ for 2s')
 let mapLast=0,pace=0,phase=0,cap=lite?1280:1670,dirty=true,destMark=null,locked=false
 const held=new Set(),zones=['gallery','clinic','high','parking','square']
 const setText=(k,s)=>$(k).querySelector('b').textContent=s
@@ -155,9 +156,10 @@ function ui(){
 function syncTouch(){
  touchMode=touchAvailable()
  document.body.classList.toggle('touch-ui',touchMode)
- $('help').querySelector('span').textContent=touchMode?t('حرّك الدائرة للمشي، واضغط مطوّلًا على السهم العلوي للجري. اسحب بإصبع ثانٍ للتلفّت.','Drag to walk. Hold ↑ to run. Drag with a second finger to look around.'):t('للمشي. اضغط مطوّلًا على W أو ↑ للجري، واسحب للتلفّت.','to walk. Hold W or ↑ to run. Drag to look around.')
- joy.setAttribute('aria-label',t('حرّك عصا المشي واضغط مطوّلًا على السهم العلوي للجري','Drag to walk. Hold the up arrow to run.'))
- joy.querySelector('span').textContent=running?t('جري','Running'):stickHint
+ $('help').querySelector('span').textContent=touchMode?t('حرّك الدائرة للمشي. ثبّت ↑ ثانيتين للجري التلقائي، واسحب للتلفّت. اضغط الدائرة للتوقّف.','Drag to walk. Hold ↑ for 2 seconds to keep running. Swipe to look around. Tap the stick to stop.'):t('للمشي. اضغط مطوّلًا على W أو ↑ للجري، واسحب للتلفّت.','to walk. Hold W or ↑ to run. Drag to look around.')
+ joy.setAttribute('aria-label',t('حرّك الدائرة للمشي. ثبّت ↑ ثانيتين للجري التلقائي، واسحب للتلفّت. اضغط الدائرة للتوقّف.','Drag to walk. Hold ↑ for 2 seconds to keep running. Swipe to look around. Tap the stick to stop.'))
+ runLabel()
+ if(!touchMode&&cruise)cancel()
  if(!touchMode)releaseStick()
 }
 function tell(text,delay=2945){
@@ -200,7 +202,7 @@ async function arrangeSeats(field,key){
  const index=key==="clinic2"?"clinic"+lv:key
  if(index===field.seatIndex)return
  const data=await(furnitureBook??=fetch('./passages/seating.json?v=5').then(r=>r.ok?r.json():{}).catch(()=>({})))
- field.tea=field.teaBase.concat(furnish(field,data[index]||[]))
+ field.tea=field.teaBase.concat(furnish(field,index==='high5'?relocateSeat(data[index]||[]):data[index]||[]))
  field.seatIndex=index
 }
 function seatPositions(){
@@ -332,8 +334,8 @@ const getField=id=>{
  if(!fields.has(id))fields.set(id,id==='clinic1'?Promise.all([readField(id),seatPositions()]).then(([deck,chairs])=>{
   const balcony=chairs.filter(a=>a[4]==='cafe').map(([x,y,z,a,k])=>[x,y,z+5,a,k])
   deck.tea=furnish(deck,[...gardenSeats(1),...balcony])
-  return deck
- }):readField(id).then(data=>partitions.protect(data,id)))
+  return clearThresholds(deck,id,passengers)
+ }):readField(id).then(data=>partitions.protect(clearThresholds(data,id,passengers),id)))
  return fields.get(id)
 }
 async function getGroup(id){
@@ -344,6 +346,7 @@ async function getGroup(id){
  }
  const g=await cache.get(id)
  if(!entries.has(id)){
+  clearReveals(g,id,passengers)
   if(id==='T/walkdecks')partitions.install(g)
   entries.set(id,g);scene.add(g);g.visible=false
   for(const o of g.children){
@@ -463,7 +466,7 @@ function label(){
   const isH=link.id==='toH'
   link.textContent=isH?t('المستشفى','Hospital'):t('البرج','Tower')
   link.setAttribute('aria-current',isH===med?'page':'false')
-  link.href='walk.html?v=90'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(isH?'gate':'gatefront')
+  link.href='walk.html?v=96'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(isH?'gate':'gatefront')
   link.title=isH===med?t('الرجوع للمدخل الرئيسي','Return to the entrance'):link.textContent
   link.onclick=isH===med?event=>{event.preventDefault();if(!assisted&&!lifts.riding)visit(isH?'gate':'gatefront')}:null
  }
@@ -475,6 +478,7 @@ function label(){
  $('headline').textContent=place[+en]
 }
 function cancel(keepInput=false){
+ routeRun=false;routeSpeed=0;motion=0
  routeID++;pending=null;xv=yv=0
  resetRun()
  if(keepInput!==true)clearManualInput()
@@ -483,8 +487,9 @@ function cancel(keepInput=false){
 async function openPlace(id,first=false,arrival=null,portal=null){
  const serial=++job
  if(menu.open)menu.close()
- const old=mode
+ const old=mode,keepRunning=portal?.walk===false&&cruise
  cancel(portal?.walk===false);sitting=null;settle=0;$('takeSeat').hidden=true;assisted=null;inLift=false;nearby=null;path=[];ready=false;hideHelp()
+ const transition=routeID
  site=id;place=row(id);lensAngle();cam.updateProjectionMatrix()
  const fieldKey=place[2]
  mode=zones.find(k=>fieldKey.startsWith(k))
@@ -543,6 +548,7 @@ async function openPlace(id,first=false,arrival=null,portal=null){
  }
  doors.tick(x,y,z,portal?.instant?1:0);lifts.tick(x,y,z,0,false)
  configure(extras.filter(key=>entries.has(key)));radiance()
+ if(keepRunning&&transition===routeID&&!document.hidden&&document.hasFocus())lockRun()
  dirty=true;ready=true;rest=false
  updateCamera()
  if(!document.hidden&&!cooldown())lamp.paint(false)
@@ -655,7 +661,7 @@ function aimAtStairs(screenX){
 }
 function stairHint(){
  const el=$('onBelt'),a=assisted||nearby
- if(!a||sitting||pending||lifts.riding||!ready||!assisted&&(Math.sin(yaw)*a.dir<.26||Math.abs(a.offset)>a.r.lane*2+.62)){
+ if(!a||sitting||pending||cruise||auto||lifts.riding||!ready||!assisted&&(Math.sin(yaw)*a.dir<.26||Math.abs(a.offset)>a.r.lane*2+.62)){
   el.hidden=true;return
  }
  hideHelp()
@@ -750,13 +756,13 @@ function actionHint(){
  let hint='',icon='iGame'
  interaction=''
  if(assisted||lifts.riding||!ready||pending||sitting&&!sitting.standing){}
- else if(lifts.near&&!auto){
+ else if(cruise||auto&&path.length){
+  hint=t('توقّف','Stop');interaction='stop';icon='iClose'
+ }else if(lifts.near&&!auto){
   hint=lifts.hint();interaction='cabin';icon='iLayers'
  }
  else if(nearby){
   // The non-interactive direction hint replaces the old action button.
- }else if(auto&&path.length&&['@enter','@exit','foyer','forecourt','welcome'].includes(goalName)){
-  hint=t('توقّف','Stop');interaction='stop';icon='iClose'
  }else if(!auto&&clinic&&lv===0&&Math.abs(x+15.931)<4.2&&y>54&&y<77.85&&Math.cos(yaw)>.38){
   hint=t('ادخل المستشفى','Enter hospital');interaction='@hospital'
  }else if(!auto&&mode==='square'&&Math.abs(x-181.389)<6.132&&y>195.273&&y<215.713&&Math.cos(yaw)<-.26){
@@ -764,12 +770,9 @@ function actionHint(){
  }else if(!auto&&mode==='gallery'&&lv===0&&Math.abs(x-206.976)<3.323&&y>199.186&&y<206.51&&Math.cos(yaw)>.29){
   hint=t('اخرج للساحة','Exit to the plaza');interaction='@exit'
  }else if(atGarden()){
-  if(auto&&path.length){hint=t('توقّف','Stop');interaction='stop';icon='iClose'}
-  else{
-   const dest=y>142.9?'garden':'cascade'
-   hint=dest==='garden'?t('ارجع لمدخل الحديقة','Return to garden entry'):t('تمشّى للشلّال','Walk to waterfall')
-   interaction=dest+(lv===0?'0':'')
-  }
+  const dest=y>142.9?'garden':'cascade'
+  hint=dest==='garden'?t('ارجع لمدخل الحديقة','Return to garden entry'):t('تمشّى للشلّال','Walk to waterfall')
+  interaction=dest+(lv===0?'0':'')
  }
  const button=$('engage')
  button.hidden=!hint
@@ -814,22 +817,29 @@ function updateCamera(){
  if(!q.has('raw')&&!lifts.closed)visibility.update()
 }
 const down=k=>held.has(k)?1:0
+function runLabel(){
+ joy.classList.toggle('running',running)
+ joy.classList.toggle('cruise',cruise)
+ joy.querySelector('span').textContent=cruise?t('اضغط للتوقّف','Tap to stop'):running?t('استمرّ للتثبيت','Keep holding'):stickHint
+}
+function lockRun(){
+ cruise=running=true
+ runLabel()
+}
 function resetRun(){
  forwardSince=null
- if(!running)return
- running=false;xv=yv=0
- joy.classList.remove('running')
- joy.querySelector('span').textContent=stickHint
+ if(!running&&!cruise)return
+ running=cruise=false
+ runLabel()
 }
 function forwardRun(f,now){
- if(f<.8||sitting){resetRun();return 0}
+ if(cruise)return 1
+ if(f<.8||sitting||swipe!==null&&!stick.top){resetRun();return 0}
  forwardSince??=now
- const blend=T.MathUtils.smoothstep(now-forwardSince,650,1050)
- if(blend&&!running){
-  running=true
-  joy.classList.add('running')
-  joy.querySelector('span').textContent=t('جري','Running')
- }
+ const ms=now-forwardSince
+ if(swipe!==null&&stick.top&&ms>=2000){lockRun();return 1}
+ const blend=T.MathUtils.smoothstep(ms,650,1120)
+ if(blend&&!running){running=true;runLabel()}
  return blend
 }
 function move(dt,now){
@@ -848,11 +858,12 @@ function move(dt,now){
  if(rot)yaw+=dt*rot*1.368
  if(elevation){entryLook=null;pitch=clamp(pitch+dt*elevation,-1.371,1.384)}
  const fast=held.has('ShiftLeft')||held.has('ShiftRight')
+ if(cruise&&swipe===null){if(f||d)resetRun();else f=1}
  const length=Math.max(1,Math.hypot(f,d));f/=length;d/=length
- const run=forwardRun(f,now),stride=fast?1:run
+ const run=forwardRun(f,now),stride=fast||auto&&routeRun?1:run
  let speed=T.MathUtils.lerp(1.54,3.86,stride)
  let tx=(f*Math.sin(yaw)+d*Math.cos(yaw))*speed,ty=(f*Math.cos(yaw)-d*Math.sin(yaw))*speed
- if(f||d||rot||elevation){routeID++;pending=null;path=[];auto=false;goalName='';turnGoal=null;hideHelp()}
+ if(f||d||rot||elevation){routeRun=false;routeID++;pending=null;path=[];auto=false;goalName='';turnGoal=null;hideHelp()}
  if(turnGoal){
   const a=shortest(turnGoal[0]-yaw),b=turnGoal[1]-pitch,k=reduce?1:1-Math.exp(-dt*5.7)
   yaw+=reduce?a:clamp(a*k,-dt*1.89,dt*1.89)
@@ -861,10 +872,15 @@ function move(dt,now){
  }
  if(posture(dt,f,d))return !!(rot||elevation)
  if(path.length){
+  // Skip a corner only when the clearance field permits a direct segment.
+  while(path.length>1&&Math.hypot(path[0][0]-x,path[0][1]-y)<.54&&field.segment(x,y,...path[1]))path.shift()
   const [px,py]=path[0],distance=Math.hypot(px-x,py-y)
   if(distance<.086){if(field.safe(px,py)&&field.segment(x,y,px,py)){x=px;y=py}xv=yv=0;path.shift();if(!path.length)arrived()}
   else{
-   speed=Math.min(distance/Math.max(.00001,dt),fast?3.86:atGarden()?1.54:1.84)
+   const limit=fast||routeRun?3.86:atGarden()?1.54:1.84
+   const target=path.length===1?Math.min(limit,Math.sqrt(12*distance)):limit
+   routeSpeed=Math.min(target,routeSpeed+dt*5.8)
+   speed=Math.min(distance/Math.max(.00001,dt),routeSpeed)
    tx=(px-x)/distance*speed;ty=(py-y)/distance*speed
    if(!drag&&now-lastMoved>930){
     const glance=goalName==='@in'&&path.length===1&&distance<1.74&&!reduce?lifts.glance:null
@@ -881,8 +897,8 @@ function move(dt,now){
  if(!onFoot){xv=yv=0}
  if(onFoot&&escalators(xv,yv))return true
  const delta=onFoot?step(xv*dt,yv*dt):0
- if(path.length&&delta<dt*.071&&Math.hypot(tx,ty)>.153){
-  if((motion+=dt)>1.262){pending=null;path=[];auto=false;tell(t('توقّف المسار عند حاجز','An obstacle blocks this route'))}
+ if((path.length||cruise)&&delta<dt*.13&&Math.hypot(tx,ty)>.153){
+  if((motion+=dt)>(cruise?.6:1.262)){cancel();dirty=true;tell(t('توقّف المسار عند حاجز','An obstacle blocks this route'))}
  }else motion=0
  const plank=atGarden()&&Math.abs(x+97.286)<.556&&[116.59,125.121,128.047,139.06].some(u=>Math.abs(y-u-.42)<.635)
  // Stream the interior on approach, keeping the outdoor camera responsive.
@@ -1016,7 +1032,7 @@ function crossEntry(inside,walk){
  openPlace(id,false,null,{walk,instant:true,from:inside?[206.974,205.149]:[181.396,196.476]}).catch(fallback)
 }
 function arrived(){
- entryLook=null;auto=false;xv=yv=0;dirty=true
+ entryLook=null;auto=routeRun=false;routeSpeed=0;xv=yv=0;dirty=true
  if(pending){
   sitting={...pending,standing:false};pending=null;settle=0
   const court=sitting.kind==='lounge'&&atGarden()
@@ -1047,17 +1063,18 @@ function arrived(){
 let routeID=0,worker,retire,finish
 function stopRouter(){clearTimeout(retire);worker?.terminate();worker=null;finish=null}
 function smallGrid({grid,w,h,key,radius,res,z,origin}){return {grid,w,h,key,radius,res,z,origin}}
-function goTo(a,b,goal=''){
+function goTo(a,b,goal='',run=cruise){
+ cancel()
  pending=null;if(sitting)sitting.standing=true
  const route=++routeID
  const fo=field,ox=x,oy=y
  function take(p){
   if(route!==routeID||!ready||field!==fo||assisted||lifts.riding||Math.hypot(x-ox,y-oy)>.27)return
- if(!p){tell(t('ماكو مسار مفتوح لهنا بهذا الطابق','No open path on this level'));return}
- goalName=goal;turnGoal=null;motion=0
+ if(!p){dirty=true;wakeWalk();tell(t('ماكو مسار مفتوح لهنا بهذا الطابق','No open path on this level'));return}
+ routeRun=run;routeSpeed=0;goalName=goal;turnGoal=null;motion=0
  path=p;auto=true;dirty=true;mapNow()
   if(!path.length)arrived()
-  else tell(t('اضغط أي زر حركة حتى تتوقف','Move manually to stop'),1627)
+  else tell(t('اضغط توقّف لإنهاء المسار','Tap Stop to end the route'),1627)
  }
  if(field.inset&&Math.hypot(x-a,y-b)>24&&typeof Worker==='function'){
   path=[];auto=false;motion=0;xv=yv=0
@@ -1100,7 +1117,11 @@ function capture(el,e){
 }
 function releaseStick(e){
  if(e&&swipe!==e.pointerId)return
- if(swipe!==null)resetRun()
+ if(swipe!==null){
+  if(e?.type==='pointerup'&&stick.top&&forwardSince!==null&&performance.now()-forwardSince>=2000&&!sitting)lockRun()
+  if(!cruise||e?.type!=='pointerup'){resetRun();xv=yv=0}
+ }
+ stick.top=false
  stick.x=stick.y=0;swipe=null
  joy.classList.remove('held')
  joy.firstElementChild.style.transform=''
@@ -1180,12 +1201,17 @@ function setStick(e){
  const length=Math.hypot(dx,dy),radius=r.width*.302
  const effort=clamp((length/radius-.11)/.89,0,1)/Math.max(1,length)
  stick.x=dx*effort;stick.y=-dy*effort
- if(stick.y<.8)resetRun()
+ const top=-dy>=r.width*.334&&Math.abs(dx)<r.width*.187
+ if(top&&!stick.top)forwardSince=performance.now()
+ stick.top=top
+ if(!top)resetRun()
  joy.firstElementChild.style.transform='translate('+stick.x*radius+'px,'+(-stick.y*radius)+'px)'
 }
 joy.addEventListener('pointerdown',e=>{
- if(!ready||menu.open||lifts.riding||swipe!==null||drag?.id===e.pointerId||e.button!==0)return
+ if(!ready||menu.open||assisted||lifts.riding||swipe!==null||drag?.id===e.pointerId||e.button!==0)return
  capture(joy,e)
+ if(cruise){cancel();dirty=true;return}
+ if(auto||pending){cancel();dirty=true}
  if(drag)drag.solo=false
  lastClick=null;swipe=e.pointerId
  joy.classList.add('held');setStick(e);hideHelp()
@@ -1234,7 +1260,14 @@ function option(key,h,d='',parent=box){
  const e=el('button',h,parent)
  if(d)el('span',d,e)
  if(site===key)e.classList.add('sel')
- e.onclick=()=>visit(key)
+ e.onclick=()=>{
+  const dest=sites[key]
+  if(box.className==='places'&&dest&&dest[2]===place[2]&&
+    (mode==='gallery'||mode==='clinic'&&lv<2&&!surrounds.includes(key))&&
+    !/^(hospitalstep|hospitaldown|escalator|malldown|upperstep|upperdown)$/.test(key)){
+   menu.close();goTo(dest[3],dest[4],key,true)
+  }else visit(key)
+ }
 }
 function places(){
  if(!show(t('الوجهات','Places'),'places'))return
@@ -1330,7 +1363,7 @@ function fullMap(area=!!outdoor()){
   const b=el('button',area?t('مخطط الأرضي','Ground floor'):t('خريطة المنطقة','Neighbourhood'),tips)
   b.onclick=()=>{menu.close();fullMap(!area)}
  }
- el('p',t('اختار رقم أو اضغط على الممر حتى تمشي إله. الحركة اليدوية توقف المسار.','Select a number or tap a path to walk there. Move manually to stop.'),tips)
+ el('p',t('اختار رقم أو نقطة بالممر للركض إلها. اضغط توقّف لإنهاء المسار.','Tap a number or a path to run there. Tap Stop to end the route.'),tips)
  const c=el('canvas',''),size=plan.makePaper()
  c.className='bigmap';c.width=1460;c.height=Math.round(1460*size.height/size.width)
  plan.draw(c,x,y,yaw,path,false)
@@ -1345,7 +1378,7 @@ function fullMap(area=!!outdoor()){
   const b=el('button','',row)
   el('em',String(points.length+1),b)
   b.append(document.createTextNode(key==='wardwindow'&&lv===9?sites.bedview[+en]:spot[+en]))
-  const choose=()=>{menu.close();goTo(X,Y,mode==='clinic'&&lv>=2?'clinic'+lv+'_'+key:key)}
+  const choose=()=>{menu.close();goTo(X,Y,mode==='clinic'&&lv>=2?'clinic'+lv+'_'+key:key,true)}
   b.onclick=choose;points.push({x:X,y:Y,choose})
  }
  flags(c,plan,points,[x,y],en)
@@ -1363,7 +1396,7 @@ function fullMap(area=!!outdoor()){
    if(d<limit){limit=d;best=p}
   }
   if(best){best.choose();return}
-  menu.close();goTo(plan.x+a*plan.w/plan.res,plan.y+b*plan.h/plan.res)
+  menu.close();goTo(plan.x+a*plan.w/plan.res,plan.y+b*plan.h/plan.res,'',true)
  }
 }
 function nearPhoto(){
@@ -1389,7 +1422,7 @@ function guide(){
  if(!show(t('شلون تمشي؟','How to walk')))return
  if(touchMode){
   for(const [title,text] of [
-   [t('المشي والجري والتلفّت','Walk, run and look around'),t('حرّك الدائرة أسفل اليسار بإبهامك. اضغط مطوّلًا على السهم العلوي حتى تنتقل من المشي إلى الجري. اسحب الشاشة بإصبع ثانٍ للتلفّت، وارفع إبهامك حتى تتوقّف.','Move the bottom-left stick with one thumb. Hold the up arrow to go from walking to running. Drag with your other thumb to turn. Release the stick to stop.')],
+   [t('المشي والجري والتلفّت','Walk, run and look around'),t('حرّك الدائرة للمشي. ثبّت ↑ ثانيتين للجري التلقائي، واسحب للتلفّت. اضغط الدائرة للتوقّف.','Drag to walk. Hold ↑ for 2 seconds to keep running. Swipe to look around. Tap the stick to stop.')],
    [t('بين الطوابق','Between floors'),t('ادفع الدائرة للأمام باتجاه السهم الأخضر حتى يصعدك السلّم أو ينزّلك تلقائياً. عند المصعد اضغط زر الدخول، اختار الطابق واضغط زر الخروج بعد الوصول.','Push forward toward the green arrow to ride the escalator automatically. At a lift, tap Enter, choose a floor and tap Exit when you arrive.')],
    [t('الوصول إلى مكان','Find a place'),t('اضغط مرتين على الأرض حتى تمشي إلها، أو اختار مسار من الخريطة أسفل اليمين. اضغط «الوجهات» للانتقال مباشرةً.','Double-tap the floor to walk there or pick a route on the bottom-right map. Tap Places to jump directly to another stop.')],
    [t('الجلوس والصور','Seats and photos'),t('اقترب من المقعد واضغط زر الجلوس. تحرّك حتى تنهض. لمشاهدة صورة قريبة اضغط زر الكاميرا.','Approach a seat and tap the seat button. Move to stand up. Use the camera button for nearby images.')]
@@ -1400,7 +1433,7 @@ function guide(){
   ['المشي والجري والتلفّت','Walk, run and look around','استخدم W A S D أو الأسهم. اضغط مطوّلًا على W أو ↑ للجري، أو اضغط Shift مع الحركة للجري فورًا. اسحب بالماوس حتى تلتفت، أو اضغط F لتثبيته و Esc حتى تحرّره.','Use WASD or arrows. Hold W or ↑ to start running, or hold Shift while moving to run immediately. Drag to turn, or use F for mouse look and Esc to release.'],
   ...(clinic?[['استراحة','Take a seat','اضغط C أو زر الكرسي بالاستقبال أو الكافتيريا أو مظلّات الحديقة أو بالبستان ومناوي. تحرّك حتى تنهض.','Press C or tap a seat at reception, in the café, at a garden shelter, at Al Bustan or at Manawi. Move to stand.']]:[]),
   ['صور قريبة','View a scene','اضغط V أو زر الكاميرا وقرّب التفاصيل بإصبعين أو بعجلة الماوس. كمّل المشي يرجعك لنفس موقعك.','Press V or tap the camera for nearby views. Pinch or scroll for detail. Resume returns you to the same spot.'],
-  ['بالموبايل','On your phone','حرّك الدائرة للمشي، واضغط مطوّلًا على السهم العلوي للجري. اسحب الشاشة بالإيد الثانية للتلفّت.','Drag the stick to walk. Hold ↑ to run. Drag the screen with a second finger to look around.'],
+  ['بالموبايل','On your phone','حرّك الدائرة للمشي. ثبّت ↑ ثانيتين للجري التلقائي، واسحب للتلفّت. اضغط الدائرة للتوقّف.','Drag to walk. Hold ↑ for 2 seconds to keep running. Swipe to look around. Tap the stick to stop.'],
   ['اختار مسارك','Find a route','انقر مرتين على الأرض أو اختار مكان من الخريطة M. استخدم زر الوجهات للانتقال لمكان ثاني.','Double-tap the floor or choose a point on the map with M. Use Places for another scene.'],
   ['بين الطوابق','Between floors','بالبرج والمستشفى، قرّب من المصعد واضغط E. اختار طابقك من داخل الكابينة، وبعد الوصول اطلع بـ E. امشِ باتجاه السهم الأخضر ووقف على الدرجة. السلّم يوصلك تلقائياً. زر L يفتح قائمة الطوابق.','Press E at a lift to enter, select a floor, then press E to exit. Follow the green arrow onto the escalator. It carries you automatically. L opens the floor list.']
  ]){el('h3',t(a,b));el('p',t(c,d))}
@@ -1412,8 +1445,36 @@ ui()
 $('projects').setAttribute('aria-label',t('بدّل المشروع','Change project'))
 $('more').title=t('أدوات المشي','Walk controls')
 $('more').setAttribute('aria-label',$('more').title)
+// Start only from a real button press. Do not fetch the track on page load.
+const music=$('music'),track=new Audio()
+track.preload='none';track.loop=true;track.volume=.45
+function musicState(){
+ const label=track.paused?t('تشغيل الموسيقى','Play music'):t('إيقاف الموسيقى','Pause music')
+ music.title=label;music.setAttribute('aria-label',label)
+ music.setAttribute('aria-pressed',String(!track.paused))
+}
+musicState()
+track.onplay=track.onpause=musicState
+let resumeMusic=false
+function playMusic(){
+ track.play().catch(e=>{
+  if(e.name!=='AbortError')tell(t('اضغط لتشغيل الموسيقى من جديد','Tap to retry music'))
+  musicState()
+ })
+}
+music.onclick=()=>{
+ resumeMusic=false
+ if(!track.src)track.src=new URL('./river-light.mp3',import.meta.url).href
+ if(track.paused)playMusic()
+ else track.pause()
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){resumeMusic=!track.paused;track.pause()}
+ else if(resumeMusic){resumeMusic=false;playMusic()}
+})
+addEventListener('pagehide',()=>{resumeMusic=false;track.pause()})
 function more(on){$('tools').hidden=!on;$('more').setAttribute('aria-expanded',String(on))}
 $('more').onclick=()=>more($('tools').hidden)
-document.addEventListener('click',e=>{if(!e.target.closest('#more'))more(false)})
+document.addEventListener('click',e=>{if(!e.target.closest('#more,#music'))more(false)})
 document.addEventListener('keydown',e=>{if(e.code==='Escape')more(false)})
 try{await beforeScene();setup();await openPlace(keyFromURL(true),true)}catch(e){fallback(e)}
