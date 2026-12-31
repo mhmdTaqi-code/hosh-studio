@@ -1,13 +1,16 @@
+import {jambReturns} from '../public/tour/door-returns.js'
 import {readFileSync as read} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import * as T from 'three'
-import {clearReveals,clearThresholds} from '../public/tour/openings.js'
+import {clearReveals,clearThresholds,fixedDoor} from '../public/tour/openings.js'
 import {Field} from '../public/tour/footing.js'
 import assert from 'node:assert/strict'
 const readj=f=>JSON.parse(read(f))
 const files=['portals','hall-doors','wing-doors'].map(id=>readj('public/tour/passages/'+id+'.json'))
+const jambs=jambReturns(files[2])
 // Run from the repository root. Regression cases from the door clearance survey.
-const hits=[["clinic0", 1010722, "Outpatient / Soft corner"],
+const hits=[['clinic0',1136061,'00 / Emergency & clinics • Structure'],
+ ["clinic0", 1010722, "Outpatient / Soft corner"],
  ["clinic0", 1010723, "Outpatient / Soft corner"],
  ["clinic1", 767556, "01 / Surgery & wards • Structure"],
  ["clinic1", 1216225, "Inpatient block / Torsion"],
@@ -42,7 +45,7 @@ function field(k){
  if(!fields.has(k)){
   const b=gunzipSync(read('public/tour/passages/'+k+'.nav')),n=b.readUInt32LE()
   const f=new Field(JSON.parse(b.subarray(4,n+4)),b.subarray(n+4))
-  fields.set(k,clearThresholds(f,k,files))
+  fields.set(k,jambs.protect(clearThresholds(f,k,files),k))
  }
  return fields.get(k)
 }
@@ -82,7 +85,8 @@ for(const [id,file] of Object.entries({'H/shell':'hospital/mesh/shell','H/struct
    const [x,y,t,w]=list(key).find(d=>d[6]===+num),c=Math.cos(t),s=Math.sin(t),f=field(key)
    const bad=[]
    for(const z of [.61,1.36,1.86])for(const u of [-w*.24,.021,w*.24]){
-    const ray=new T.Raycaster(new T.Vector3(x+c*u+s*.185,y+s*u-c*.185,f.z+z),new T.Vector3(-s,c,0),0,.37)
+    const depth=num===1136061?.72:.185
+    const ray=new T.Raycaster(new T.Vector3(x+c*u+s*depth,y+s*u-c*depth,f.z+z),new T.Vector3(-s,c,0),0,depth*2)
     if(ray.intersectObjects(objs).length)bad.push([z,u])
     observed++
    }
@@ -91,7 +95,7 @@ for(const [id,file] of Object.entries({'H/shell':'hospital/mesh/shell','H/struct
   }
  }
 }
-assert.equal(observed,342)
+assert.equal(observed,351)
 assert(field('high5').segment(78.48,138.21,78.48,140.72))
 const campus=field('atifiya')
 campus.inset=field('clinic0')
@@ -101,3 +105,23 @@ for(const [x,y,a,w,kind] of files[0][0]){
  assert(campus.segment(x-dx,y+dy,x+dx,y-dy),'Campus entrance '+x+', '+y)
 }
 console.log('Clearance checks passed',observed)
+
+const entries=[...files[0].map((v,i)=>['clinic'+i,v]),...files[1].map((v,i)=>['gallery'+i,v]),...Object.entries(files[2])]
+let total=0,fixed=0
+for(const [key,doors]of entries){
+ if(!doors.length)continue
+ const f=key==='clinic0'?campus:field(key)
+ for(const [x,y,a,w,kind,hand,num]of doors){
+  total++
+  const c=Math.cos(a),s=Math.sin(a)
+  let ok=false
+  for(let u=-w/2+.2;u<w/2-.19;u+=.025){
+   if(f.segment(x+u*c-.43*s,y+u*s+.43*c,x+u*c+.43*s,y+u*s-.43*c)){
+    ok=true;break
+   }
+  }
+  if(fixedDoor(key,num))fixed++
+  else assert(ok,'Blocked crossing '+key+' '+num)
+ }
+}
+console.log('Scheduled doors',total,'fixed panels',fixed,'clear passages',total-fixed)

@@ -1,3 +1,4 @@
+import {fixedDoor} from './openings.js?v=2'
 import * as T from 'three'
 import {batches,finish,veneer,moveTo,smooth} from './mill.js?v=3'
 const kinds=['portals','hall-doors','wing-doors']
@@ -26,11 +27,8 @@ export function doorways(scene,files,reduce,lite){
   // Meet the recessed fixed lights in each plan at their own doorstep.
   if(name==='square')data=[...(data||[]),[181.389,195.931,Math.PI-.008739,2.568,'entry',1,90101]]
   if(name==='gallery0')data=[...(data||[]),[206.974,205.731,Math.PI,2.925,'entry',1,90102],[206.974,202.44,Math.PI,2.925,'entry',1,90103]]
-  // The exterior side of these doors has no walkable floor. Keep the
-  // leaf seated in its frame rather than opening it onto a drop.
-  const edge={5:912,6:912,7:911,8:911,9:901,10:911,11:911,12:908,13:908,14:908,15:908,16:907,17:906,18:906,19:906,20:905,21:905,22:905,23:905,24:906,25:905,26:904,27:904,28:905,29:905}
   all=(data||[]).map(([x,y,a,w,kind,s,id])=>({
-   fixed:name==='gallery2'&&id===49||name.startsWith('high')&&(id===edge[n]||n===11&&id===909||n===24&&id===905||n===25&&id===904||n===28&&id===903),
+   fixed:fixedDoor(name,id),
    x,y,a,w,s,id,kind,c:Math.cos(a),r:Math.sin(a),glass:isGlass.has(kind)||arq&&id===1178154,f:0,hold:0,side:1,
    colour:arq?['oak','maple','maple','oak','sage'][id%5]:['teak','oak','teak','maple'][id%4]
   }))
