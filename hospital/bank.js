@@ -1,13 +1,13 @@
-import {walkURL} from '../tour/spawn.js?v=98'
+import {walkURL} from '../tour/spawn.js?v=99'
 import * as T from 'three'
 import {OrbitControls} from '../tour/OrbitControls.js'
-import {load} from './read.js?v=98'
+import {load} from './read.js?v=99'
 import {machines} from '../tour/conveyors.js?v=69'
 let escalators
-import {light} from './light.js?v=98'
+import {light} from './light.js?v=99'
 import {frameSite} from './framing.js?v=1'
 import {beforeScene,cooldown,pace} from '../tour/preview-heat.js?v=3'
-import visits from './visits.js?v=38'
+import visits from './visits.js?v=99'
 import {detail} from '../tour/deep.js?v=3'
 const $=x=>document.querySelector(x),all=x=>[...document.querySelectorAll(x)],V=(...p)=>new T.Vector3(...p)
 const prefix=new URL(location.href),q=prefix.searchParams,en=q.has('en')||q.get('lang')==='en'
@@ -164,9 +164,9 @@ function controls(k){
   frameRoute(true)
  }else frameRoute()
  
- $('#walk').href=walkURL('hospital',en,floor?'':k)
+ $('#walk').href=walkURL('hospital',en,floor?'':k,!floor&&['garden','roofgarden'].includes(k)?'garden0':'')
  $('#walk span').textContent=tr('المشي','Walk')
- $('#walk').title=tr('ابدأ المشي من المدخل الرئيسي','Walk from the main entrance')
+ $('#walk').title=!floor&&['garden','roofgarden'].includes(k)?tr('ابدأ من حديقة الاستشفاء','Start in the healing garden'):tr('ابدأ المشي من المدخل الرئيسي','Walk from the main entrance')
  $('#eyes').setAttribute('aria-label',tr('إخفاء أو إظهار الأدوات','Show or hide controls'))
  $('#sources').href='sources.html'+(en?'?en=1':'')
  $('#sources').title=tr('المراجع ودرجة المطابقة','Sources and accuracy')
@@ -228,9 +228,9 @@ function toggleParts(){
    else if(k==='equipment')on=j===lv
    else if(k==='inside'){
     const planted=/Garden •/.test(o.name+' '+o.userData.group)
-    on=planted&&!inside?j===1:j===lv
+    on=planted&&!inside?j<=1:j===lv
    }
-   if(lobby&&j<=1&&['structure','inside','equipment'].includes(k))on=true
+   if((lobby||current==='garden')&&j<=1&&['structure','inside','equipment'].includes(k))on=true
    if(lobby&&k==='structure'&&role==='plate'&&j===2)on=true
    if(floor&&role==='decoration'&&/ceiling|soffit|suspended|cove/i.test(o.name))on=false
    o.visible=on
@@ -418,7 +418,7 @@ function point(k,instant=false){
   if(target>d&&(!s.area||cam.aspect>.88))p.sub(a).multiplyScalar(target/d).add(a)
  }else if(cam.aspect<1)f=Math.min(89,f*1.25)
  let delta=p.distanceTo(cam.position)
- sun.exposure(a,Math.max(w,inside?20:w),-.715,!floor&&info.area,inside)
+ sun.exposure(a,Math.max(w,inside?20:w),-.715,!floor&&info.area,inside,k==='garden')
  if(scene.fog)scene.fog=null
  if(info.area&&!floor)scene.fog=new T.FogExp2(0xdddcd3,inside?.000688:.000791)
  if(instant||slow||inside||floor||delta>1020){cam.fov=f;cam.position.copy(p);orbit.target.copy(a);flight=null}

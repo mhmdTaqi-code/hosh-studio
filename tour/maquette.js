@@ -1,11 +1,11 @@
 import {streetLight,references} from './nightpass.js?v=1'
 import {registerTunnels} from './nisour.js?v=1'
 import {includeRoads,frameRoad,fromRoad,studyActions} from './route-study.js?v=1'
-import {walkURL} from './spawn.js?v=98'
+import {walkURL} from './spawn.js?v=99'
 import * as T from 'three'
 import {OrbitControls} from './OrbitControls.js'
-import {load,bounds} from './maquette-load.js?v=98'
-import {light} from './maquette-light.js?v=98'
+import {load,bounds} from './maquette-load.js?v=99'
+import {light} from './maquette-light.js?v=99'
 import {beforeScene,cooldown,pace} from './preview-heat.js?v=2'
 const $=q=>document.querySelector(q)
 const all=q=>[...document.querySelectorAll(q)]

@@ -15,7 +15,9 @@ export function motionBudget(){
  const ratios=[1,.9,.80]
  return (now,ms,moving)=>{
   if(!moving){
-   if(now-lastMotion>150){frames=late=fast=0;level=0}
+   if(now-lastMotion>150)frames=late=fast=0
+   if(now-lastMotion>6500)level=0
+   return 1
   }else{
    if(now-lastMotion<200&&ms<240){
     if(ms>38)late++

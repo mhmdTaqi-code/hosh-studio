@@ -165,15 +165,20 @@ const stream=`
 // Glass roof, window bars and shaded foliage around the water.
 vec3 conservatory(vec3 p,vec3 r){
  vec3 color=skyLobe(r);
- float t=clamp((10.21-p.z)/max(.04,r.z),.02,36.);
+ float t=clamp((12.34-p.z)/max(.04,r.z),.02,36.);
  vec2 uv=p.xy+t*r.xy;
- vec2 grid=abs(fract((uv-vec2(-97.32,114.51))/vec2(1.47,1.96))-.5);
+ vec2 grid=abs(fract((uv-vec2(-107.39,87.984))*vec2(15./27.,29./63.416)+.5)-.5);
  float light=1.-smoothstep(.012,.047,min(grid.x,grid.y));
  float inner=(1.-smoothstep(3.2,4.94,abs(uv.x+97.3)))*smoothstep(.081,.381,r.z);
  vec3 surround=mix(vec3(.047,.079,.031),vec3(.51,.421,.302),
    .23+.52*texture2D(hydroNoise,uv*.004,-.2).x);
  vec3 roof=mix(color,vec3(.071,.108,.129),light*.72);
- if(p.z<4.9)roof=mix(roof,vec3(.68,.591,.466),.71);
+ // Trace upward through the gallery opening before reflecting the skylight.
+ vec2 deck=p.xy+((4.7-p.z)/max(.04,r.z))*r.xy;
+ float west=deck.y<122.16?-98.52:(deck.y<144.4?-98.14:-99.95);
+ float east=deck.y>126.2&&deck.y<137.36?-91.65:-94.12;
+ float clearance=min(min(deck.x-west,east-deck.x),min(deck.y-113.8,149.05-deck.y));
+ inner*=smoothstep(-.12,.12,clearance);
  return reflectedScene(p,r,min(t,6.7),mix(surround,roof,inner),.423);
 }
 vec3 shade(vec3 p,vec3 local,vec3 v){

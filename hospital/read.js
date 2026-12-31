@@ -1,6 +1,7 @@
+import {skipGardenPart,openGarden} from './garden.js?v=99'
 import {readStream} from '../tour/transport.js?v=1'
 import * as T from 'three'
-import {waterSkin} from '../tour/hydro.js?v=3'
+import {waterSkin} from '../tour/hydro.js?v=4'
 import {plant} from '../tour/canopy.js?v=3'
 import {surface,forMesh} from '../tour/surface.js?v=6'
 // Our GLBs use a Y-up export root with metric Z-up children. Rendering the children
@@ -67,6 +68,7 @@ function decode(buffer,id){
  for(const n of gltf.nodes){
   if(n.mesh===undefined)continue
   const x=n.extras
+  if(id==='inside'&&skipGardenPart(x))continue
   const key=n.mesh+'-'+x.role+'-'+x.level
   if(!bins.has(key))bins.set(key,[])
   bins.get(key).push(n)
@@ -128,6 +130,7 @@ export async function load(id,light){
  const url=new URL('./mesh/'+key+'.bin?v='+version,import.meta.url)
  const raw=await readStream(id,key, url,light)
  const g=decode(raw,id)
+ openGarden(g)
  if(id==='grounds'||id==='district'||id==='inside'||id==='shell')await plant(g,light)
  return g
 }

@@ -1,6 +1,7 @@
-import {clearReveals,clearThresholds,relocateSeat,guardFacade} from './openings.js?v=3'
+import {galleryField} from '../hospital/garden.js?v=99'
+import {clearReveals,clearThresholds,relocateSeat,guardFacade} from './openings.js?v=4'
 import {jambReturns} from './door-returns.js?v=89'
-import {doorways,collect} from './hinges.js?v=12'
+import {doorways,collect} from './hinges.js?v=13'
 import {liftBank} from './lift.js?v=7'
 import {machines,removeTreads} from './conveyors.js?v=69'
 import {approachLane,boarding,beginRide,advance} from './ride-path.js?v=66'
@@ -13,13 +14,13 @@ import {paper,flags} from './plot.js?v=1'
 import {grounding} from './contact.js?v=1'
 import {approach,closeBy,furnish} from './terrace.js?v=6'
 import * as T from 'three'
-import {riverLight} from './hydro.js?v=3'
+import {riverLight} from './hydro.js?v=4'
 import {enrich,illumination,sundown} from './sunrooms.js?v=98'
 import {readField} from './footing.js?v=98'
-import {load as mallMesh} from './maquette-load.js?v=98'
-import {load as clinicMesh} from '../hospital/read.js?v=98'
-import {light} from './maquette-light.js?v=98'
-import {loadBatches,motionBudget} from './walk-budget.js?v=98'
+import {load as mallMesh} from './maquette-load.js?v=99'
+import {load as clinicMesh} from '../hospital/read.js?v=99'
+import {light} from './maquette-light.js?v=99'
+import {loadBatches,motionBudget} from './walk-budget.js?v=99'
 const q=new URLSearchParams(location.search)
 const $=s=>document.getElementById(s),en=q.has('en')||q.get('lang')==='en',t=(a,b)=>en?b:a
 const keyMode=matchMedia('(pointer:fine)').matches
@@ -34,7 +35,6 @@ const english=en?'?en=1':''
 const lite=q.has('lite')||(!q.has('full')&&(!keyMode||touchAvailable()||(navigator.deviceMemory||8)<6))
 const mobileBudget=lite&&touchAvailable()
 const dynamicScale=motionBudget()
-let walkingScale=1
 // Start maps while the door schedules are in flight on the two default landings.
 const initialMaps=new Map()
 if(mobileBudget&&['','#gate','#gatefront'].includes(location.hash)){
@@ -120,10 +120,10 @@ const sites={
  high14:['إطلالة بغداد','Baghdad view','high14',85.688,140.375,...seats['14'].slice(2),-.102,'lounge'],
  welcome:['استقبال المستشفى','Hospital reception','clinic0',-18.437,80.11,-15.967,87.219,-.031,'welcome'],
  scan:['الرنين المغناطيسي','MRI suite','clinic0',29.925,124.054,23.346,121.174,-.114,'scan'],
- garden:['حديقة الاستشفاء','Healing garden','clinic1',-96.201,114.561,-97.911,136.025,-.057,'garden'],
- cascade:['الشلّال','Waterfall','clinic1',-96.724,144.77,-97.286,149.22,-.038,'garden'],
- cascade0:['شلّال الأرضي','Ground floor cascade','clinic0',-96.724,144.77,-97.286,149.22,-.038,'garden'],
- garden0:['حديقة الأرضي','Indoor garden','clinic0',-96.201,114.561,-97.911,136.025,-.029,'garden'],
+ garden:['شرفة الحديقة','Garden balcony','clinic1',-97.24,112.95,-97.286,126.4,-.249,'garden'],
+ cascade:['إطلالة الشلّال','Waterfall overlook','clinic1',-100.71,145.52,-97.286,148.45,-.744,'garden'],
+ cascade0:['الشلّال','Waterfall','clinic0',-96.724,144.77,-97.286,149.22,-.038,'garden'],
+ garden0:['حديقة الاستشفاء','Healing garden','clinic0',-96.201,115.64,-97.911,136.025,.205,'garden'],
  teaup:['شرفة الكافتيريا','Café gallery','clinic1',-37.021,97.471,-34.277,91.546,-.373,'tea'],
  therapy:['التأهيل الحركي','Rehabilitation','clinic1',64.317,98.665,68.239,91.215,-.127,'carewing'],
  opd:['العيادات الخارجية','Outpatient clinics','clinic1',58.692,130.415,74.329,132.016,-.041,'wards'],
@@ -136,7 +136,7 @@ const sites={
  room:['غرف المرضى','Patient rooms','clinic2',58.531,108.949,60.194,104.642,-.074,'room']
 }
 const tower=['gatefront','entrance','foyer','hall','glass','link','westcourt','elevators','windows','waterway','escalator','malldown','upperstep','upperdown','bridge','westbridge','sky','westsky','high4','high14','bayseat','square','parking','garagehall']
-const hospital=['gate','welcome','south','clinicwindow','portico','westglass','fold','southward','eastglazing','eastentry','eastlounge','eastwindow','centralcab','eastcab','wardwest','lifts','hospitalstep','hospitaldown','tea','teaup','scan','opd','therapy','garden0','garden','cascade','lifts1','lifts2','wardwalk','reeds','room','wardwindow','bedview','staff','emergency','firstaid','ambulance','grounds']
+const hospital=['gate','welcome','south','clinicwindow','portico','westglass','fold','southward','eastglazing','eastentry','eastlounge','eastwindow','centralcab','eastcab','wardwest','lifts','hospitalstep','hospitaldown','tea','teaup','scan','opd','therapy','garden0','cascade0','garden','cascade','lifts1','lifts2','wardwalk','reeds','room','wardwindow','bedview','staff','emergency','firstaid','ambulance','grounds']
 const surrounds=['frontage','mudallal','balconywalk','inlay','marketwalk','grocer','atifiya','lanes','orchards','localrow','karkhdoor','karkher','depot','bustan','fitness','buratha','jami','manawi','quay']
 const fields=new Map(),cache=new Map(),entries=new Map(),buttons={}
 let twilight=q.has('sunset'),evening,viewZoom=1,goalZoom=1
@@ -218,7 +218,7 @@ function seatPositions(){
 async function campus(){
  if(!outsideField){
   outsideField=Promise.all([getField('atifiya'),getField('clinic0'),fetch('passages/quays.json?v=3').then(a=>a.json()),seatPositions(),fetch('passages/riverplan.json?v=1').then(r=>r.json()).catch(()=>null)]).then(([large,fine,rules,chairs,atlas])=>{
-   large.inset=fine;large.rules=rules;large.tea=furnish(large,[...chairs,...gardenSeats(0)]);large.atlas=atlas
+   large.inset=fine;large.rules=rules;large.tea=furnish(large,[...chairs,...gardenSeats()]);large.atlas=atlas
    large.paper=paper(large,large.makePaper(),large.stride)
    return large
   })
@@ -337,15 +337,16 @@ function resize(){
  lensAngle()
  cam.updateProjectionMatrix()
  const ratio=Math.min(devicePixelRatio,cap/Math.max(innerWidth,innerHeight),1.48)
- gpu.setDrawingBufferSize(innerWidth,innerHeight,ratio*walkingScale)
+ gpu.setDrawingBufferSize(innerWidth,innerHeight,ratio)
  lamp.resize();dirty=true;visibility.invalidate()
 }
-const gardenSeats=n=>[[-103.759,131.252,-1],[-92.437,129.387,1],[-92.649,113.371,1]].flatMap(([a,b,s])=>
- [-1,1].map(u=>[a+s*.255,b+u*.811,n*5+.039,s*pi*-.5+u*s*.512,'lounge']))
+const gardenSeats=()=>[[-103.759,131.252,-1],[-92.437,129.387,1],[-92.649,113.371,1]].flatMap(([a,b,s])=>
+ [-1,1].map(u=>[a+s*.255,b+u*.811,.039,s*pi*-.5+u*s*.512,'lounge']))
 const getField=id=>{
  if(!fields.has(id))fields.set(id,id==='clinic1'?Promise.all([readField(id),seatPositions()]).then(([deck,chairs])=>{
   const balcony=chairs.filter(a=>a[4]==='cafe').map(([x,y,z,a,k])=>[x,y,z+5,a,k])
-  deck.tea=furnish(deck,[...gardenSeats(1),...balcony])
+  galleryField(deck)
+  deck.tea=furnish(deck,balcony)
   return clearThresholds(deck,id,passengers)
  }):(initialMaps.get(id)?.then(data=>data||readField(id))||readField(id)).then(data=>guardFacade(partitions.protect(clearThresholds(data,id,passengers),id),id,lite)))
  return fields.get(id)
@@ -385,8 +386,9 @@ function sources(){
  if(mode==='high')return lv===4?['T/spire','T/landing','T/continuation']:['T/spire','T/walkdecks']
  return ['H/shell','H/structure','H/equipment','H/inside','H/grounds']
 }
-let nearWell=false
-const well=()=>clinic&&lv<=1&&(Math.abs(y-95.53)<14&&Math.abs(x+17.086)<17||Math.abs(y-92.33)<19&&Math.abs(x+35.14)<11||Math.abs(y-130.07)<24&&Math.abs(x+97.286)<15)
+let nearWell=false,gardenLight=false
+const inCourt=()=>clinic&&lv<=1&&Math.abs(y-130.07)<24&&Math.abs(x+97.286)<15
+const well=()=>clinic&&lv<=1&&(Math.abs(y-95.53)<14&&Math.abs(x+17.086)<17||Math.abs(y-92.33)<19&&Math.abs(x+35.14)<11||inCourt())
 const betweenRuns=(X,Y)=>256.82<X&&X<279.81&&161.667<Y&&Y<169.197
 function configure(extra=[]){
  const names=sources().concat(extra)
@@ -403,7 +405,14 @@ function configure(extra=[]){
     if((nearWell||assisted?.r.med)&&l<=1&&!/Doors|Hardware/.test(o.name))on=true
     if((nearWell||assisted?.r.med)&&role==='plate'&&l===2)on=true
    }
-   if(id==='H/equipment'||id==='H/inside')on=l===lv||!!((nearWell||assisted?.r.med)&&l<=1)
+   if(id==='H/equipment'||id==='H/inside'){
+    const above=assisted?.r.med||nearWell&&!inCourt()
+    on=l===lv||!!(above&&l<=1)
+    if(inCourt()&&!above&&l<=1&&l!==lv){
+     const b=o.isInstancedMesh?o.boundingBox:o.geometry.boundingBox
+     on=!b||b.min.x+o.position.x< -80&&b.max.x+o.position.x> -110&&b.min.y+o.position.y<154&&b.max.y+o.position.y>107
+    }
+   }
    if(id==='T/walkdecks')on=l===lv
    if(id==='T/mansour'&&role==='mosque'&&names.includes('T/rahman'))on=false
    if(id==='T/mansour'&&names.includes('T/avenue')&&(role==='kerbCars'||role==='frontages'))on=false
@@ -453,7 +462,10 @@ function radiance(){
  const street=outdoor()&&mode==='clinic'
  streetLight=!!street
  const bistro=street&&closeBy(field.tea,x,y)
- lamp.exposure(vec(x,y,z+1.6),mode==='square'?69:mode==='gallery'?42:bistro?16:23,z-.26,true,mode!=='square'&&!street,bistro)
+ // The entire two-storey court fits in one fixed daylight shadow map.
+ gardenLight=inCourt()
+ const centre=gardenLight?vec(-97.286,130.07,5):vec(x,y,z+1.6)
+ lamp.exposure(centre,mode==='square'?69:mode==='gallery'?42:bistro?16:23,z-.26,true,mode!=='square'&&!street,bistro,gardenLight)
  scene.background=twilight?evening:daylight;scene.backgroundIntensity=twilight?.912:1.07
  const S=scene.children.find(o=>o.isDirectionalLight&&o.castShadow)
  S.color.set(twilight?'#ffb770':'#fff0dd')
@@ -465,6 +477,11 @@ function radiance(){
  H.groundColor.set(mode==='parking'?'#cec1ae':clinic?'#ddc7a9':'#d3bea2')
  scene.environmentIntensity=mode==='square'?.56:mode==='high'?.62:clinic?.50:.56
  if(street){H.color.set('#e8edfe');H.groundColor.set('#d9c5a6');scene.environmentIntensity=.43}
+ if(gardenLight&&!twilight){
+  H.color.set('#edf5ff');H.groundColor.set('#e4cfb0')
+  H.intensity=1.69;S.intensity=2.82
+  scene.environmentIntensity=.64
+ }
  if(twilight){
    H.intensity*=clinic?.917:.796
    H.color.set(clinic?'#ffecd8':'#ecddf2')
@@ -483,7 +500,7 @@ function label(){
   const isH=link.id==='toH'
   link.textContent=isH?t('المستشفى','Hospital'):t('البرج','Tower')
   link.setAttribute('aria-current',isH===med?'page':'false')
-  link.href='walk.html?v=98'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(isH?'gate':'gatefront')
+  link.href='walk.html?v=99'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(isH?'gate':'gatefront')
   link.title=isH===med?t('الرجوع للمدخل الرئيسي','Return to the entrance'):link.textContent
   link.onclick=isH===med?event=>{event.preventDefault();if(!assisted&&!lifts.riding)visit(isH?'gate':'gatefront')}:null
  }
@@ -788,7 +805,8 @@ function actionHint(){
   hint=t('اخرج للساحة','Exit to the plaza');interaction='@exit'
  }else if(atGarden()){
   const dest=y>142.9?'garden':'cascade'
-  hint=dest==='garden'?t('ارجع لمدخل الحديقة','Return to garden entry'):t('تمشّى للشلّال','Walk to waterfall')
+  hint=lv===1?(dest==='garden'?t('ارجع للشرفة','Return to balcony'):t('إطلالة الشلّال','Waterfall overlook')):
+   dest==='garden'?t('ارجع لمدخل الحديقة','Return to garden entry'):t('تمشّى للشلّال','Walk to waterfall')
   interaction=dest+(lv===0?'0':'')
  }
  const button=$('engage')
@@ -917,7 +935,7 @@ function move(dt,now){
  if((path.length||cruise)&&delta<dt*.13&&Math.hypot(tx,ty)>.153){
   if((motion+=dt)>(cruise?.6:1.262)){cancel();dirty=true;tell(t('توقّف المسار عند حاجز','An obstacle blocks this route'))}
  }else motion=0
- const plank=atGarden()&&Math.abs(x+97.286)<.556&&[116.59,125.121,128.047,139.06].some(u=>Math.abs(y-u-.42)<.635)
+ const plank=lv===0&&atGarden()&&Math.abs(x+97.286)<.556&&[116.59,125.121,128.047,139.06].some(u=>Math.abs(y-u-.42)<.635)
  // Stream the interior on approach, keeping the outdoor camera responsive.
  if(mode==='square'&&ty<-.1&&y<210.9&&y>196&&Math.abs(x-181.389)<3.6)prepareLobby()
  if(!auto&&(f||d)&&delta>.00001){
@@ -941,7 +959,7 @@ function move(dt,now){
  bob=pace*(.0105*Math.sin(phase)+.0024*Math.cos(2*phase))
  if(clinic&&lv===0&&delta>.00001)approachDistrict()
  if(nearWell!==well()){configure(readyExtras());radiance()}
- if(Math.hypot(x-fx,y-fy)>(field.rules?10.65:14.634)||streetLight!==!!(clinic&&outdoor()))radiance()
+ else if(gardenLight!==inCourt()||(!gardenLight&&Math.hypot(x-fx,y-fy)>(field.rules?10.65:14.634))||streetLight!==!!(clinic&&outdoor()))radiance()
  return !!(onFoot||rot||elevation||settling||path.length)
 }
 let studyLine
@@ -1001,7 +1019,7 @@ function frame(now){
  if(!ready)return
  if(mobileBudget){
   const scale=dynamicScale(now,elapsed*1000,walk||now-lastMoved<100||lifts.riding)
-  if(scale!==walkingScale){walkingScale=scale;resize()}
+  lamp.motion?.(scale)
  }
  const clock=doors.tick(x,y,z,dt)
  const cab=lifts.tick(x,y,z,dt,auto)
@@ -1350,7 +1368,7 @@ function levels(){
  if(clinic){
   option('gate',label('المدخل','Entrance'),'↗')
   option('welcome',label('الأرضي','Ground'),'G')
-  option('garden',label('الحديقة','Garden'),'+5 m')
+  option('garden',label('شرفة الحديقة','Garden balcony'),'+5 m')
   for(let i=2;i<=9;i++)option(i===2?'room':'clinic'+i,'L'+i,'+'+i*5+' m')
  }else{
   option('gatefront',label('مدخل البرج','Tower entrance'),'↗')

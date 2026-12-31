@@ -2,7 +2,7 @@ import * as T from 'three'
 
 // Clear only surveyed door reveals, before building the visibility index.
 // Keep both the original vertex attributes and the per-sector index spans.
-function reveal(g,[x,y,a,w],z,h,depth){
+export function reveal(g,[x,y,a,w],z,h,depth){
  const c=Math.cos(a),s=Math.sin(a),r=w/2-.014
  const X=r*Math.abs(c)+depth*Math.abs(s),Y=r*Math.abs(s)+depth*Math.abs(c)
  const {min,max}=g.boundingBox
