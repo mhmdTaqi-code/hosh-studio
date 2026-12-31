@@ -107,6 +107,7 @@ const camera={
 function connections(){
  const study=projects.get(project).study
  $('three').hidden=$('walk').hidden=!!study
+ $('photos').hidden=project==='syntax'
  $('photos').href='../review/?lang='+lang+'#'+project+'/site'
  $('photos').querySelector('span').textContent=study?t('صور المشروع','Project photos'):t('الصور والجولة','Photos & tour')
  if(study){
@@ -230,7 +231,7 @@ function start(){
 }
 try{
  const load=path=>fetch(path).then(r=>r.json())
- const [drawings,content,studies]=await Promise.all([load('../plans.json?v=72'),load('../content.json?v=66'),load('../studies.json?v=94').catch(()=>({}))])
+ const [drawings,content,studies]=await Promise.all([load('../plans.json?v=72'),load('../content.json?v=66'),load('../studies.json?v=95').catch(()=>({}))])
  data=drawings
  for(const p of ['hospital','tower']){
   const details=content.projects.find(r=>r.id==='seed-'+p)

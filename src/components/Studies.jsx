@@ -9,6 +9,16 @@ function Study({ id, project, featured, playback }) {
   const photo = scene => "/review/?lang="+lang+"#"+id+"/"+scene;
   const story = "/nafas/?lang="+lang;
   const plan = "/plans/?lang="+lang+"#"+id+"/"+project.plans[0].id;
+  if(id==="syntax") return <article className="study syntax" id={id}>
+    <a className="study-image" href={plan} aria-label={isAr?"تكبير خريطة شارع الرشيد":"Enlarge Al Rasheed Street map"}>
+      <img loading="lazy" decoding="async" src={project.cover} alt={name}/>
+    </a>
+    <div className="study-body">
+      <span className="study-category">{local(project,"district")}</span>
+      <h3><a href={plan}>{name}</a></h3>
+      <div className="study-links"><a href={plan}><Icon name="plan"/>{isAr?"تكبير الخريطة":"Enlarge map"}</a></div>
+    </div>
+  </article>;
   const image = entry => <a className="project-open study-image" href={featured && entry.id==="site" ? story : photo(entry.id)} key={entry.id}
       aria-label={featured ? name+" · "+(entry.id==="site" ? (isAr?"الواجهة النهرية":"Riverfront") : (isAr?"معرض الصور":"Gallery")) : name+" · "+local(entry,"label")}>
     {featured ? <PhotoReel project={project} group={entry.id==="site"?"nafas":"detail"} paused={playback.paused}/>
@@ -25,10 +35,9 @@ function Study({ id, project, featured, playback }) {
       <p>{local(project,"description")}</p>
       <div className="study-links">
         {featured && <a className="river-link" href={story}>{isAr?"استكشف الواجهة النهرية":"Explore the riverfront"}<Icon name="arrow"/></a>}
-        {project.report && <a className="river-link" href={project.report} target="_blank" rel="noopener">{isAr?"الدراسة الكاملة · ٢٨ صفحة":"Full study · 28 pages"}<Icon name="arrow"/></a>}
-        <a href={photo("site")} aria-label={name+" · "+(isAr?"معرض الصور":"Gallery")}><Icon name="photo"/>{project.report?(isAr?"المقارنة":"Compare"):(isAr?"الصور":"Gallery")}</a>
+        <a href={photo("site")} aria-label={name+" · "+(isAr?"معرض الصور":"Gallery")}><Icon name="photo"/>{isAr?"الصور":"Gallery"}</a>
         <a href={plan} aria-label={name+" · "+(isAr?"المخططات واللوحات":"Drawings and boards")}><Icon name="plan"/>
-          {featured ? (isAr?"اللوحة النهائية والمخططات":"Final board & plans") : id==="syntax" ? (isAr?"الخرائط":"Maps") : (isAr?"المخططات":"Plans")}
+          {featured ? (isAr?"اللوحة النهائية والمخططات":"Final board & plans") : (isAr?"المخططات":"Plans")}
         </a>
       </div>
     </div>

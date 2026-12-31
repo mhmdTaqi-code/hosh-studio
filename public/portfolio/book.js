@@ -11,7 +11,7 @@ const chapters=[
 const pad=n=>String(n).padStart(2,'0')
 const chapter=n=>chapters.filter(row=>row[0]<=n).at(-1)
 const label=n=>chapter(n)[ar?1:2]
-const anchors=fetch('links.json?v=94').then(r=>r.json()).catch(()=>[])
+const anchors=fetch('links.json?v=95').then(r=>r.json()).catch(()=>[])
 const total=Number($('jump').max)
 for(const [n] of chapters)$('chapters').add(new Option(pad(n)+' · '+label(n),n))
 $('home').href='../?lang='+lang+'#work'
@@ -28,7 +28,7 @@ function zoom(on){
  $('zoom').setAttribute('aria-pressed',String(on))
  $('zoom').title=t(on?'تصغير':'تكبير',on?'Zoom out':'Zoom in')
  $('zoom').setAttribute('aria-label',$('zoom').title)
- if(on)$('picture').srcset=page+'@2x.jpg?v=94 1x'
+ if(on)$('picture').srcset=page+'@2x.jpg?v=95 1x'
  $('viewport').scrollTo({top:0,left:0})
 }
 function go(n){
@@ -51,13 +51,17 @@ async function show(){
  $('extra').href=key?'../'+(board?'plans':'review')+'/?lang='+lang+'#'+key+(board?'/board':'/site'):'../?lang='+lang+(n>=22?'#other':'#work')
  if(key==='nafas'&&!board)$('extra').href='../nafas/?lang='+lang
  $('extra').textContent=key==='nafas'&&!board?t('الواجهة النهرية','Riverfront'):board?t('كبّر اللوحات الست','Explore all six panels'):key?t('معرض المشروع','Project gallery'):t('كل المشاريع','All projects')
+ if(key==='syntax'){
+  $('extra').href='../plans/?lang='+lang+'#syntax/site'
+  $('extra').textContent=t('كبّر الخريطة','Enlarge map')
+ }
  document.title=label(n)+' · '+t('ملف أعمال محمد تقي','Mohammed Taqi portfolio')
  $('hotspots').replaceChildren()
  const img=new Image(960,660)
  img.id='picture';img.alt=label(n)+' · '+n+' / '+total;img.fetchPriority='high'
  img.sizes=$('reader').clientWidth+'px'
- img.srcset=n+'.jpg?v=94 960w, '+n+'@2x.jpg?v=94 1920w'
- img.src=n+'.jpg?v=94'
+ img.srcset=n+'.jpg?v=95 960w, '+n+'@2x.jpg?v=95 1920w'
+ img.src=n+'.jpg?v=95'
  if(img.decode)await img.decode().catch(()=>{})
  if(seq!==serial)return
  $('picture').replaceWith(img)
