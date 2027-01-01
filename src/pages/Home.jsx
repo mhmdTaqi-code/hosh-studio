@@ -35,8 +35,8 @@ export default function Home() {
       <Navigation settings={settings} other={archive.length > 0} nafas={!!content.studies.nafas} />
       <main>
         <Intro settings={settings} />
-        <TourPicker projects={projects} playback={playback} />
-        <Studies projects={content.studies} playback={playback}/>
+        <TourPicker nafas={content.studies.nafas} projects={projects} playback={playback} />
+        <Studies projects={content.studies}/>
         {archive.length > 0 && (
           <section id="other" className="folio-wrap secondary" aria-labelledby="more-title">
             <div className="projects-heading">

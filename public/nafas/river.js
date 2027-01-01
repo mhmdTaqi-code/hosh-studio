@@ -7,6 +7,8 @@ const plans='../plans/?lang='+lang+'#nafas/',album='../review/?lang='+lang+'#naf
 document.documentElement.lang=lang;document.documentElement.dir=en?'ltr':'rtl'
 document.title=t('نَفَس · واجهة الرصافة النهرية','Nafas · Rusafa riverfront')
 link('back','../?lang='+lang+'#nafas','محمد تقي','Mohammed Taqi')
+link('model','model.html?lang='+lang,'المجسّم','3D')
+word('names','أحمد هاشم · تبارك محمد · حوراء حيدر · روان جبار · محمد تقي · ياسين عبد الجبار','Ahmed Hashim · Tabarak Mohammed · Hawraa Haider · Rawan Jabbar · Mohammad Taqi · Yaseen Abduljabbar')
 link('album',album+'site','الصور','Gallery')
 link('plans',plans+'master','المخططات','Plans')
 link('language','?lang='+(en?'ar':'en'),'EN','عربي')

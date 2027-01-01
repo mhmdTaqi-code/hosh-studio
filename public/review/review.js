@@ -321,8 +321,15 @@ function showProject(item){
   $(id).hidden=!!study
   if(study)$(id).removeAttribute('href')
  }
- more.classList.toggle('more',!study)
- $('plans').classList.toggle('primary',!!study)
+ const nafas=item.id==='nafas'
+ if(nafas){
+  $('model').hidden=$('walk').hidden=false
+  $('model').href='../nafas/model.html?lang='+lang
+  $('walk').href=$('model').href+'#walk/shade'
+  $('walk').querySelector('span').textContent=t('امشِ تحت الشبكة','Walk under the canopy')
+ }
+ more.classList.toggle('more',!study||nafas)
+ $('plans').classList.toggle('primary',!!study&&!nafas)
  $('plans').hidden=!!study&&!study.plans?.length
  $('plans').querySelector('span').textContent=maps?t('استكشف الخريطة','Explore map'):study?t('عرض المخططات','View plans'):t('المخططات','Plans')
  $('studyCredit').textContent=study?localized(study,'credit'):''

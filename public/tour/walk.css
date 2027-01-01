@@ -48,7 +48,8 @@ dialog::backdrop{background:#13191578;backdrop-filter:blur(5px)}
 #content button span{font-size:13px;opacity:.74}#content p{margin:1px 0 10px;line-height:1.85;font-weight:400}
 #content h3{margin:3px 0;color:var(--ring);font-size:16px}
 #content kbd{background:#e5edfd}
-#content .bigmap{width:100%;border-radius:14px;background:#1c2b29;cursor:crosshair;min-height:125px;max-height:54vh;object-fit:contain}
+#content .mapwrap{overflow:auto hidden;border-radius:14px;background:#1d302c;min-height:120px;scrollbar-width:thin;scrollbar-color:#7f958b #1d302c;overscroll-behavior-x:contain;direction:ltr}
+#content .bigmap{display:block;cursor:crosshair;margin:auto}
 #menu:not(:has(.near-photo,.liftpanel,.planview)){scrollbar-width:thin;scrollbar-color:#becde3 var(--pale)}
 #menu:not(:has(.near-photo,.liftpanel,.planview)) .title{
  position:sticky;top:-20px;z-index:2;margin:-20px -20px 12px;padding:13px 18px;
@@ -86,7 +87,6 @@ dialog::backdrop{background:#13191578;backdrop-filter:blur(5px)}
 #takeSeat[aria-pressed=true] kbd{background:#19392c0d}
 #menu:has(.planview){width:min(938px,95vw);max-height:94dvh}
 #content.planview{gap:11px}
-#content.planview .bigmap{max-height:51dvh;border:1px solid #ddceba;background:#e4decd}
 #content.planview .tips{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 #content.planview .tips button{color:#fff;background:var(--ring);flex-shrink:0;padding:7px 13px;min-height:38px}
 #content.planview p{margin:0;line-height:1.6;flex:1 1 220px}
@@ -106,8 +106,6 @@ dialog::backdrop{background:#13191578;backdrop-filter:blur(5px)}
 @media(min-width:650px){
  #content.planview .targets:has(>:nth-child(8)){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
  #content.planview .targets button{min-height:34px;padding:6px}
- #content.planview .bigmap{justify-self:center;display:block;max-width:min(100%,100dvh);height:auto}
- #content.planview .bigmap[width="1460"]:is([height^="4"]){max-width:100%}
  #content.planview .tips p{font-size:15px}
 }
 

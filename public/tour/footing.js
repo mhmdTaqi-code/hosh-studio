@@ -1,7 +1,7 @@
 // Signed clearance sampled in metres at 12–19 cells/m, baked from the rendered meshes.
 const clamp=(v,m,M)=>Math.max(m,Math.min(v,M))
 export async function readField(id){
- const r=await fetch('./passages/'+id+'.nav?v=20')
+ const r=await fetch('./passages/'+id+'.nav?v='+(/^(gallery|clinic|high)/.test(id)?108:20))
  if(!r.ok)throw Error('Missing floor '+id)
  const b=await r.blob(),hint=new Uint8Array(await b.slice(0,2).arrayBuffer())
  const raw=hint[0]===31?await new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():await b.arrayBuffer()
@@ -130,40 +130,36 @@ export class Field{
   this.paper=c;this.stride=stride
   return c
  }
- draw(canvas,x,y,angle,path,radar=true){
+ // The round map in the corner: 26 m across indoors, wider on the open ground.
+ draw(canvas,x,y,angle,path,span=26){
   const c=this.makePaper(),ctx=canvas.getContext('2d')
   const w=canvas.width,h=canvas.height
-  const res=this.res/this.stride,scale=radar?w/(26*res):w/c.width
+  const res=this.res/this.stride,scale=w/(span*res)
   const u=(x-this.x)*res,v=c.height-(y-this.y)*res
   ctx.fillStyle='#1d302c';ctx.fillRect(0,0,w,h)
-  const dx=radar?w*.5-u*scale:0,dy=radar?h*.5-v*scale:0
-  ctx.save()
-  if(radar)ctx.globalAlpha=.9
-  if(radar){
-   // Sample just the neighbourhood around the user, without scaling the whole city.
-   const left=Math.max(0,-dx/scale),top=Math.max(0,-dy/scale)
-   const width=Math.min(c.width,(w-dx)/scale)-left,height=Math.min(c.height,(h-dy)/scale)-top
-   if(width>0&&height>0)ctx.drawImage(c,left,top,width,height,dx+left*scale,dy+top*scale,width*scale,height*scale)
-  }else ctx.drawImage(c,dx,dy,c.width*scale,c.height*scale)
+  const dx=w*.5-u*scale,dy=h*.5-v*scale
+  ctx.save();ctx.globalAlpha=.9
+  // Sample just the neighbourhood around the user, without scaling the whole city.
+  const left=Math.max(0,-dx/scale),top=Math.max(0,-dy/scale)
+  const width=Math.min(c.width,(w-dx)/scale)-left,height=Math.min(c.height,(h-dy)/scale)-top
+  if(width>0&&height>0)ctx.drawImage(c,left,top,width,height,dx+left*scale,dy+top*scale,width*scale,height*scale)
   ctx.globalAlpha=1
   if(path.length){
-   ctx.strokeStyle='#bc622e';ctx.lineWidth=radar?5:4;ctx.beginPath()
+   ctx.strokeStyle='#bc622e';ctx.lineWidth=5;ctx.beginPath()
    ctx.moveTo(dx+u*scale,dy+v*scale)
    for(let [a,b]of path)ctx.lineTo(dx+(a-this.x)*res*scale,dy+(c.height-(b-this.y)*res)*scale)
    ctx.stroke()
   }
   ctx.translate(dx+u*scale,dy+v*scale);ctx.rotate(angle)
-  ctx.fillStyle='#23635050';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,radar?139:61,-2.28,-.86);ctx.fill()
+  ctx.fillStyle='#23635050';ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,139,-2.28,-.86);ctx.fill()
   ctx.fillStyle='#9a4517';ctx.strokeStyle='#fff6df';ctx.lineWidth=4;ctx.lineJoin='round'
   ctx.beginPath();ctx.moveTo(0,-23);ctx.lineTo(-14,14);ctx.lineTo(0,9);ctx.lineTo(14,14);ctx.closePath();ctx.stroke();ctx.fill()
   ctx.restore()
-  if(radar){
-   const north=(this.key==='atifiya'||this.key.startsWith('clinic'))?-.733312:.0-Math.asin(.128)
-   const mx=w/2+Math.sin(north)*(h/2-41),my=h/2-Math.cos(north)*(h/2-41)
-   ctx.textAlign='center';ctx.fillStyle='#23372ee6';ctx.beginPath();ctx.arc(mx,my,18,0,6.284);ctx.fill()
-   ctx.beginPath();ctx.fillStyle='white';ctx.font='bold 20px sans-serif';ctx.fillText('N',mx,my+7)
-   ctx.save();ctx.translate(w/2,h/2);ctx.rotate(north)
-   ctx.fillStyle='#f9f4de';ctx.strokeStyle='#314431';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(0,-h/2+6);ctx.lineTo(9,-h/2+25);ctx.lineTo(0,-h/2+20);ctx.lineTo(-9,-h/2+25);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore()
-  }
+  const north=(this.key==='atifiya'||this.key.startsWith('clinic'))?-.733312:.0-Math.asin(.128)
+  const mx=w/2+Math.sin(north)*(h/2-41),my=h/2-Math.cos(north)*(h/2-41)
+  ctx.textAlign='center';ctx.fillStyle='#23372ee6';ctx.beginPath();ctx.arc(mx,my,18,0,6.284);ctx.fill()
+  ctx.beginPath();ctx.fillStyle='white';ctx.font='bold 20px sans-serif';ctx.fillText('N',mx,my+7)
+  ctx.save();ctx.translate(w/2,h/2);ctx.rotate(north)
+  ctx.fillStyle='#f9f4de';ctx.strokeStyle='#314431';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(0,-h/2+6);ctx.lineTo(9,-h/2+25);ctx.lineTo(0,-h/2+20);ctx.lineTo(-9,-h/2+25);ctx.closePath();ctx.stroke();ctx.fill();ctx.restore()
  }
 }

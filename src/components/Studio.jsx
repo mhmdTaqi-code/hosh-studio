@@ -26,7 +26,8 @@ export function Navigation({ settings, other, nafas }) {
     let frame;
     const locate = () => {
       frame = null;
-      const active = sections.filter(section => section.getBoundingClientRect().top <= window.innerHeight * .33).at(-1);
+      const line = window.innerHeight * .33;
+      const active = sections.filter(section => section.getBoundingClientRect().top <= line && (section.id !== "nafas" || section.getBoundingClientRect().bottom > line)).at(-1);
       setCurrent(window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 3 ? "contact" : active?.id==="studies" ? "work" : active?.id || "");
     };
     const refresh = () => { if (!frame) frame = requestAnimationFrame(locate); };
@@ -140,7 +141,45 @@ function useDesktop() {
   return desktop;
 }
 
-export function TourPicker({ projects, playback }) {
+function NafasCard({project, live, paused}) {
+  const { lang, isAr:ar } = useI18n();
+  const story = "/nafas/model.html?lang="+lang;
+  const repo = "https://github.com/mhmdTaqi-code/nafas-baghdad";
+  const name = ar ? project.titleAr : project.title;
+  return <article className="project-card river-project" id="nafas" aria-labelledby="nafas-name">
+    <a className="project-open" href={story} aria-label={ar ? "افتح مجسّم نَفَس 3D" : "Open 3D model of Nafas"}>
+      <div className="project-poster" data-orbit={live?"nafas":undefined}>
+        <PhotoReel project={project} group="nafas" paused={live || paused}/>
+        <span className="place"><Icon name="pin"/>{ar?"الرصافة، بغداد":"Al Rusafa, Baghdad"}</span>
+      </div>
+    </a>
+    <div className="river-info">
+      <a className="project-open" href={story}>
+        <div className="project-caption">
+          <h3 id="nafas-name">{name}</h3>
+          <span className="project-go"><Icon name="cube"/>{ar?"المجسّم":"View"} <bdi dir="ltr">3D</bdi></span>
+        </div>
+      </a>
+      <div className="river-copy">
+        <strong>{ar?"من شارع الرشيد إلى دجلة":"Al Rashid Street to the Tigris"}</strong>
+        <p>{ar?project.descriptionAr:project.description}</p>
+        <small>{ar?project.creditAr:project.credit}</small>
+      </div>
+      <div className="river-extras">
+        <a href={story+"#inside/lobby"}>{ar?"داخل الأبنية":"Interiors"}</a>
+        <a href={"/nafas/?lang="+lang}>{ar?"الواجهة النهرية":"Elevation"}</a>
+        <a href={repo} target="_blank" rel="noreferrer" aria-label={ar?"تحميل مشروع نَفَس المفتوح المصدر من GitHub":"Get the open source project on GitHub"}><Icon name="github"/>GitHub</a>
+      </div>
+      <div className="project-actions">
+        <a href={story+"#walk/shade"}><Icon name="walk"/>{ar?"جولة مشي":"Walk inside"}</a>
+        <a href={"/plans/?lang="+lang+"#nafas/board"}><Icon name="plan"/>{ar?"المخططات":"Plans"}</a>
+        <a href={"/review/?lang="+lang+"#nafas/site"}><Icon name="photo"/>{ar?"الصور":"Gallery"}</a>
+      </div>
+    </div>
+  </article>;
+}
+
+export function TourPicker({ projects, playback, nafas }) {
   const { lang, isAr: ar } = useI18n();
   const desktop = useDesktop();
   const { paused, toggle:toggleMotion } = playback;
@@ -160,7 +199,7 @@ export function TourPicker({ projects, playback }) {
     let active = true;
     const fallback = () => { if (active) setSupported(false); };
     document.addEventListener("portfolio-model-error",fallback);
-    import(/* @vite-ignore */ asset("/spin.js?v=79")).catch(fallback);
+    import(/* @vite-ignore */ asset("/spin.js?v=80")).catch(fallback);
     return () => {
       active = false;
       document.removeEventListener("portfolio-model-error",fallback);
@@ -182,6 +221,7 @@ export function TourPicker({ projects, playback }) {
           </div>}
         </div>
       </div>
+      {nafas && <NafasCard project={nafas} live={live} paused={paused}/>}
       <div className="project-pair">{features.map(f => {
         const p = projects.find(p => p.id === f.id);
         if (!p) return null;

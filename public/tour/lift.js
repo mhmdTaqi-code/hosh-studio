@@ -369,5 +369,7 @@ export function liftBank(scene,points,reduce,ui){
  return {zone,tick,allows,hint,during,engage,panel,route,
   // A slight turn reveals the return and handrail while stepping into a bed lift.
   get glance(){return here?.wing?-here.a+pi+limit((innerWidth/Math.max(innerHeight,1)-.79)*.385,0,.334):null},
+  // Where the cabs stand on this floor, for the map.
+  get places(){return units.map(u=>({centre:point(u,-u.d*.5),front:point(u,1.5)}))},
   get closed(){return !!ride&&ride.u.f===0&&ride.elapsed>.128},get available(){return units.length>0},get near(){return !!here},get inside(){return !!here?.inside}, get riding(){return !!ride}}
 }

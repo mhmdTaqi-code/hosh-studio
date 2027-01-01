@@ -19,8 +19,11 @@ const hits=[['clinic0',1136061,'00 / Emergency & clinics • Structure'],
  ["clinic2", 1252382, "02 / Inpatient rooms • Structure"],
  ["gallery1", 11, "Canopy 0 / D"],
  ["gallery1", 12, "Canopy 0 / D"],
- ["gallery1", 25, "Court   /   Retail level 1"],
- ["gallery1", 26, "Court   /   Retail level 1"],
+ // The former 25/26 sliding panels on L1 are fixed frontage. Check both
+ // actual shop openings on every gallery instead, in each adjoining wall.
+ ...files[1].flatMap((doors,level)=>doors.filter(d=>d[4]==='shop').flatMap(d=>
+   ['Core, lift halls and Revit partitions / ','Curated shop windows / Tower '].map(name=>
+     ['gallery'+level,d[6],name+level]))),
  ["gallery1", 13, "Canopy 0 / D"],
  ["gallery1", 16, "Canopy 0 / D"],
  ["high5", 653794, "Plate   /   04   •   +30.00 m"],
@@ -55,7 +58,8 @@ function field(k){
  return fields.get(k)
 }
 let observed=0
-for(const [id,file] of Object.entries({'H/shell':'hospital/mesh/shell','H/structure':'hospital/mesh/passages','T/interior':'tour/mesh/interior','T/walkdecks':'tour/mesh/walkdecks','T/spire':'tour/mesh/spire'})){
+const fittings=[]
+for(const [id,file] of Object.entries({'H/shell':'hospital/mesh/shell','H/structure':'hospital/mesh/passages','T/interior':'tour/mesh/interior','T/continuation':'tour/mesh/continuation','T/walkdecks':'tour/mesh/walkdecks','T/spire':'tour/mesh/spire'})){
  for(const suffix of ['','-lite']){
   let b
   try{b=gunzipSync(read('public/'+file+suffix+'.bin'))}catch{continue}
@@ -65,12 +69,20 @@ for(const [id,file] of Object.entries({'H/shell':'hospital/mesh/shell','H/struct
    return new T.BufferAttribute(new C(b.buffer,b.byteOffset+n+28+(r.byteOffset||0)+(s.byteOffset||0),size*r.count),size,r.normalized)
   }
   for(const [idx,m]of a.meshes.entries()){
-   if(!hits.some(h=>h[2]===m.name||m.name==='Canopy 0 / Q'&&id==='T/spire'))continue
+   const fitting=id==='T/interior'&&/Retail level|Open retail islands|bentwood-cafe-chair/.test(m.name)
+   if(!fitting&&!hits.some(h=>h[2]===m.name||m.name==='Canopy 0 / Q'&&id==='T/spire'))continue
    const nodes=a.nodes.filter(o=>o.mesh===idx),instanced=id==='T/spire'
    for(const t of m.primitives){
     const g=new T.BufferGeometry(),mat=new T.MeshBasicMaterial({side:T.DoubleSide})
     g.setIndex(attr(t.indices));g.setAttribute('position',attr(t.attributes.POSITION));g.setAttribute('color',attr(t.attributes.COLOR_0));g.computeBoundingBox()
     if(t.extras?.cell)g.userData.cells=t.extras.cell
+    if(fitting){
+     // A simplification pass once cut through the door handles and kiosk posts.
+     // Include the draw ranges so a missing sector fails even with intact vertices.
+     const data=[m.name,t.material,g.index.array,g.attributes.position.array,g.attributes.color.array,g.userData.cells]
+     if(suffix)assert.deepEqual(data,fittings.shift(),m.name+' differs on mobile')
+     else fittings.push(data)
+    }
     const o=instanced?new T.InstancedMesh(g,mat,nodes.length):new T.Mesh(g,mat)
     if(instanced)nodes.forEach((node,i)=>o.setMatrixAt(i,new T.Matrix4().compose(new T.Vector3(...node.translation),new T.Quaternion(...node.rotation),new T.Vector3(...node.scale))))
     o.name=m.name;o.userData=nodes[0].extras;group.add(o)
@@ -113,7 +125,18 @@ for(const [id,file] of Object.entries({'H/shell':'hospital/mesh/shell','H/struct
   }
  }
 }
-assert.equal(observed,351)
+assert.equal(observed,423)
+assert.equal(fittings.length,0)
+assert(field('gallery0').segment(206.974,205.57,206.974,199.281),'Tower entrance to lobby')
+const lifts=[129.663,174.164]
+assert(field('gallery0').route(206.974,205.57,...lifts),'Tower lobby to lifts')
+for(const [level,doors] of files[1].entries()){
+ const f=field('gallery'+level)
+ for(const [x,y,,,kind] of doors)if(kind==='shop'){
+  assert(f.route(...lifts,x,y-1.2),'Lifts to shop on level '+level)
+  assert(f.segment(x,y-1.2,x,y+1.2),'Shop threshold on level '+level)
+ }
+}
 assert(field('high5').segment(78.48,138.21,78.48,140.72))
 const campus=field('atifiya')
 campus.inset=field('clinic0')
