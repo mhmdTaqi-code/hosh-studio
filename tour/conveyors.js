@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {finish,batches,panelTexture,enamel,limit} from './mill.js?v=103'
+import {finish,drifting,batches,panelTexture,enamel,limit} from './mill.js?v=105'
 import {runs,rampHeight,treadSpeed} from './ride-path.js?v=66'
 const ramps=runs(false),visitors=runs(true)
 const pi=Math.PI,Y=new T.Vector3(0,1,0)
@@ -35,6 +35,7 @@ export function machines(scene,reduce,lite,hospitalOnly=false){
   for(let i=0;i<64;i++){g.fillStyle='#a4a8a2';g.fillRect(0,i*4,w,2);g.fillStyle='#c0c2bd';g.fillRect(0,i*4,w,1)}
   g.fillStyle='#d5a53b';g.fillRect(0,0,w,5);g.fillRect(0,h-5,w,5);g.fillRect(0,0,9,h)
  })
+ drifting([mat.step],!reduce)
  const staticH=batches(hospital,mat,192)
  const B=staticH.put
  const r=visitors[0]

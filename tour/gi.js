@@ -8,11 +8,11 @@ export const gi={
  giA:{value:blank3},giB:{value:blank3},giC:{value:blank3},giF:{value:blank},
  giBox:{value:new T.Vector4(0,0,1,1)},giH:{value:new T.Vector4(0,5,0,1)},giN:{value:new T.Vector4(1,1,1,0)},
  giSun:{value:new T.Matrix4()},giSunDir:{value:new T.Vector3(0,0,1)},giPad:{value:.05},
- giShift:{value:new T.Vector3()},giClip:{value:1e6},giOuter:{value:0},giHull:{value:0}
+ giShift:{value:new T.Vector3()},giClip:{value:new T.Vector4(-1e6,1e6,1e6,1e6)},giOuter:{value:0},giHull:{value:0}
 }
 const pars=`
 uniform highp sampler3D giA;uniform highp sampler3D giB;uniform highp sampler3D giC;uniform sampler2D giF;
-uniform vec4 giBox;uniform vec4 giH;uniform vec4 giN;uniform mat4 giSun;uniform vec3 giSunDir;uniform float giPad;uniform vec3 giShift;uniform float giMix;uniform float giClip;uniform float giHull;
+uniform vec4 giBox;uniform vec4 giH;uniform vec4 giN;uniform mat4 giSun;uniform vec3 giSunDir;uniform float giPad;uniform vec3 giShift;uniform float giMix;uniform vec4 giClip;uniform float giHull;
 vec3 giP;vec3 giQ;vec3 giFace;
 float giLevel(float z){return clamp(floor((z-giH.x+.45)/giH.y),0.,giN.y-1.);}
 // Deep halls hold many small lamps that the bake left out. Lift only what is
@@ -63,13 +63,16 @@ T.ShaderChunk.shadowmap_pars_fragment=T.ShaderChunk.shadowmap_pars_fragment.repl
   shadow+=along[j]*dot(row,across);
  }
  shadow/=9.;`)
+// A face turned away from the sun is dark whatever the shadow map says.
 const begin=T.ShaderChunk.lights_fragment_begin.replace('vDirectionalShadowCoord[ i ]','giShade(vDirectionalShadowCoord[ i ])')
+ .replace(/\( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap/,'( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0. ) ? getShadow( directionalShadowMap')
 const setup=`
  giP=cameraPosition-vViewPosition*mat3(viewMatrix);
 #ifndef GI_WHOLE
- if(giP.y>giClip&&giMix>.99)discard;
+ // Beyond the front door the street model is the real one, from either side.
+ if(giMix>.99&&giP.x>giClip.x&&giP.y>(giP.x<giClip.y?giClip.z:giClip.w))discard;
  // The street model's own rough rooms never show inside the surveyed mall.
- if(giHull>.5&&giMix<.01&&giP.y<194.9&&giP.z<15.&&giP.x>152.&&giP.x<318.)discard;
+ if(giHull>.5&&giMix<.01&&giP.z<15.&&giP.x<318.&&(giP.x>152.?giP.y<194.9:giP.x>100.&&giP.y>162.&&giP.y<191.))discard;
 #endif
  giQ=giP+giShift;
  giFace=cross(dFdx(vViewPosition),dFdy(vViewPosition));
@@ -116,7 +119,7 @@ export function adopt(root){
      .replace('#include <lights_fragment_maps>',maps)
      .replace('#include <normal_fragment_begin>',facing)
    }
-   m.customProgramCacheKey=()=>key+'|gi6'
+   m.customProgramCacheKey=()=>key+'|gi11'
    m.needsUpdate=true
   }
  })

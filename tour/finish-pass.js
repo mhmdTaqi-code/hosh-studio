@@ -2,7 +2,9 @@
 // Light falloff, edge contacts and floor reflections reuse the camera samples.
 // No second scene camera, planar mirror pass, network frames or ray tracing.
 import * as T from 'three'
-import {waterGrade} from './hydro.js?v=5'
+import {waterGrade} from './hydro.js?v=105'
+import {early} from './early.js?v=105'
+import {settle} from './settle.js?v=105'
 const vs=`
  varying vec2 st;
  void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}
@@ -216,11 +218,18 @@ export function develop(gpu,cam,lite){
  const u={
   room:{value:null},zTex:{value:null},up:{value:new T.Vector3()},invSize:{value:new T.Vector2()},proj:{value:new T.Vector2()},
   clipZ:{value:new T.Vector2()},height:{value:1.61},indoor:{value:1},polished:{value:1},fine:{value:1},
-  night:{value:0},film:{value:0},gain:{value:1},glimmer:{value:hdr?1.134:.69}
+  age:{value:0},night:{value:0},film:{value:0},gain:{value:1},glimmer:{value:hdr?1.134:.69}
  }
  const material=new T.ShaderMaterial({uniforms:u,vertexShader:vs,fragmentShader:fs,defines:fineTouch?{SMALL_GPU:1}:{},depthTest:false,depthWrite:false})
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),material);quad.frustumCulled=false
  pass.add(quad)
+ // The same finish, stored in display values so frames can be joined afterwards.
+ const encoded=new T.ShaderMaterial({uniforms:u,vertexShader:vs,defines:material.defines,depthTest:false,depthWrite:false,
+  fragmentShader:'uniform float age;\n'+fs.replace('#include <colorspace_fragment>','gl_FragColor.rgb=mix(1.055*pow(max(gl_FragColor.rgb,vec3(0.)),vec3(1./2.4))-.055,12.92*gl_FragColor.rgb,step(gl_FragColor.rgb,vec3(.0031308)));gl_FragColor.a=age>0.?age:texture2D(room,st).a;')
+   .replace('gl_FragColor.rgb+=(noise-.5)*.0036;','')})
+ const wide=gpu.extensions.has('EXT_color_buffer_float')||gpu.extensions.has('EXT_color_buffer_half_float')
+ const joined=wide&&!new URLSearchParams(location.search).has('single')?settle(gpu,cam,T.HalfFloatType):null
+ let graded=null,shade=null,afterStill=false
  const visibility=new T.WebGLRenderTarget(1,1,{format:T.RedFormat,depthBuffer:false})
  const screenAO=new T.Scene()
  const raw=fs.slice(0,fs.indexOf('// Perspective-correct'))
@@ -256,17 +265,19 @@ export function develop(gpu,cam,lite){
   r.texture.minFilter=T.LinearMipmapLinearFilter
   return r
  }
- let moving,still,travel,best=1,ratio=1,aa=samples
+ let watcher=null,moving,still,travel,earlier,best=1,ratio=1,aa=samples
  function motion([scale,edges]){ratio=scale;aa=Math.min(samples,edges)}
  function resize(){
   const p=gpu.getDrawingBufferSize(new T.Vector2())
   if(p.x===w&&p.y===h)return
   w=Math.max(p.x,1);h=Math.max(p.y,1)
   best=Math.max(1.,Math.min(fineTouch?1.075:1.32,Math.sqrt((fineTouch?1.04e6:lite?1.59e6:2.86e6)/(w*h))))
-  if(moving)moving.dispose()
-  travel?.dispose();travel=null
+  moving?.dispose()
+  graded?.dispose();shade?.dispose();graded=shade=null
+  travel?.dispose();travel=null;earlier?.dispose();earlier=null
   if(still&&still!==moving)still.dispose()
-  moving=buffer(w,h,samples);still=null
+  moving=joined?null:buffer(w,h,samples);still=null
+  joined?.size(w,h)
   const fraction=fineTouch?.52:lite?.651:.722
   visibility.setSize(Math.ceil(w*fraction),Math.ceil(h*fraction))
   u.aoDelta.value.set(1/visibility.width,1/visibility.height)
@@ -281,9 +292,49 @@ export function develop(gpu,cam,lite){
   if(exposure)u.gain.value=exposure
   waterGrade(u.film.value,u.gain.value,u.indoor.value,u.night.value)
  }
+ function frame(target,fine){
+  const base=cam.projectionMatrix.elements,view=cam.matrixWorld.elements
+  u.height.value=cam.position.z-datum
+  u.proj.value.set(base[0],base[5])
+  u.clipZ.value.set(cam.far/(cam.far-cam.near),cam.far*cam.near/(cam.far-cam.near))
+  u.up.value.set(view[2],view[6],view[10])
+  u.fine.value=fine
+  u.invSize.value.set(1/target.width,1/target.height)
+ }
+ // One light frame, joined to those before it on the full grid.
+ function walkFrame(scene){
+  const tw=Math.max(8,Math.round(w*ratio)),th=Math.max(8,Math.round(h*ratio))
+  if(!travel||travel.width!==tw||travel.height!==th){
+   travel?.dispose();earlier?.dispose();graded?.dispose();shade?.dispose()
+   travel=buffer(tw,th,0);earlier=null
+   graded=new T.WebGLRenderTarget(tw,th,{depthBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
+   const f=fineTouch?.55:.7
+   shade=new T.WebGLRenderTarget(Math.ceil(tw*f),Math.ceil(th*f),{format:T.RedFormat,depthBuffer:false})
+  }
+  // Keep the last depth too: it tells which surfaces have only now come into view.
+  const last=earlier??buffer(tw,th,0)
+  earlier=travel;travel=last
+  frame(travel,0)
+  joined.begin(tw,th)
+  gpu.setRenderTarget(travel);early(gpu,scene,cam,()=>gpu.render(scene,cam))
+  joined.end()
+  watcher?.(travel.depthTexture,tw,th)
+  u.room.value=travel.texture;u.zTex.value=travel.depthTexture
+  const full=u.visibilityAO.value,step=u.aoDelta.value.clone()
+  u.aoDelta.value.set(1/shade.width,1/shade.height)
+  gpu.setRenderTarget(shade);gpu.render(screenAO,eye)
+  u.visibilityAO.value=shade.texture
+  quad.material=encoded;gpu.setRenderTarget(graded);gpu.render(pass,eye);quad.material=material
+  gpu.setRenderTarget(null)
+  u.visibilityAO.value=full;u.aoDelta.value.copy(step)
+  const resumed=afterStill?still:null;afterStill=false
+  joined.draw(graded.texture,travel.depthTexture,(resumed??earlier).depthTexture,u.proj.value,u.clipZ.value)
+ }
  function paint(stop,scene,surfaces){
+  if(!w)return
+  cam.updateMatrixWorld()
+  if(joined&&!stop)return walkFrame(scene)
   let target=moving
-  if(!moving)return
   // Never resize the canvas or dispose the native depth/colour targets on
   // pointer release. Reuse the same sampling grid across short pauses.
   if(!stop&&(ratio<1||aa!==samples)){
@@ -294,23 +345,26 @@ export function develop(gpu,cam,lite){
    }
    target=travel
   }
-  if(stop&&(best>1.093||restSamples!==samples))target=still??=buffer(Math.round(w*best),Math.round(h*best),restSamples)
-  const base=cam.projectionMatrix.elements
-  const view=cam.matrixWorld.elements
-  u.height.value=cam.position.z-datum
-  u.proj.value.set(base[0],base[5])
-  u.clipZ.value.set(cam.far/(cam.far-cam.near),cam.far*cam.near/(cam.far-cam.near))
-  u.up.value.set(view[2],view[6],view[10])
-  u.fine.value=stop?1.:0.
-  u.invSize.value.set(1/target.width,1/target.height)
+  if(stop&&(joined||best>1.093||restSamples!==samples))target=still??=buffer(Math.round(w*best),Math.round(h*best),restSamples)
+  frame(target,stop?1:0)
   gpu.setRenderTarget(target)
-  gpu.render(scene,cam)
+  early(gpu,scene,cam,()=>gpu.render(scene,cam))
   gpu.setRenderTarget(null)
   u.room.value=target.texture;u.zTex.value=target.depthTexture
   gpu.setRenderTarget(visibility);gpu.render(screenAO,eye);gpu.setRenderTarget(null)
-  if(stop)surfaces.image(pass,eye,target)
-  else gpu.render(pass,eye)
+  if(stop){
+   surfaces.image(pass,eye,target)
+   joined?.seed(()=>{u.age.value=8;quad.material=encoded;gpu.render(pass,eye);quad.material=material;u.age.value=0})
+   afterStill=!!joined
+  }else{watcher?.(target.depthTexture,target.width,target.height);gpu.render(pass,eye)}
  }
- return {paint,resize,lighting,motion}
+ // Have the driver build these side by side while the models are still arriving.
+ function build(list,target){
+  const box=new T.Scene();for(const m of list)if(m)box.add(new T.Mesh(quad.geometry,m))
+  gpu.setRenderTarget(target);gpu.compile(box,eye);gpu.setRenderTarget(null)
+ }
+ build([material,joined?.showing],null)
+ build([kernel,joined&&encoded,joined?.joining],visibility)
+ return {paint,resize,lighting,motion,shift:v=>joined?.shift(v),forget:()=>joined?.forget(),joins:!!joined,watch:f=>{watcher=f}}
 }
 

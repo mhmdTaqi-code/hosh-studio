@@ -4,7 +4,8 @@
 // Instanced and single meshes also stop sharing one material, because the
 // renderer has to look its program up again each time the two alternate.
 import * as T from 'three'
-import {adopted} from './gi.js?v=103'
+import {fine} from './early.js?v=105'
+import {adopted} from './gi.js?v=105'
 const own=new Set(['uuid','_listeners','defines','userData','onBeforeCompile','customProgramCacheKey'])
 const twins=new Map()
 function twin(m,instanced,whole){
@@ -60,6 +61,9 @@ export function lean(group,kind){
  for(const o of group.children){
   const m=o.material
   if(!o.isMesh||!m?.isMeshStandardMaterial||!adopted.has(m)&&!m.userData.street)continue
-  o.material=twin(m,!!o.isInstancedMesh,!zones[kind]||!meets(o,zones[kind]))
+  const whole=!zones[kind]||!meets(o,zones[kind])
+  o.material=twin(m,!!o.isInstancedMesh,whole)
+  // Solid pieces go into the early depth picture. Fine foliage would cost more there than it saves.
+  if(whole&&!m.transparent&&!m.alphaTest&&!fine.test(m.name))o.userData.solid=true
  }
 }

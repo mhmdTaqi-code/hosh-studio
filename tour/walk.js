@@ -1,31 +1,32 @@
 import {galleryField} from '../hospital/garden.js?v=102'
 import {clearReveals,clearThresholds,relocateSeat,guardFacade} from './openings.js?v=5'
-import {keepOutdoors} from './indoors.js?v=103'
+import {keepOutdoors} from './indoors.js?v=105'
 import {jambReturns} from './door-returns.js?v=103'
-import {doorways,collect} from './hinges.js?v=103'
-import {liftBank} from './lift.js?v=103'
-import {machines,removeTreads} from './conveyors.js?v=103'
+import {doorways,collect} from './hinges.js?v=105'
+import {liftBank} from './lift.js?v=105'
+import {machines,removeTreads} from './conveyors.js?v=105'
 import {approachLane,boarding,beginRide,advance} from './ride-path.js?v=66'
 let lifts,doors,movingStairs
-import {sectors} from './sectors.js?v=103'
-import {motorpool} from './motorpool.js?v=103'
+import {sectors} from './sectors.js?v=105'
+import {motorpool} from './motorpool.js?v=105'
 let visibility,depot
 import {nearbyImage} from './nearview.js?v=13'
 import {paper,flags} from './plot.js?v=1'
 import {grounding} from './contact.js?v=1'
 import {approach,closeBy,furnish} from './terrace.js?v=6'
 import * as T from 'three'
-import {riverLight} from './hydro.js?v=5'
-import {enrich,illumination,sundown} from './sunrooms.js?v=103'
+import {riverLight} from './hydro.js?v=105'
+import {enrich,illumination,sundown} from './sunrooms.js?v=105'
 import {readField} from './footing.js?v=100'
-import {load as mallMesh} from './maquette-load.js?v=103'
-import {load as clinicMesh} from '../hospital/read.js?v=103'
-import {light} from './maquette-light.js?v=103'
-import {gi,adopt,fetchLight,giKey,useLight,lightInfo,lightOn,sunFrame} from './gi.js?v=103'
-import {shift,north,street as streetSide,setStreet} from './seam.js?v=103'
-import {lean} from './lean.js?v=103'
+import {load as mallMesh} from './maquette-load.js?v=105'
+import {load as clinicMesh} from '../hospital/read.js?v=105'
+import {light} from './maquette-light.js?v=105'
+import {gi,adopt,fetchLight,giKey,useLight,lightInfo,lightOn,sunFrame} from './gi.js?v=105'
+import {shift,north,front,street as streetSide,setStreet} from './seam.js?v=105'
+import {lean} from './lean.js?v=105'
 import {shopSigns} from './signs.js?v=1'
-import {loadBatches,motionBudget} from './walk-budget.js?v=103'
+import {firstDraw,breathe} from './firstdraw.js?v=104'
+import {loadBatches,motionBudget,cadence} from './walk-budget.js?v=104'
 const q=new URLSearchParams(location.search)
 const $=s=>document.getElementById(s),en=q.has('en')||q.get('lang')==='en',t=(a,b)=>en?b:a
 const keyMode=matchMedia('(pointer:fine)').matches
@@ -42,7 +43,9 @@ const mobileBudget=lite&&touchAvailable()
 // The compact models are fine on a computer, the soft picture is not. Draw at
 // the screen's own resolution there and let the frame budget step it down.
 const sharp=keyMode&&innerWidth>900&&!q.has('soft')
-const dynamicScale=motionBudget(sharp,mobileBudget)
+let dynamicScale=motionBudget(sharp,mobileBudget)
+const beat=cadence()
+let firstLook=async()=>{}
 // Start maps while the door schedules are in flight on the two default landings.
 const initialMaps=new Map()
 if(mobileBudget&&['','#gate','#gatefront'].includes(location.hash)){
@@ -151,11 +154,11 @@ const fields=new Map(),cache=new Map(),entries=new Map(),buttons={}
 let twilight=q.has('sunset'),evening,viewZoom=1,goalZoom=1
 let daylight,scene,cam,gpu,lamp,field,site='',place,mode,lv,clinic=false,ready=false,job=0,force=true,rest=false
 let entryLook=null
-let x=0,y=0,z=0,yaw=0,pitch=0,xv=0,yv=0,bob=0,time=0,turning=false,assisted=null,path=[],auto=false
+let x=0,y=0,z=0,yaw=0,pitch=0,xv=0,yv=0,time=0,turning=false,assisted=null,path=[],auto=false
 let stick={x:0,y:0},drag=null,swipe=null,lastClick=null,lastMoved=0,motion=0,fx=0,fy=0,infoTimer,helpTimer,updateID=0
 let forwardSince=null,running=false,cruise=false,routeRun=false,routeSpeed=0
 const stickHint=t('ثبّت ↑ ثانيتين','Hold ↑ for 2s')
-let mapLast=0,pace=0,phase=0,cap=sharp?2560:lite?1280:1670,dirty=true,destMark=null,locked=false
+let mapLast=0,cap=sharp?2560:lite?1280:1670,dirty=true,destMark=null,locked=false
 const held=new Set(),zones=['gallery','clinic','high','parking','square']
 const setText=(k,s)=>$(k).querySelector('b').textContent=s
 function ui(){
@@ -297,13 +300,16 @@ function deck(){
  return lv?t('الطابق ','Level ')+lv:t('الأرضي','Ground')
 }
 function setup(){
- scene=new T.Scene()
+ scene=new T.Scene();scene.fog=new T.FogExp2('#e7e1d7',.001)
  cam=new T.PerspectiveCamera(62,1,.052,2450)
  cam.up.set(0,0,1)
  gpu=new T.WebGLRenderer({canvas:host,alpha:false,antialias:false,powerPreference:sharp?'high-performance':'low-power'})
  lamp=light(gpu,scene,cam,lite&&!sharp,!q.has('plain'))
+ dynamicScale=motionBudget(sharp,mobileBudget,lamp.joins)
  if(!q.has('raw'))depot=motorpool(scene,mallMesh,()=>{visibility.invalidate();dirty=true},lite,()=>warm(true))
  visibility=sectors(cam,gpu,entries,()=>dirty=true,q.has("stats")&&!q.has("raw"),depot)
+ lamp.watch?.(visibility.look)
+ firstLook=firstDraw(gpu,scene,cam,(o,g)=>visibility.prime(o,g))
  gpu.shadowMap.autoUpdate=false
  gpu.debug.checkShaderErrors=q.has('debug')
  doors=doorways(scene,passengers,reduce,lite)
@@ -372,7 +378,7 @@ async function getGroup(id){
  if(!entries.has(id)){
   clearReveals(g,id,passengers)
   if(id==='T/walkdecks')partitions.install(g)
-  entries.set(id,g);scene.add(g);g.visible=false
+  g.userData.town=/^T\/(district|rahman|crossings|mansour|avenue)$/.test(id);entries.set(id,g);scene.add(g);g.visible=false
   for(const o of g.children){
    if(id==='T/interior')removeTreads(o)
    if(!q.has('plain'))enrich(o,id==='T/walkdecks'||id==='T/landing'?'T/plan':id,lite,()=>dirty=true)
@@ -425,9 +431,11 @@ async function prepare(gently=false){
   scene.traverse(o=>{for(const k of ['thin','lobbyGlass'])if(o.userData[k])spare.push(Object.create(o,{material:{value:o.userData[k]}}))})
   const everything={traverse:f=>{scene.traverse(f);spare.forEach(f)}}
   adopt(everything)
-  const fresh=[],seen=new Set(),env=scene.environment
+  // Models may still be arriving; draw only what this round has compiled.
+  const fresh=[],here=new Set(),seen=new Set(),env=scene.environment
   everything.traverse(o=>{
    if(!o.isMesh&&!o.isPoints&&!o.isLine)return
+   here.add(o)
    // One material can need several programs, depending on what wears it.
    const use=[!!o.isInstancedMesh,!!o.instanceColor,o.receiveShadow,o.geometry.attributes.color?.itemSize].join()
    for(const m of [].concat(o.material))if(m){
@@ -436,7 +444,7 @@ async function prepare(gently=false){
     if(!known.uses.has(use)){known.uses.add(use);seen.add(m);fresh.push(o)}
    }
   })
-  if(!fresh.length)return
+  if(!fresh.length)return await firstLook(gently,here)
   const target=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType})
   const batch=gently?6:fresh.length
   for(let i=0;i<fresh.length;i+=batch){
@@ -459,6 +467,7 @@ async function prepare(gently=false){
    gpu.initTexture(v)
    if(gently)await pause(16)
   }
+  await firstLook(gently,here)
  }catch(e){console.warn('Warm-up',e)}
 }
 async function readyLight(key){
@@ -536,16 +545,21 @@ function configure(extra=[]){
    if(id==='T/spire'&&mode==='square'){
     if(o.name.includes('Arrival • sliding leaves'))on=false
     // The placeholder rooms give way to the surveyed mall once it has loaded.
-    if(seamOn&&/^Lantern|^Entry hall\s+\/\s+Interior floor/.test(o.name))on=false
+    if(seamOn&&/^Lantern|^Courtyard|^Western vestibule|^Entry hall\s+\/\s+Interior floor/.test(o.name))on=false
+   }
+   if(id==='T/spire'&&/rooflight|folded roof|Standing seam|Lantern|Corner flashings|Ascending plinth|Western return/i.test(o.name)){
+    // The surveyed mall has its own roof: two roofs would shade its floor twice.
+    o.userData.casts??=o.castShadow
+    o.castShadow=o.userData.casts&&!(mode==='square'&&seamOn)
    }
    if(id==='T/spire'&&mode==='gallery'){
     on=['site','water','gardens','traffic','vehicle'].includes(role)
-    if(/Colonnade|Arcade piers|Bronze shoes|Entry canopy/i.test(o.name))on=true
+    if(/Colonnade|Arcade piers|Bronze shoes|Entry canopy|^Entry hall\s+\/\s+Champagne/i.test(o.name))on=true
    }
    if(o.userData.indoors)o.geometry=mode==='gallery'?o.userData.indoors:o.userData.outdoors
    if(o.userData.skipIndoors)o.userData.hiSkip=mode==='gallery'?o.userData.skipIndoors:null
    if(id==='T/spire'&&o.material.name==='envelope'){
-    const lobby=seamOn&&/^Entry hall/.test(o.name)
+    const lobby=(seamOn||mode==='gallery')&&/^Entry hall/.test(o.name)
     o.material=mode==='high'?o.userData.thin:lobby?o.userData.lobbyGlass:o.userData.fullGlass
     o.castShadow=mode!=='high'&&!lobby
    }
@@ -574,7 +588,9 @@ function placeSeam(){
  setStreet(moved)
  for(const g of entries.values())if(g.userData.street)g.userData.offset=moved?{x:shift.x,y:shift.y,z:shift.z,from:north}:null
  gi.giShift.value.set(0,0,0);if(seamOn)gi.giShift.value.copy(shift)
- gi.giClip.value=seamOn?195.55:1e6;gi.giHull.value=seamOn?1:0
+ if(moved&&lv<3)gi.giClip.value.set(front.west+shift.x,front.east+shift.x,front.hall+shift.y,front.rest+shift.y)
+ else gi.giClip.value.set(-1e6,1e6,seamOn?front.hall:1e6,seamOn?front.hall:1e6)
+ gi.giHull.value=seamOn?1:0
 }
 // 0 on the plaza, 1 inside. The exposure follows the visitor through the door.
 function indoors(){
@@ -680,7 +696,7 @@ function label(){
   const isH=link.id==='toH'
   link.textContent=isH?t('المستشفى','Hospital'):t('البرج','Tower')
   link.setAttribute('aria-current',isH===med?'page':'false')
-  link.href='walk.html?v=103'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(isH?'gate':'gatefront')
+  link.href='walk.html?v=105'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(isH?'gate':'gatefront')
   link.title=isH===med?t('الرجوع للمدخل الرئيسي','Return to the entrance'):link.textContent
   link.onclick=isH===med?event=>{event.preventDefault();if(!assisted&&!lifts.riding)visit(isH?'gate':'gatefront')}:null
  }
@@ -736,6 +752,15 @@ async function openPlace(id,first=false,arrival=null,portal=null){
  field=results[0]
  if(fieldKey==='gallery0'){mallField=field;mallReady=true}
  if(fieldKey==='square')plazaField=field
+ // The street and the mall are one place: have both before the first step. A slow
+ // connection is let in after a while and the rest follows quietly.
+ const bothSides=!arrival&&!portal&&!navigator.connection?.saveData&&(mode==='square'||fieldKey==='gallery0')
+ if(bothSides&&!(mallReady&&plazaField)){
+  status.textContent=t('نجهّز الشارع والمول سوه','Preparing the street and the mall together')
+  await Promise.race([mode==='square'?prepareLobby():Promise.all([preparePlaza(),getGroup('T/b1')]).catch(console.warn),pause(mobileBudget?9000:15000)])
+  if(serial!==job)return
+ }
+ field.makePaper?.();await breathe();field.inset?.makePaper?.();await breathe()
  useLight(await readyLight(giKey(lightKey(),twilight)))
  if(serial!==job)return
  await arrangeSeats(field,fieldKey)
@@ -750,7 +775,7 @@ async function openPlace(id,first=false,arrival=null,portal=null){
  if(field.rules||mode==='square')z=ground(x,y)
  const datum=fieldKey==='clinic0'?0:z
  visibility.zone(fieldKey,datum)
- pitch=place[7];yaw=Math.atan2(place[5]-x,place[6]-y);bob=pace=phase=0
+ pitch=place[7];yaw=Math.atan2(place[5]-x,place[6]-y)
  // Leave room under the mobile controls for the sign and the door.
  // Settle to eye level over the approach, yielding to a deliberate look.
  entryLook=null
@@ -774,6 +799,7 @@ async function openPlace(id,first=false,arrival=null,portal=null){
  updateCamera()
  await warm()
  if(serial!==job)return
+ if(bothSides&&mallReady&&plazaField){await rehearse(serial);if(serial!==job)return}
  if(keepRunning&&transition===routeID&&!document.hidden&&document.hasFocus())lockRun()
  dirty=true;ready=true;rest=false
  updateCamera()
@@ -860,7 +886,6 @@ function ride(dt){
  const a=assisted
  const p=advance(a,dt)
  x=p.x;y=p.y;z=p.z
- bob*=Math.exp(-dt*9);pace=0
  if(!a.looked&&!drag&&!reduce){
   const onward=a.dir*pi*.5
   yaw+=shortest(onward-yaw)*(1-Math.exp(-dt*3.6))
@@ -1034,8 +1059,8 @@ function engage(){
 $('engage').onclick=engage
 function updateCamera(){
  actionHint();chairHint();stairHint()
- const sway=reduce||assisted?0:pace*.008*Math.sin(phase*.5)
- cam.position.set(x+Math.cos(yaw)*sway,y-Math.sin(yaw)*sway,z+1.607+(reduce?0:bob))
+ // A level eye line. Rocking the view with each step is what makes people queasy.
+ cam.position.set(x,y,z+1.607)
  if(sitting){
   const k=settle*settle*(3-2*settle)
   cam.position.x+=(sitting.x+sitting.u*.036-cam.position.x)*k
@@ -1121,7 +1146,7 @@ function move(dt,now){
   }
  }
  // Follow the timed acceleration closely, preserving the usual easing for short steps.
- const a=1-Math.exp(-dt*(run?24:f||d?10.6:13.248))
+ const a=1-Math.exp(-dt*(run?24:f||d?17:18))
  xv+=(tx-xv)*a;yv+=(ty-yv)*a
  const onFoot=Math.hypot(xv,yv)>.013
  if(!onFoot){xv=yv=0}
@@ -1147,11 +1172,8 @@ function move(dt,now){
   if(f===1||Math.abs(Math.cos(yaw))<.64)entryLook=null
  }
  const targetZ=(field.rules||mode==='square'?ground(x,y):clinic&&lv===1?5:z)+(plank?.115:0)
- const settling=Math.abs(bob)>.00032||Math.abs(z-targetZ)>.00045
+ const settling=Math.abs(z-targetZ)>.00045
  if(field.rules||mode==='square'||clinic&&lv===1)z+=(targetZ-z)*(reduce?1:1-Math.exp(-dt*13.4))
- pace+=(Math.min(1,delta/Math.max(dt,.001))*.98-pace)*(1-Math.exp(-dt*15))
- phase+=delta*T.MathUtils.lerp(6.01,4.248,stride)
- bob=pace*(.0105*Math.sin(phase)+.0024*Math.cos(2*phase))
  if(clinic&&lv===0&&delta>.00001)approachDistrict()
  if(mode==='gallery'&&lv===0&&!plazaField&&Math.hypot(x-doorX-shift.x,y-doorY-shift.y)<26)preparePlaza()
  if(mode==='square'&&seamOn!==seamWanted()){configure(readyExtras());radiance()}
@@ -1202,7 +1224,8 @@ if(mobileBudget)for(const type of ['pointerdown','pointermove','wheel','keydown'
 function frame(now){
  updateID=0
  if(!ready||cooldown()||document.hidden||menu.open)return
- if(now-time<frameInterval(13.5))return queueWalk()
+ beat.beat(now)
+ if(!beat.due(now,time)||now-time<frameInterval(0))return queueWalk()
  // Manual collision checks use bounded steps. Belts keep wall-clock time even
  // on a slow phone. Break the interval into small steps without drawing each one.
  const elapsed=Math.max(.00001,Math.min(1.25,(now-time)*.001))
@@ -1215,11 +1238,15 @@ function frame(now){
  const walk=move(dt,now)
  if(!ready)return
  if(lightStep(dt))dirty=true
- lamp.motion?.(dynamicScale(now,elapsed*1000,walk||now-lastMoved<100||lifts.riding))
+ const going=walk||now-lastMoved<100||lifts.riding
+ lamp.motion?.(dynamicScale(now,elapsed*1000,going,beat.goal))
+ if(going&&now-lastRendered<140)beat.drew(now,elapsed*1000)
  const clock=doors.tick(x,y,z,dt)
  const cab=lifts.tick(x,y,z,dt,auto)
  const belt=movingStairs.tick(x,y,z,now,walk||dirty,assisted,elapsed,!!nearby&&nearby.dir*Math.sin(yaw)>.25)
  const moved=walk||dirty||cab||belt||clock
+ // A door in motion opens new views: trust only the latest picture.
+ if(cab||clock)visibility.stir()
  if(!walk&&!assisted&&!sitting&&!lifts.riding&&ready)escalators()
  if(moved){
   updateCamera()
@@ -1233,6 +1260,7 @@ function frame(now){
   rest=false;dirty=false
   lastRendered=now
  }else if(!rest&&now-lastRendered>175){
+  if(!q.has('raw')&&!lifts.closed)visibility.update()
   lamp.paint(true);mapNow();rest=true;inspectRoom()
  }
  if(mobileBudget&&rest&&!dirty&&!cruise&&!held.size&&!drag&&!locked&&swipe===null&&!path.length&&!assisted&&!lifts.riding){
@@ -1251,13 +1279,13 @@ let goalName='',turnGoal=null
 // The surveyed arrival and the Revit vestibule have independent coordinate systems.
 let landingRequest
 function prepareLobby(){
- if(landingRequest||mallReady||navigator.connection?.saveData)return
+ if(landingRequest||mallReady||navigator.connection?.saveData)return landingRequest
  const ticket=job
- landingRequest=Promise.all([getField('gallery0'),loadBatches(['T/interior','T/continuation'],getGroup,()=>ticket===job),fetchLight(giKey('gallery0',twilight))])
+ return landingRequest=Promise.all([getField('gallery0'),loadBatches(['T/interior','T/continuation'],getGroup,()=>ticket===job),fetchLight(giKey('gallery0',twilight))])
   .then(async ([walkable])=>{
    if(!entries.has('T/interior')||!entries.has('T/continuation'))return
    await arrangeSeats(walkable,'gallery0')
-   await warm(true)
+   await warm(ready)
    walkable.makePaper()
    mallField=walkable;mallReady=true
    if(mode!=='square'||!ready)return
@@ -1284,7 +1312,7 @@ async function warmLobby(){
 }
 let plazaRequest
 function preparePlaza(){
- plazaRequest??=getField('square').then(f=>{f.makePaper();plazaField=f}).catch(()=>{plazaRequest=null;fields.delete('square')})
+ return plazaRequest??=getField('square').then(f=>{f.makePaper();plazaField=f}).catch(()=>{plazaRequest=null;fields.delete('square')})
 }
 // Step across the shared doorway: same pose, same speed, same light. Nothing reloads.
 function crossSeam(inside,walk){
@@ -1293,22 +1321,48 @@ function crossSeam(inside,walk){
  const k=inside?1:-1
  let X=x+k*shift.x,Y=y+k*shift.y
  if(!next.safe(X,Y)){const p=next.nearest(X,Y,1.3);if(!p)return false;[X,Y]=p}
- const serial=++job,id=inside?'foyer':'forecourt',key=inside?'gallery0':'square'
+ const serial=++job,id=inside?'foyer':'forecourt'
  history.pushState(null,'','#'+id)
- site=id;place=row(id);mode=inside?'gallery':'square';lv=0;clinic=false
- field=next;x=X;y=Y;z=inside?next.z:ground(X,Y)
+ site=id;place=row(id)
  nearby=null;path=[];entryLook=null;$('takeSeat').hidden=true
  label()
- const datum=inside?z:platform
- visibility.zone(key,inside?z:0);movingStairs.zone(mode,lv);doors.zone(key,datum);lifts.zone(key,lv,datum,null)
- doors.tick(x,y,z,0);lifts.tick(x,y,z,0,false)
- configure(readyExtras());radiance(true)
- dirty=true;rest=false;updateCamera();mapNow();wakeWalk()
- for(const extra of ['T/mansour','T/avenue',...(inside?[]:['T/b1'])])if(!entries.has(extra))getGroup(extra).then(()=>warm(true)).then(()=>{
+ stepAcross(inside,X,Y)
+ const over=vec(k*shift.x,k*shift.y,k*shift.z);lamp.shift?.(over);visibility.shift(over);updateCamera()
+ dirty=true;rest=false;mapNow();wakeWalk()
+ for(const extra of [...(lite?['T/mansour','T/avenue']:['T/district','T/rahman','T/crossings']),...(inside?[]:['T/b1'])])if(!entries.has(extra))getGroup(extra).then(()=>warm(true)).then(()=>{
   if(serial===job){configure([...new Set([...readyExtras(),...(extra==='T/b1'?[]:[extra])])]);gpu.shadowMap.needsUpdate=true;dirty=true;wakeWalk()}
  }).catch(e=>console.warn(e))
  if(walk)goTo(place[3],place[4],id)
  return true
+}
+function stepAcross(inside,X,Y){
+ const key=inside?'gallery0':'square'
+ mode=inside?'gallery':'square';lv=0;clinic=false
+ field=inside?mallField:plazaField;x=X;y=Y;z=inside?field.z:ground(X,Y)
+ const datum=inside?z:platform
+ visibility.zone(key,inside?z:0);movingStairs.zone(mode,lv);doors.zone(key,datum);lifts.zone(key,lv,datum,null)
+ doors.tick(x,y,z,0);lifts.tick(x,y,z,0,false)
+ configure(readyExtras());radiance(true)
+}
+// Walk through the door once behind the loading page, looking every way. Whatever
+// the graphics driver has to prepare for the crossing is then already done.
+async function rehearse(serial){
+ const kept={x,y,yaw,pitch},from=mode==='gallery',look0=entryLook
+ entryLook=null;pitch=0
+ try{
+  for(const inside of [from,!from]){
+   stepAcross(inside,...(inside?[206.974,204.6]:[181.389,196.6]))
+   for(const turn of [0,.5,1,1.5]){
+    yaw=turn*pi;updateCamera();lamp.paint(false)
+    await breathe();if(serial!==job)return
+   }
+  }
+ }finally{
+  if(serial===job){
+   stepAcross(from,kept.x,kept.y);yaw=kept.yaw;pitch=kept.pitch;entryLook=look0
+   updateCamera();lamp.forget?.()
+  }
+ }
 }
 function crossEntry(inside,walk){
  if(crossSeam(inside,walk))return

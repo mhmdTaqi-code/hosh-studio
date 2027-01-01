@@ -2,7 +2,7 @@
 // Indoors, leave out street planting, benches and water that would stand on
 // the mall floor. The street itself keeps every piece.
 import * as T from 'three'
-import {shift,north} from './seam.js?v=103'
+import {shift,north,front} from './seam.js?v=105'
 const loose=new Set(['site','water','gardens','traffic','vehicle'])
 function outline(group,level){
  const tris=[]
@@ -35,7 +35,11 @@ export function keepOutdoors(street,mall){
  street.userData.sorted=true
  const floors=[0,1,2].map(l=>outline(mall,l)),v=new T.Vector3(),M=new T.Matrix4()
  const within=()=>{
-  if(v.y>north)v.add(shift)
+  if(v.y>north){
+   // The plaza in front of the doors is the street's own ground.
+   if(v.x>front.west&&v.y>(v.x<front.east?front.hall:front.rest))return false
+   v.add(shift)
+  }
   return v.z<15.1&&floors[v.z<5.1?0:v.z<10.1?1:2](v.x,v.y)
  }
  for(const o of street.children){
