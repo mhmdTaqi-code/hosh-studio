@@ -36,7 +36,8 @@ async function download(url,id){
 export async function readStream(id,key,source,light){
  if(light&&compact.has(key)){
   try{
-   const url=new URL('stream/'+key+'.bin?v=1',import.meta.url)
+   const version=key==='interior-lite'||key==='continuation'?108:1
+   const url=new URL('stream/'+key+'.bin?v='+version,import.meta.url)
    return await decode(await download(url,id))
   }catch(e){console.warn('Using original geometry',id,e)}
  }

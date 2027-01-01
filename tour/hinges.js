@@ -1,9 +1,9 @@
-import {fixedDoor} from './openings.js?v=5'
+import {fixedDoor} from './openings.js?v=108'
 import * as T from 'three'
 import {batches,finish,veneer,moveTo,smooth,drifting} from './mill.js?v=105'
 const kinds=['portals','hall-doors','wing-doors']
 export async function collect(){
- return Promise.all([...kinds,'docks'].map(id=>fetch('./passages/'+id+'.json?v=6').then(r=>r.json())))
+ return Promise.all([...kinds,'docks'].map(id=>fetch('./passages/'+id+'.json?v='+(id==='hall-doors'?108:6)).then(r=>r.json())))
 }
 export function doorways(scene,files,reduce,lite){
  const root=new T.Group()

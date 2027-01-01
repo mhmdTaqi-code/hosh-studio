@@ -67,7 +67,7 @@ export function reveal(g,[x,y,a,w],z,h,depth){
  }
  g.setIndex(out)
 }
-export function clearReveals(group,id,[hospital,gallery,tower]){
+export function clearReveals(group,id,[hospital,,tower]){
  for(const o of group.children){
   const {level:n,role}=o.userData
   const cut=(list,ids,z,h,depth=.29)=>{
@@ -92,8 +92,6 @@ export function clearReveals(group,id,[hospital,gallery,tower]){
    if(n===1)cut(hospital[1],[767556,1260256],5,2.043,.39)
    if(n>=2&&o.name.startsWith('02 /'))cut(hospital[2],[1252382],10,2.043)
   }
-  if(id==='T/interior'&&o.name.includes('Court')&&o.name.endsWith('Retail level 1'))
-   cut(gallery[1],[25,26],5.724,2.469,1.24)
   if(id==='T/walkdecks'){
    if(n===5&&o.name==='Time / Study desk 3'&&o.isInstancedMesh){
     const m=new T.Matrix4()
@@ -145,12 +143,12 @@ function relocateDesk(field){
 // Do not punch through an exterior edge or invent a room on a missing slab.
 export function clearThresholds(field,key,schedule){
  if(key==='high5')relocateDesk(field)
- const ids=key==='clinic0'?[1136061]:key==='clinic1'?[767556,1260256]:key==='gallery1'?[25,26]:key==='high5'?[653774,653794,909]:key==='high6'?[797068,797081]:
+ const ids=key==='clinic0'?[1136061]:key==='clinic1'?[767556,1260256]:key==='high5'?[653774,653794,909]:key==='high6'?[797068,797081]:
   /^high(?:[78]|1\d)$/.test(key)?[797081]:[]
  if(!ids.length)return field
- const doors=key==='clinic0'?schedule[0][0]:key==='clinic1'?schedule[0][1]:key==='gallery1'?schedule[1][1]:schedule[2][key]
+ const doors=key==='clinic0'?schedule[0][0]:key==='clinic1'?schedule[0][1]:schedule[2][key]
  for(const [x,y,a,w] of doors.filter(d=>ids.includes(d[6]))){
-  const c=Math.cos(a),s=Math.sin(a),depth=key==='gallery1'?1.46:key==='clinic0'?1.02:key==='clinic1'?.58:.45
+  const c=Math.cos(a),s=Math.sin(a),depth=key==='clinic0'?1.02:key==='clinic1'?.58:.45
   const {grid,res,limit}=field
   const midX=Math.round((x-field.x)*res),midY=Math.round((y-field.y)*res)
   for(let j=-Math.ceil(res*1.6);j<=res*1.6;j++)for(let i=-Math.ceil(res*1.6);i<=res*1.6;i++){
@@ -169,7 +167,7 @@ export function clearThresholds(field,key,schedule){
 const edge={5:912,6:912,7:911,8:911,9:901,10:911,11:911,12:908,13:908,14:908,15:908,16:907,17:906,18:906,19:906,20:905,21:905,22:905,23:905,24:906,25:905,26:904,27:904,28:905,29:905}
 export function fixedDoor(name,id){
  const n=Number(name.slice(4))
- return name==='gallery2'&&id===49||name.startsWith('high')&&(id===edge[n]||n===11&&id===909||n===24&&id===905||n===25&&id===904||n===28&&id===903)
+ return name==='gallery2'&&id===49||name.startsWith('high')&&(id===edge[n]||(n===10||n===11)&&id===909||n===24&&id===905||n===25&&id===904||n>=26&&id===903)
 }
 
 let guards

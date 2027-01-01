@@ -1,9 +1,10 @@
-// Two study models. Only the visible exterior is downloaded. A single clock draws
+// Three study models. Only the visible exterior is downloaded. A single clock draws
 // one card at a time; all the depth work for the sunlight is done on its first draw.
 import {beforeScene,resting,cooldown,pace} from './tour/preview-heat.js?v=2'
 // Both fronts face the camera. Ease at each end to avoid a mechanical bounce.
 function viewpoint(m){
  const wave=Math.sin(m.phase)
+ if(m.river)return [.12+.46*wave,.58-.052*wave*wave]
  const angle=m.med?-.121+.507*wave:Math.PI+.054+.469*wave
  const tilt=m.med?.622-.054*wave*wave:.304+.047*wave
  return [angle,tilt]
@@ -11,7 +12,7 @@ function viewpoint(m){
 const smallGPU=matchMedia('(pointer:coarse),(max-width:740px)')
 const still=matchMedia('(prefers-reduced-motion: reduce)')
 // Keep the portfolio usable on data saver and browsers without 3D support.
-// Both cards share the module load, started only for a visible model.
+// All cards share the module load, started only for a visible model.
 const supportsModels=typeof WebGL2RenderingContext!=='undefined'&&typeof DecompressionStream!=='undefined'
 let engine
 function frontEngine(){
@@ -48,7 +49,8 @@ function observe(){
  for(const el of document.querySelectorAll('[data-orbit]')){
   if(panels.has(el))continue
   const med=el.dataset.orbit==='hospital'
-  panels.set(el,{el,med,phase:med?-.82:2.21,last:0,size:true})
+  const river=el.dataset.orbit==='nafas'
+  panels.set(el,{el,med,river,phase:river?.41:med?-.82:2.21,last:0,size:true})
   watch.observe(el);resize.observe(el)
  }
  wake()
@@ -74,7 +76,7 @@ function tick(now){
 let cool
 async function prepare(m){
  cool??=beforeScene({portfolio:true})
- const {med,el}=m
+ const {med,el,river}=m
  const [[T,{facade}],result]=await Promise.all([
   frontEngine(),fetch('./models/'+el.dataset.orbit+'-front.bin?v=74')
  ])
@@ -112,7 +114,7 @@ async function prepare(m){
  canvas.style.cssText='display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;background:radial-gradient(ellipse farthest-corner at 32% 19%,#ffffff,#e8edf4 58%,#cbd6e3);opacity:0;transition:opacity .45s'
  canvas.addEventListener('webglcontextlost',()=>{if(el.isConnected&&panels.get(el)===m)unavailable(m)})
  const sun=new T.DirectionalLight(0xffedd1,3.98)
- sun.position.set(med?-351:352,med?-228:239,339)
+ sun.position.set((med||river)?-351:352,(med||river)?-228:239,339)
  sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-238,right:238,top:244,bottom:-238,near:70,far:940})
  sun.shadow.camera.updateProjectionMatrix()
@@ -125,7 +127,7 @@ async function prepare(m){
  scene.add(hemi,sun,bounce)
  const face=facade(occlusion,new T.Vector2(hw,hh),med)
  const volume=new T.Mesh(mesh,face);volume.castShadow=volume.receiveShadow=true;scene.add(volume)
- const floor=med?-.734:.005,width=hw*2,length=hh*2
+ const floor=river?-5.5:med?-.734:.005,width=hw*2,length=hh*2
  const plinth=(w,h,z,d,color)=>{
    const base=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color}))
    base.position.z=z-d*.5;base.receiveShadow=base.castShadow=true;scene.add(base)
@@ -139,8 +141,8 @@ async function prepare(m){
   uniforms:{dims:{value:new T.Vector2(width/2,length/2)}}}))
  shade.position.set(med?4:-4,med?3:-3,floor-6.56);scene.add(shade)
  const corners=[]
- for(const z of [-6.53,med?8:12])for(const i of [-1,1])for(const j of [-1,1])corners.push(new T.Vector3(i*width/2,j*length/2,z))
- for(const z of med?[56]:[68,212])for(const i of [-1,1])for(const j of [-1,1])corners.push(new T.Vector3((med?78:-112)+i*(med?22:23),(med?10:-33)+j*(med?38:21),z))
+ for(const z of [floor-6.53,river?16:med?8:12])for(const i of [-1,1])for(const j of [-1,1])corners.push(new T.Vector3(i*width/2,j*length/2,z))
+ if(!river)for(const z of med?[56]:[68,212])for(const i of [-1,1])for(const j of [-1,1])corners.push(new T.Vector3((med?78:-112)+i*(med?22:23),(med?10:-33)+j*(med?38:21),z))
  const point=new T.Vector3(),extent=new T.Box3()
  m.draw=now=>{
   if(m.size){
@@ -157,7 +159,7 @@ async function prepare(m){
   extent.makeEmpty()
   for(const v of corners)extent.expandByPoint(point.copy(v).applyMatrix4(cam.matrixWorldInverse))
   const {min,max}=extent
-  const h=.534*Math.max(max.y-min.y,(max.x-min.x)/m.aspect,med?169:248),cx=(min.x+max.x)*.5,cy=(min.y+max.y)*.5
+  const h=.534*Math.max(max.y-min.y,(max.x-min.x)/m.aspect,river?110:med?169:248),cx=(min.x+max.x)*.5,cy=(min.y+max.y)*.5
   cam.left=cx-h*m.aspect;cam.right=cx+h*m.aspect;cam.top=cy+h;cam.bottom=cy-h;cam.updateProjectionMatrix()
   renderer.render(scene,cam)
   if(broken){unavailable(m);return}

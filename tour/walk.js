@@ -1,31 +1,32 @@
 import {galleryField} from '../hospital/garden.js?v=102'
-import {clearReveals,clearThresholds,relocateSeat,guardFacade} from './openings.js?v=5'
-import {keepOutdoors} from './indoors.js?v=105'
+import {clearReveals,clearThresholds,relocateSeat,guardFacade} from './openings.js?v=108'
+import {keepOutdoors} from './indoors.js?v=108'
 import {jambReturns} from './door-returns.js?v=103'
-import {doorways,collect} from './hinges.js?v=105'
-import {liftBank} from './lift.js?v=105'
+import {doorways,collect} from './hinges.js?v=108'
+import {liftBank} from './lift.js?v=108'
 import {machines,removeTreads} from './conveyors.js?v=105'
-import {approachLane,boarding,beginRide,advance} from './ride-path.js?v=66'
+import {runs,approachLane,boarding,beginRide,advance} from './ride-path.js?v=66'
 let lifts,doors,movingStairs
 import {sectors} from './sectors.js?v=105'
 import {motorpool} from './motorpool.js?v=105'
 let visibility,depot
 import {nearbyImage} from './nearview.js?v=13'
-import {paper,flags} from './plot.js?v=1'
+import {paper} from './plot.js?v=108'
 import {grounding} from './contact.js?v=1'
 import {approach,closeBy,furnish} from './terrace.js?v=6'
 import * as T from 'three'
-import {riverLight} from './hydro.js?v=105'
-import {enrich,illumination,sundown} from './sunrooms.js?v=105'
-import {readField} from './footing.js?v=100'
-import {load as mallMesh} from './maquette-load.js?v=105'
+import {riverLight} from './hydro.js?v=108'
+import {enrich,illumination,sundown} from './sunrooms.js?v=108'
+import {readField} from './footing.js?v=108'
+import {load as mallMesh} from './maquette-load.js?v=108'
 import {load as clinicMesh} from '../hospital/read.js?v=105'
-import {light} from './maquette-light.js?v=105'
+import {light} from './maquette-light.js?v=108'
 import {gi,adopt,fetchLight,giKey,useLight,lightInfo,lightOn,sunFrame} from './gi.js?v=105'
 import {shift,north,front,street as streetSide,setStreet} from './seam.js?v=105'
 import {lean} from './lean.js?v=105'
 import {shopSigns} from './signs.js?v=1'
 import {firstDraw,breathe} from './firstdraw.js?v=104'
+import {sheet} from './plan.js?v=107'
 import {arrive,walked,onLawn,sound,change as setSound,sample,watch as onSound} from './sound.js?v=106'
 import {loadBatches,motionBudget,cadence} from './walk-budget.js?v=104'
 const q=new URLSearchParams(location.search)
@@ -221,7 +222,7 @@ async function arrangeSeats(field,key){
  if(field.teaBase===undefined)field.teaBase=field.tea||[]
  const index=key==="clinic2"?"clinic"+lv:key
  if(index===field.seatIndex)return
- const data=await(furnitureBook??=fetch('./passages/seating.json?v=5').then(r=>r.ok?r.json():{}).catch(()=>({})))
+ const data=await(furnitureBook??=fetch('./passages/seating.json?v=108').then(r=>r.ok?r.json():{}).catch(()=>({})))
  field.tea=field.teaBase.concat(furnish(field,index==='high5'?relocateSeat(data[index]||[]):data[index]||[]))
  field.seatIndex=index
 }
@@ -530,6 +531,9 @@ function configure(extra=[]){
    if(mode==='high'&&lv===4&&id==='T/continuation')on=l===3&&/Skylight/.test(o.name)
    if(id==='T/interior'){
     if(/Loadbearing outline|34\.754m|Low-iron insulating/.test(o.name))on=false
+    // Only the mall is shifted to meet the plaza doors. Its high-rise shell
+    // would otherwise appear a second time beside the street's own tower.
+    if(mode==='square'&&/\/\s*(Ridges and perimeter folds|Pressure plates and silicone|Rain-screen panels|Vision glass)\s*\//.test(o.name))on=false
     if(/walker|hiker/.test(o.name)&&!o.userData.still){
       const M=new T.Matrix4()
       if(o.isInstancedMesh){
@@ -843,7 +847,11 @@ function visit(id){
 addEventListener('hashchange',()=>openPlace(keyFromURL()).catch(fallback))
 addEventListener('baghdad-surface',()=>dirty=true)
 addEventListener('resize',resize)
-function mapNow(){(field.inset&&z>-.026&&field.inset.safe(x,y)?field.inset:field).draw($('map'),x,y,yaw,path);mapLast=performance.now()}
+function mapNow(){
+ const plan=field.inset&&z>-.026&&field.inset.safe(x,y)?field.inset:field
+ // Out in the open there is little within 13 m, so the round map shows more ground.
+ plan.draw($('map'),x,y,yaw,path,mode==='square'||field.rules&&plan===field?54:26);mapLast=performance.now()
+}
 
 // The local longitudinal axis of each 5 m rise is transformed with the linked escalator.
 let inLift=false,nearby=null
@@ -1704,6 +1712,7 @@ function levels(){
  }
  menu.querySelector('.sel')?.scrollIntoView({block:'center'})
 }
+const phoneMap=()=>innerWidth<631
 function fullMap(area=!!outdoor()){
  const plan=field.inset&&!area?field.inset:field
  const district=area&&field.rules
@@ -1715,39 +1724,61 @@ function fullMap(area=!!outdoor()){
   b.onclick=()=>{menu.close();fullMap(!area)}
  }
  el('p',t('اختار رقم أو نقطة بالممر للركض إلها. اضغط توقّف لإنهاء المسار.','Tap a number or a path to run there. Tap Stop to end the route.'),tips)
- const c=el('canvas',''),size=plan.makePaper()
- c.className='bigmap';c.width=1460;c.height=Math.round(1460*size.height/size.width)
- plan.draw(c,x,y,yaw,path,false)
+ const wrap=el('div','');wrap.className='mapwrap'
  const keys=mode==='gallery'?[['westcourt','westbridge','westsky'][lv],'elevators'+(lv||''),['windows','bridge','sky'][lv],['hall','bridge','sky'][lv]]
-  :field.rules?(area?['gate','karkhdoor','mudallal','buratha','jami','bustan','manawi','quay','firstaid','lanes','orchards']:['welcome','tea','garden0','scan','eastglazing','emergency']):mode==='clinic'?(lv===1?['garden','cascade','teaup','opd','clinicwindow','eastwindow','therapy','lifts1','hospitaldown']:['lifts2','wardwalk','reeds','room','wardwindow',...(lv===8?['wardwest']:[]),'staff']):[]
- const points=[],row=el('div','')
- row.className='targets'
- for(const key of new Set(keys)){
-  const spot=sites[key]
-  if(!spot)continue
-  const [, , ,X,Y]=spot
-  const b=el('button','',row)
+  :field.rules?(area?['gate','karkhdoor','mudallal','buratha','jami','bustan','manawi','quay','firstaid','lanes','orchards']:['welcome','tea','garden0','scan','eastglazing','emergency']):mode==='clinic'?(lv===1?['garden','cascade','teaup','opd','clinicwindow','eastwindow','therapy','lifts1','hospitaldown']:['lifts2','wardwalk','reeds','room','wardwindow',...(lv===8?['wardwest']:[]),'staff'])
+  :mode==='square'?['gatefront','parvis','square']:mode==='parking'?['parking','garagehall']:['high'+lv]
+ const points=[],list=el('div','')
+ list.className='targets'
+ const place=(name,X,Y,key='')=>{
+  const b=el('button','',list)
   el('em',String(points.length+1),b)
-  b.append(document.createTextNode(key==='wardwindow'&&lv===9?sites.bedview[+en]:spot[+en]))
-  const choose=()=>{menu.close();goTo(X,Y,mode==='clinic'&&lv>=2?'clinic'+lv+'_'+key:key,true)}
+  b.append(document.createTextNode(name))
+  const choose=()=>{menu.close();goTo(X,Y,key,true)}
   b.onclick=choose;points.push({x:X,y:Y,choose})
  }
- flags(c,plan,points,[x,y],en)
+ for(const key of new Set(keys)){
+  const spot=row(key)
+  if(!spot)continue
+  const [, , ,X,Y]=spot
+  place(mode==='high'&&!sites[key]?t('الإطلالة','Lookout'):key==='wardwindow'&&lv===9?sites.bedview[+en]:spot[+en],X,Y,mode==='clinic'&&lv>=2?'clinic'+lv+'_'+key:key)
+ }
+ const cabs=district?[]:lifts.places
+ if(mode==='high'&&cabs.length)place(t('المصاعد','Lifts'),...cabs[0].front)
+ const level=mode==='gallery'||clinic&&!district?lv:9
+ const labels=district?[[285,194,'دجلة','Tigris',1,-.91],[-185,10,'شارع المحكمة','Al Mahkama',1,.019],[-380,163,'الكرخ','Karkh',1],[-587,-59,'براثا','Buratha',1],[18,191,'المستشفى','The Spine',1],[-571,317,'العطيفية','Atifiya',1]]
+  :mode==='gallery'||mode==='high'&&lv===4?[[86,214,'البرج','Tower'],[292,106,'المول','Mall']]:mode==='square'?[[238,172,'المول','Mall'],[96,186,'البرج','Tower']]:[]
  if(district){
   const credits=el('a','© OpenStreetMap · Microsoft',box)
   credits.href='../hospital/sources.html';credits.className='mapcredits'
  }
+ // The map takes the height that the title, the hint and the numbered places leave.
+ const room={w:wrap.clientWidth,h:Math.round(Math.min(680,Math.max(240,innerHeight*.93-menu.scrollHeight)))}
+ const c=el('canvas','',wrap);c.className='bigmap'
+ let view
+ const draw=inside=>{
+  view=sheet(c,plan,{room,person:[x,y,yaw],path,points,labels,inside,english:!!en,north:clinic?-.733312:-.12835,
+   lifts:cabs.map(a=>a.centre),stairs:runs(clinic).filter((r,j)=>lv===j||lv===j+1).filter(()=>level<9).map(r=>({x:r.x,y:r.y,s:r.s,length:r.lip*2-.6,width:r.lane*2+1.3}))})
+ }
+ wrap.style.height=Math.min(room.h,phoneMap()?300:room.h)+'px'
+ // The card opens at once; the drawing follows in the next frame.
+ requestAnimationFrame(()=>setTimeout(async()=>{
+  // On the plaza the ground-floor rooms of the building show through its walls.
+  const rooms=mode==='square'?await Promise.race([fields.get('gallery0'),pause(400)]).catch(()=>null):null
+  if(!c.isConnected)return
+  draw(rooms||null);wrap.style.height=''
+  wrap.scrollLeft=view.at[0]-wrap.clientWidth/2
+ }))
  c.onclick=e=>{
-  const rc=c.getBoundingClientRect(),s=Math.min(rc.width/c.width,rc.height/c.height)
-  const a=.5+(e.clientX-rc.x-rc.width*.5)/s/c.width,b=.5-(e.clientY-rc.y-rc.height*.5)/s/c.height
-  if(a<0||b<0||a>1||b>1)return
-  let best=null,limit=Math.max(22,Math.min(65,19/s))
+  if(!view)return
+  const u=e.offsetX,v=e.offsetY
+  let best=null,limit=21
   for(const p of points){
-   const d=Math.hypot(a*c.width-p.u,b*c.height-p.v)
+   const d=Math.min(Math.hypot(u-p.u,v-p.v),Math.hypot(u-p.a,v-p.b)+4)
    if(d<limit){limit=d;best=p}
   }
   if(best){best.choose();return}
-  menu.close();goTo(plan.x+a*plan.w/plan.res,plan.y+b*plan.h/plan.res,'',true)
+  menu.close();goTo(...view.from(u,v),'',true)
  }
 }
 function nearPhoto(){

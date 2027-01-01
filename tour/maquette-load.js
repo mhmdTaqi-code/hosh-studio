@@ -1,8 +1,8 @@
 import {breathe} from './firstdraw.js?v=104'
 import {towerReturns} from './returns.js?v=103'
-import {readStream} from './transport.js?v=1'
+import {readStream} from './transport.js?v=108'
 import * as T from 'three'
-import {waterSkin} from './hydro.js?v=105'
+import {waterSkin} from './hydro.js?v=108'
 import {plant} from './canopy.js?v=3'
 import {surface,forMesh} from './surface.js?v=6'
 // Our GLBs use a Y-up export root with metric Z-up children. Rendering the children
@@ -129,7 +129,7 @@ async function decode(buffer,id){
 }
 export async function load(id,light,plaza=false){
  const key=id+(light&&['spire','district','rahman','interior','crossings'].includes(id)?'-lite':'')
- const version=['skyline','mansour','avenue'].includes(id)?87:36
+ const version=['interior','continuation','walkdecks'].includes(id)?108:['skyline','mansour','avenue'].includes(id)?87:36
  const url=new URL('./mesh/'+key+'.bin?v='+version,import.meta.url)
  const raw=await readStream(id,plaza&&id==='b1'?'approach':key,url,light)
  const g=await decode(raw,id)

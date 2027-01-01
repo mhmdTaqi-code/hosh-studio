@@ -309,7 +309,8 @@ function blend(sea){
    vec2 uv=pixelPitch*gl_FragCoord.xy;
    float ground=texture2D(dryDepth,uv).x;
    // Occluded area never overwrites handrails, leaves or the near bank.
-   if(gl_FragCoord.z>ground+0.0000012)discard;
+   // The two grids differ by part of a pixel, which counts on a surface seen at a slant.
+   if(gl_FragCoord.z>ground+0.0000012+1.25*fwidth(gl_FragCoord.z))discard;
    vec3 v=normalize(cameraPosition-hydPoint);
    vec3 fresh=tone(shade(hydPoint,hydLocal,v),uv);
    vec3 base=texture2D(lastView,uv).rgb;
@@ -328,7 +329,7 @@ export function flowCache(gpu,scene,cam,lite){
  const canvas=new T.MeshBasicMaterial({depthTest:false,depthWrite:false,toneMapped:false})
  screen.add(new T.Mesh(new T.PlaneGeometry(2,2),canvas))
  const live=new T.Scene(),proxies=new WeakMap(),skins=new Map()
- const view=new T.Frustum(),fwd=new T.Vector3(),diff=new T.Vector3(),center=new T.Vector3()
+ const view=new T.Frustum(),fwd=new T.Vector3(),diff=new T.Vector3(),center=new T.Vector3(),grid=new T.Vector2()
  const ready=new WeakSet()
  let turn=0
  let still=null,tick=0,previous=0,start=0,period=54,budget=0
@@ -384,6 +385,8 @@ export function flowCache(gpu,scene,cam,lite){
    sub.matrixAutoUpdate=false
    proxies.set(o,sub)
   }
+  // Indoors some street water is trimmed at the walls.
+  sub.geometry=o.geometry
   sub.matrix.copy(o.matrixWorld);sub.matrixWorldNeedsUpdate=true
   live.add(sub)
  }
@@ -404,7 +407,9 @@ export function flowCache(gpu,scene,cam,lite){
    eyeFrame.value=canvas.map=still.texture
   }else still.setSize(w,h)
   zBuffer.value=target.depthTexture
-  step.value.set(1/w,1/h)
+  // The moving water is drawn on the screen itself, whose grid can be coarser than the
+  // still picture's. Ask the depth at the same spot, or water shows through walls and pots.
+  gpu.getDrawingBufferSize(grid);step.value.set(1/grid.x,1/grid.y)
   gpu.setRenderTarget(still);gpu.render(pass,eye)
   gpu.setRenderTarget(null)
   const go=()=>{period=lite?63:48;start=performance.now();previous=0;budget=0;refresh(start)}

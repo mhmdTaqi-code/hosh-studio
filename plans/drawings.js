@@ -114,9 +114,15 @@ function connections(){
   $('three').removeAttribute('href')
   $('walk').removeAttribute('href')
   if(project==='nafas'){
-   $('three').hidden=false
-   $('three').href='../nafas/?lang='+lang
-   $('three').querySelector('span').textContent=t('الواجهة النهرية','Riverfront')
+   const model='../nafas/model.html?lang='+lang
+   const room={ground:'lobby',library:'library',basement:'restaurant',media:'digital',garden:'garden',salon:'salon',panorama:'panorama',plate3:'hotel',plate4:'shops',plate5:'crafts',plate6:'lobby',bridge:'annex',section:'lobby'}[selected.id]
+   $('three').hidden=$('walk').hidden=false
+   $('three').href=model
+   $('three').querySelector('span').textContent=t('المجسّم','3D model')
+   $('walk').href=model+(room?'#inside/'+room:'#walk/shade')
+   const action=room?t('دخول المبنى','Enter building'):t('ابدأ المشي','Start walk')
+   name('walk',action)
+   $('walk').querySelector('span').textContent=action
   }
  }else{
   const med=project==='hospital',link=camera[project][selected.id]
