@@ -26,7 +26,7 @@ import {shift,north,front,street as streetSide,setStreet} from './seam.js?v=105'
 import {lean} from './lean.js?v=105'
 import {shopSigns} from './signs.js?v=1'
 import {firstDraw,breathe} from './firstdraw.js?v=104'
-import {walked,onLawn,sound,change as setSound,sample,watch as onSound} from './sound.js?v=106'
+import {arrive,walked,onLawn,sound,change as setSound,sample,watch as onSound} from './sound.js?v=106'
 import {loadBatches,motionBudget,cadence} from './walk-budget.js?v=104'
 const q=new URLSearchParams(location.search)
 const $=s=>document.getElementById(s),en=q.has('en')||q.get('lang')==='en',t=(a,b)=>en?b:a
@@ -806,7 +806,7 @@ async function openPlace(id,first=false,arrival=null,portal=null){
  updateCamera()
  if(!document.hidden&&!cooldown())lamp.paint(false)
  mapNow();wakeWalk()
- $('loading').classList.add('off');host.focus({preventScroll:true})
+ $('loading').classList.add('off');host.focus({preventScroll:true});arrive()
  if(portal?.walk)goTo(place[3],place[4],id)
  if(first&&q.has("sit")&&site==="manawi")takeSeat()
  if(!assisted&&!sitting)escalators()
@@ -1786,7 +1786,7 @@ function guide(){
   ['صور قريبة','View a scene','اضغط V أو زر الكاميرا وقرّب التفاصيل بإصبعين أو بعجلة الماوس. كمّل المشي يرجعك لنفس موقعك.','Press V or tap the camera for nearby views. Pinch or scroll for detail. Resume returns you to the same spot.'],
   ['بالموبايل','On your phone','حرّك الدائرة للمشي. ثبّت ↑ ثانيتين للجري التلقائي، واسحب للتلفّت. اضغط الدائرة للتوقّف.','Drag to walk. Hold ↑ for 2 seconds to keep running. Swipe to look around. Tap the stick to stop.'],
   ['اختار مسارك','Find a route','انقر مرتين على الأرض أو اختار مكان من الخريطة M. استخدم زر الوجهات للانتقال لمكان ثاني.','Double-tap the floor or choose a point on the map with M. Use Places for another scene.'],
-  ['الصوت','Sound','من زر النقاط الثلاث اضغط السماعة: شغّل أو أطفئ صوت المشي والموسيقى وغيّر قوّة كل واحد. زر N يكتم الكل.','Open the three dots and tap the speaker to switch footsteps and music on or off and set their levels. N mutes everything.'],
+  ['الصوت','Sound','من زر النقاط الثلاث اضغط السماعة: شغّل أو أطفئ صوت المشي والركض والموسيقى وغيّر قوّة كل واحد. زر N يكتم الكل.','Open the three dots and tap the speaker to switch footsteps and music on or off and set their levels. N mutes everything.'],
   ['بين الطوابق','Between floors','بالبرج والمستشفى، قرّب من المصعد واضغط E. اختار طابقك من داخل الكابينة، وبعد الوصول اطلع بـ E. امشِ باتجاه السهم الأخضر ووقف على الدرجة. السلّم يوصلك تلقائياً. زر L يفتح قائمة الطوابق.','Press E at a lift to enter, select a floor, then press E to exit. Follow the green arrow onto the escalator. It carries you automatically. L opens the floor list.']
  ]){el('h3',t(a,b));el('p',t(c,d))}
 }
@@ -1823,16 +1823,16 @@ function soundPanel(){
    r=el('input','',line);r.type='range';r.min=0;r.max=100;r.step=5
    r.setAttribute('aria-label',t('قوة ','Level of ')+name)
    out=el('output','',line)
-   r.oninput=()=>{setSound(level,+r.value);if(key==='steps')sample(underfoot())}
+   r.oninput=()=>{setSound(level,+r.value);if(key!=='music')sample(underfoot())}
   }
   rows.push(()=>{
    const now=sound();s.checked=now[key]
-   d.classList.toggle('off',key!=='on'&&!(now.on&&now[key]))
+   d.classList.toggle('off',!(now.on&&now[key]))
    if(r){r.value=now[level];r.style.setProperty('--at',now[level]+'%');out.textContent=now[level]+'%'}
   })
  }
- row('on',t('كل الأصوات','All sound'),document.documentElement.classList.contains('touch-ui')||document.body.classList.contains('touch-ui')?'':t('زر N يكتم ويرجّع الصوت وأنت تمشي','Press N to mute while you walk'))
- row('steps',t('صوت المشي','Footsteps'),t('يتغيّر ويا الأرضية وسرعة المشي','Follows the floor and your pace'),'stepsLevel')
+ row('on',t('كل الأصوات','All sound'),document.documentElement.classList.contains('touch-ui')||document.body.classList.contains('touch-ui')?'':t('زر N يكتم ويرجّع الصوت وأنت تمشي','Press N to mute while you walk'),'level')
+ row('steps',t('المشي والركض','Walking and running'),t('الصوت يتغيّر ويا الأرضية والسرعة','Follows the floor and your pace'),'stepsLevel')
  row('music',t('الموسيقى','Music'),'','musicLevel')
  drawSound=()=>{for(const r of rows)r()}
  drawSound()

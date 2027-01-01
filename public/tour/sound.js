@@ -1,21 +1,22 @@
 // Footsteps that follow the distance really walked, and quiet music.
-// Nothing is fetched and no audio device is opened before the visitor's first touch or key.
+// Both start by themselves as soon as the browser allows it, after the scene has loaded.
 const file=name=>new URL('./sound/'+name,import.meta.url).href
 // Each sheet holds single steps in equal slots: how many, and how long a slot is (s).
-const sheets={hall:[9,.95],pave:[11,.42],deck:[11,1.2],lawn:[12,.56]}
-const TRIM={hall:.8,pave:1.25,deck:1.1,lawn:1.4} // evens out how loud a walk sounds on each floor
+// Every floor has its walking steps and its heavier running ones; their loudness is evened out in the files.
+const sheets={hall:[9,.95],pave:[11,.42],deck:[11,1.2],lawn:[12,.56],
+ 'run-hall':[14,.8],'run-pave':[14,.36],'run-deck':[14,1.1],'run-lawn':[12,.5]}
 const OVERLAP=6 // the music file fades in and out over this time, so two rounds can overlap
 const DRIVE=3 // headroom before the soft ceiling on the steps
 const KEY='tour-sound'
-const wish={on:true,steps:true,music:!navigator.connection?.saveData,stepsLevel:70,musicLevel:50}
+const wish={on:true,steps:true,music:true,level:100,stepsLevel:70,musicLevel:60}
 try{
  const saved=JSON.parse(localStorage.getItem(KEY)||'{}')
  for(const k in wish)if(typeof saved[k]===typeof wish[k])wish[k]=typeof wish[k]==='number'?Math.min(100,Math.max(0,saved[k]))||0:saved[k]
 }catch{}
 const watchers=new Set()
-let ctx,stepsOut,musicOut,touched=false,away=false
+let ctx,stepsOut,musicOut,touched=false,away=document.hidden
 // The ear hears level as a ratio: square the slider so the middle sounds like half.
-const gain=(on,level,top)=>wish.on&&on?top*(level/100)**2:0
+const gain=(on,level,top)=>wish.on&&on?top*(level*wish.level/1e4)**2:0
 function levels(now){
  if(!ctx)return
  const at=ctx.currentTime,k=now?.005:.06
@@ -23,21 +24,23 @@ function levels(now){
  musicOut.gain.setTargetAtTime(gain(wish.music,wish.musicLevel,1),at,k)
 }
 const wanted=()=>wish.on&&(wish.steps||wish.music)
+function open(){
+ const Kind=window.AudioContext||window.webkitAudioContext
+ if(!Kind)return
+ try{ctx=new Kind({latencyHint:'interactive'})}catch{return}
+ stepsOut=ctx.createGain();musicOut=ctx.createGain()
+ stepsOut.gain.value=musicOut.gain.value=0
+ // A soft ceiling: running at full level rounds the sharp heel clicks instead of breaking up.
+ const ceiling=ctx.createWaveShaper(),curve=new Float32Array(1025)
+ for(let i=0;i<1025;i++)curve[i]=.8*Math.tanh((i/512-1)*DRIVE/.8)
+ ceiling.curve=curve
+ stepsOut.connect(ceiling);ceiling.connect(ctx.destination);musicOut.connect(ctx.destination)
+ levels(true)
+}
 function wake(){
  if(!touched||away||!wanted())return
- if(!ctx){
-  const Kind=window.AudioContext||window.webkitAudioContext
-  if(!Kind)return
-  try{ctx=new Kind({latencyHint:'interactive'})}catch{return}
-  stepsOut=ctx.createGain();musicOut=ctx.createGain()
-  stepsOut.gain.value=musicOut.gain.value=0
-  // A soft ceiling: running at full level rounds the sharp heel clicks instead of breaking up.
-  const ceiling=ctx.createWaveShaper(),curve=new Float32Array(1025)
-  for(let i=0;i<1025;i++)curve[i]=.8*Math.tanh((i/512-1)*DRIVE/.8)
-  ceiling.curve=curve
-  stepsOut.connect(ceiling);ceiling.connect(ctx.destination);musicOut.connect(ctx.destination)
-  levels(true)
- }
+ if(!ctx)open()
+ if(!ctx)return
  if(ctx.state!=='running')ctx.resume().catch(()=>{})
  play()
 }
@@ -47,7 +50,7 @@ function sheet(name){
  const s=loaded[name]
  if(s!==undefined)return s
  loaded[name]=null
- fetch(file(name+'.mp3?v=1')).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()})
+ fetch(file(name+'.mp3?v=2')).then(r=>{if(!r.ok)throw r.status;return r.arrayBuffer()})
   .then(b=>new Promise((ok,no)=>ctx.decodeAudioData(b,ok,no))).then(b=>{loaded[name]=b})
   .catch(()=>{setTimeout(()=>{if(!loaded[name])delete loaded[name]},9000)})
  return null
@@ -62,7 +65,7 @@ function plant(name,force=1,rate=1){
  last=i%n;foot=-foot
  const src=ctx.createBufferSource(),g=ctx.createGain()
  src.buffer=b;src.playbackRate.value=rate*(.95+Math.random()*.1)
- g.gain.value=force*TRIM[name]*(.84+Math.random()*.26)
+ g.gain.value=force*(.86+Math.random()*.22)
  src.connect(g)
  if(ctx.createStereoPanner){const p=ctx.createStereoPanner();p.pan.value=foot*.13;g.connect(p);p.connect(stepsOut)}
  else g.connect(stepsOut)
@@ -71,7 +74,7 @@ function plant(name,force=1,rate=1){
  return true
 }
 let gone=0,quiet=0,going=false
-export const steps={planted:0}
+export const steps={planted:0,run:false}
 // Called on every walking frame with the metres covered, the seconds they took and the floor under the visitor.
 export function walked(distance,dt,now,floor){
  if(distance<dt*.12){
@@ -81,7 +84,7 @@ export function walked(distance,dt,now,floor){
   if(gone>.24&&plant(floor(),.5,.97))steps.planted++
   going=false;gone=0;return
  }
- if(!going||now-steps.at>420){going=true;gone=.46;if(ctx&&wish.on&&wish.steps)sheet(floor())}
+ if(!going||now-steps.at>420){going=true;gone=.46;if(ctx&&wish.on&&wish.steps){const f=floor();sheet(f);sheet('run-'+f)}}
  steps.at=now;quiet=0
  if(!touched||!wish.on||!wish.steps)return
  const speed=distance/dt,run=Math.min(1,Math.max(0,(speed-1.54)/2.32))
@@ -92,7 +95,10 @@ export function walked(distance,dt,now,floor){
  gone=Math.min(gone-length,length*.5)
  const name=floor()
  steps.floor=name
- if(plant(name,.86+run*.34,1+run*.05))steps.planted++
+ // The running sound takes over once the pace is nearer a run; until its file is here the walking one stands in.
+ const fast=run>.45&&plant('run-'+name,1,.97+run*.05)
+ if(fast||plant(name,1,1+run*.05))steps.planted++
+ steps.run=fast
 }
 // ---- lawns of the hospital grounds, one dot a metre
 let lawns
@@ -116,7 +122,7 @@ export function onLawn(x,y){
 // ---- music: two players take turns, each round overlapping the last
 let players
 function player(){
- const a=new Audio();a.preload='none';a.src=file('music.mp3?v=1')
+ const a=new Audio();a.preload='none';a.src=file('music.mp3?v=2')
  ctx.createMediaElementSource(a).connect(musicOut)
  a.ontimeupdate=()=>{
   if(a!==players?.[0]||!(a.duration-a.currentTime<OVERLAP))return
@@ -159,6 +165,17 @@ export function sample(floor){
  if(!plant(floor)&&ctx)setTimeout(()=>plant(floor),330)
 }
 // ---- life of the page
+// A visitor who came by a click on another page of the site is allowed sound at once.
+// Everyone else hears it from the first touch or key.
+export function arrive(){
+ if(ctx||touched||away||!wanted())return
+ const rule=navigator.getAutoplayPolicy?.('audiocontext')
+ if(rule&&rule!=='allowed')return
+ open()
+ if(!ctx)return
+ const go=()=>{if(ctx.state==='running'&&!touched){touched=true;wake()}}
+ ctx.addEventListener('statechange',go);go()
+}
 const first=e=>{
  if(e.type==='keydown'&&(e.key==='Escape'||e.key==='Tab'))return
  touched=true
