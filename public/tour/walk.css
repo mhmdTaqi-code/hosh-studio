@@ -33,7 +33,7 @@ kbd{font:500 13px/1.8 system-ui,sans-serif;display:inline-block;background:#fff2
 #loading{background:radial-gradient(ellipse at 50% 40%,#1b3157,#101e35 65%);color:white;z-index:4;display:grid;place-content:center;text-align:center;gap:8px;opacity:1;transition:opacity .2s;pointer-events:none}
 #loading.off{opacity:0;visibility:hidden;transition:opacity .32s,visibility .32s}
 #loading:not(.off){pointer-events:auto}
-/* Back and the other project stay usable on a slow connection. */
+/* Back and project switching stay usable on a slow connection. */
 body:has(#loading:not(.off)) header :is(#name,.line:nth-child(2),#projects:not(:has([href]))){visibility:hidden}
 #headline{padding-inline:20px;text-wrap:balance}
 #loading.error{pointer-events:auto;padding:0 12vw}.error .ring{display:none}#loading a{margin:15px auto}
@@ -235,6 +235,9 @@ body:has(#menu[open] .liftpanel) :is(header,footer,#engage,#radar,#reticle,#take
 #projects{left:50%;transform:translateX(-50%)}
 #projects a{white-space:nowrap;background:none;border:0;min-height:37px;padding:5px 17px;font-size:15px;box-shadow:none}
 #projects a:hover,#tools button:hover{background:#ffffff1c}
+.other-projects{display:flex;gap:7px;padding-top:6px}
+.other-projects a{flex:1;background:var(--ink);border:0;box-shadow:none;border-radius:12px;padding-inline:8px}
+.other-projects a:hover,.other-projects a:focus-visible{background:var(--ring)}
 #projects a[aria-current=page]{color:var(--ink);background:var(--pale)}
 #tools{inset-inline-end:0;top:54px;z-index:5}
 #tools button{border:0;background:none;box-shadow:none;width:42px;height:42px;min-height:0}
@@ -347,16 +350,20 @@ body.touch-ui{
 @media(max-width:760px){
  .touch-ui #projects a{padding-inline:12px;font-size:13px}
 }
+@media(max-width:470px){
+ .touch-ui header{grid-template-columns:auto minmax(0,1fr) auto}
+ .touch-ui #projects a{padding-inline:clamp(6px,calc(10vw - 28px),12px)}
+}
 @media(max-width:392px){
  body.touch-ui{--nav-button:40px}
  .touch-ui header,.touch-ui header>.line{gap:4px}
- .touch-ui #projects a{padding-inline:10px}
  .touch-ui #takeSeat svg{display:none}
  .touch-ui #takeSeat{padding-inline:9px}
 }
 @media(max-width:355px){
- .touch-ui header{grid-template-columns:auto minmax(0,1fr) auto}
- .touch-ui #projects a{padding-inline:8px}
+ body.touch-ui{--nav-button:36px}
+ .touch-ui header{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right))}
+ .touch-ui #projects a{font-size:12px}
  .touch-ui #takeSeat{padding-inline:7px;font-size:12px}
 }
 @media(max-height:540px) and (min-width:480px){

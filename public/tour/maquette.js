@@ -1,7 +1,7 @@
 import {streetLight,references} from './nightpass.js?v=1'
 import {registerTunnels} from './nisour.js?v=1'
 import {includeRoads,frameRoad,fromRoad,studyActions} from './route-study.js?v=1'
-import {walkURL} from './spawn.js?v=102'
+import {walkURL} from './spawn.js?v=109'
 import * as T from 'three'
 import {OrbitControls} from './OrbitControls.js'
 import {load,bounds} from './maquette-load.js?v=108'

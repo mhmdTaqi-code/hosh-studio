@@ -1,4 +1,4 @@
-import {walkURL} from '../tour/spawn.js?v=99'
+import {walkURL} from '../tour/spawn.js?v=109'
 const $=id=>document.getElementById(id)
 const en=new URLSearchParams(location.search).get('lang')==='en',lang=en?'en':'ar',t=(a,b)=>en?b:a
 document.documentElement.lang=lang
@@ -117,7 +117,7 @@ function connections(){
    const model='../nafas/model.html?lang='+lang
    const room={ground:'lobby',library:'library',basement:'restaurant',media:'digital',garden:'garden',salon:'salon',panorama:'panorama',plate3:'hotel',plate4:'shops',plate5:'crafts',plate6:'lobby',bridge:'annex',section:'lobby'}[selected.id]
    $('three').hidden=$('walk').hidden=false
-   $('three').href=model
+   $('three').href=model+'#overview'
    $('three').querySelector('span').textContent=t('المجسّم','3D model')
    $('walk').href=model+(room?'#inside/'+room:'#walk/shade')
    const action=room?t('دخول المبنى','Enter building'):t('ابدأ المشي','Start walk')
@@ -127,7 +127,7 @@ function connections(){
  }else{
   const med=project==='hospital',link=camera[project][selected.id]
   const key=link||(med?'site':'city')
-  const flags='?v=72&lite'+(en?'&en=1':'')
+  const flags='?v=109&lite'+(en?'&en=1':'')
   $('three').href=(med?'../hospital/':'../tour/model.html')+flags+'#'+key
   $('walk').href=walkURL(project,en)
   const floor=selected.level||selected.id==='typical'
