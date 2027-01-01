@@ -2,7 +2,7 @@
 // Indoors, leave out street planting, benches and water that would stand on
 // the mall floor. The street itself keeps every piece.
 import * as T from 'three'
-import {shift,north,front} from './seam.js?v=104'
+import {shift,north,front} from './seam.js?v=105'
 const loose=new Set(['site','water','gardens','traffic','vehicle'])
 function outline(group,level){
  const tris=[]

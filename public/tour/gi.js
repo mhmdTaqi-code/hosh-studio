@@ -63,7 +63,9 @@ T.ShaderChunk.shadowmap_pars_fragment=T.ShaderChunk.shadowmap_pars_fragment.repl
   shadow+=along[j]*dot(row,across);
  }
  shadow/=9.;`)
+// A face turned away from the sun is dark whatever the shadow map says.
 const begin=T.ShaderChunk.lights_fragment_begin.replace('vDirectionalShadowCoord[ i ]','giShade(vDirectionalShadowCoord[ i ])')
+ .replace(/\( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap/,'( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0. ) ? getShadow( directionalShadowMap')
 const setup=`
  giP=cameraPosition-vViewPosition*mat3(viewMatrix);
 #ifndef GI_WHOLE
@@ -117,7 +119,7 @@ export function adopt(root){
      .replace('#include <lights_fragment_maps>',maps)
      .replace('#include <normal_fragment_begin>',facing)
    }
-   m.customProgramCacheKey=()=>key+'|gi10'
+   m.customProgramCacheKey=()=>key+'|gi11'
    m.needsUpdate=true
   }
  })

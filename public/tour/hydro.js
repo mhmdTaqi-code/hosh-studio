@@ -329,8 +329,11 @@ export function flowCache(gpu,scene,cam,lite){
  screen.add(new T.Mesh(new T.PlaneGeometry(2,2),canvas))
  const live=new T.Scene(),proxies=new WeakMap(),skins=new Map()
  const view=new T.Frustum(),fwd=new T.Vector3(),diff=new T.Vector3(),center=new T.Vector3()
+ const ready=new WeakSet()
+ let turn=0
  let still=null,tick=0,previous=0,start=0,period=54,budget=0
  function stop(){
+  turn++
   if(tick){cancelAnimationFrame(tick);tick=0}
   phase.value=(performance.now()*.001)%4096
  }
@@ -404,8 +407,16 @@ export function flowCache(gpu,scene,cam,lite){
   step.value.set(1/w,1/h)
   gpu.setRenderTarget(still);gpu.render(pass,eye)
   gpu.setRenderTarget(null)
-  period=lite?63:48;start=performance.now();previous=0;budget=0
-  refresh(start)
+  const go=()=>{period=lite?63:48;start=performance.now();previous=0;budget=0;refresh(start)}
+  const fresh=live.children.map(o=>o.material).filter(m=>!ready.has(m))
+  if(!fresh.length){go();return}
+  // The first water in view: show the dry picture while its shader is made ready.
+  const mine=++turn
+  gpu.render(screen,flat)
+  gpu.compileAsync(live,cam).then(()=>{
+   for(const m of fresh)ready.add(m)
+   if(mine===turn)go()
+  })
  }
  return {stop,image}
 }

@@ -3,7 +3,7 @@
 // side through the doors and a visitor crosses without a cut.
 //   mall = street + shift     (door 90101 -> door 90102)
 import * as T from 'three'
-import {gi} from './gi.js?v=104'
+import {gi} from './gi.js?v=105'
 export const shift=new T.Vector3(25.585,9.8,-.111)
 // Everything north of this line in the street model belongs to the entry plaza.
 export const north=194
@@ -74,6 +74,7 @@ export function street(group,moves){
   if(!m?.isMeshStandardMaterial||m.userData.street||/stream|sea|river|water/i.test(m.name))continue
   o.material=variant(m,moves)
   if(!moves)continue
+  o.userData.shifts=true
   if(o.castShadow)o.customDepthMaterial=depth(m)
   // Culling must allow for either position.
   const reach=shift.length()+1

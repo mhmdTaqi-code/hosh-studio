@@ -4,8 +4,12 @@ import {includeRoads,frameRoad,fromRoad,studyActions} from './route-study.js?v=1
 import {walkURL} from './spawn.js?v=102'
 import * as T from 'three'
 import {OrbitControls} from './OrbitControls.js'
-import {load,bounds} from './maquette-load.js?v=104'
-import {light} from './maquette-light.js?v=104'
+import {load,bounds} from './maquette-load.js?v=105'
+import {light} from './maquette-light.js?v=105'
+import {sectors} from './sectors.js?v=105'
+import {settled} from './early.js?v=105'
+import {firstDraw} from './firstdraw.js?v=104'
+import {prepare} from './roam.js?v=105'
 import {beforeScene,cooldown,pace} from './preview-heat.js?v=2'
 const $=q=>document.querySelector(q)
 const all=q=>[...document.querySelectorAll(q)]
@@ -143,7 +147,7 @@ const spots={
 let current='',active=null,level=10,fitted=false,job=0,show=true,markerList=[],animate=0
 let scene,cam,gpu,controls,studio,ok=false,moving=false,stillTimer,activeFrame,fault=false,flyLock=false
 const groups=new Map(),cache=new Map()
-let wanted=[]
+let wanted=[],visibility=null,firstLook=null
 const orbitButton=document.createElement('button'),title=document.createElement('div')
 orbitButton.type='button';orbitButton.id='orbit';orbitButton.hidden=true
 title.className='scene-title'
@@ -343,12 +347,48 @@ function drawPins(){
   }
  }
 }
+// From afar the light models are enough. Come close and that part alone arrives
+// in full; move away and the light one takes its place again.
+const overview=key=>onDemand&&['tower','city','crown'].includes(key)
+const near=new Set(),seen=new T.Frustum(),through=new T.Matrix4()
+const parts={
+ spire:[new T.Box3(v(60,60,-3),v(318,214,205)),lite?125:210],
+ rahman:[new T.Box3(v(110,-400,-1),v(330,-190,75)),lite?130:230],
+ avenue:[new T.Box3(v(-190,214,-1),v(330,330,18)),lite?95:165]
+}
+let looking=0
+async function refine(){
+ if(!overview(current)||!ok||fault||flyLock||playing||current!==getKey())return
+ seen.setFromProjectionMatrix(through.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
+ const want=Object.keys(parts).filter(id=>{
+  const [box,far]=parts[id],d=box.distanceToPoint(cam.position)
+  return near.has(id)?d<far*1.35:d<far&&seen.intersectsBox(box)
+ })
+ if(want.length===near.size&&want.every(k=>near.has(k)))return
+ const ticket=++looking,token=job,before=[...near]
+ const swap=list=>{near.clear();for(const id of list)near.add(id)}
+ swap(want);const arts=layers(current);swap(before)
+ wanted=[...new Set([...layers(current),...arts,...Object.keys(parts).filter(k=>groups.has(k))])]
+ try{
+  for(const id of arts){
+   const g=await have(id);if(ticket!==looking||token!==job||!g)return
+   // Hand the part to the graphics card in small pieces, unseen, while the light one still shows.
+   if(!g.visible){
+    await prepare(gpu,scene,cam,g)
+    await firstLook(true,new Set(g.children))
+   }
+   if(ticket!==looking||token!==job)return
+  }
+ }catch(e){console.warn('Close view',e);return}
+ swap(want)
+ shape(current,active,arts);update()
+}
 async function have(id){
  if(!cache.has(id)){
   const part=load(id,lite).then(g=>{
    // A slow request can finish after a different destination has been selected.
    if(onDemand&&!wanted.includes(id)){cache.delete(id);return}
-   groups.set(id,g);g.visible=false;scene.add(g);return g
+   groups.set(id,settled(g));g.visible=false;scene.add(g);return g
   }).catch(e=>{cache.delete(id);throw e})
   cache.set(id,part)
  }
@@ -372,7 +412,7 @@ function releaseHidden(){
 function layers(key){
  // The exterior pair contains the survey-aligned skyline, streets and mosque.
  // Interior fittings, detailed neighbourhoods and the flyovers have their own stops.
- if(onDemand&&['tower','city','crown'].includes(key))return ['skyline','mansour']
+ if(overview(key))return [...(near.has('spire')?['spire','b1']:['skyline']),'mansour',...['rahman','avenue'].filter(k=>near.has(k))]
  if(places[key]?.under)return ['district','carriages']
  if(key.startsWith('rd-'))return ['crossings']
  if(['mamoun','precinct','radio','boulevard','parkinglot','beirutfront','nisour','beirut','fork','underpass'].includes(key))return ['district','crossings','rahman',onDemand?'skyline':'spire']
@@ -394,6 +434,7 @@ function shape(key,active,arts){
  streetLight(null,groups)
  for(const [g,o] of groups)o.visible=arts.includes(g)
  if(onDemand)releaseHidden()
+ visibility?.invalidate()
  for(const name of arts){
   const g=groups.get(name)
   if(!g)continue
@@ -635,7 +676,7 @@ function drawChange(time){
  lastDrag=time
  image(false)
  if(!moving&&!playing)
-  stillTimer=setTimeout(()=>{if(!moving&&!flyLock&&!playing)image(true)},128)
+  stillTimer=setTimeout(()=>{if(!moving&&!flyLock&&!playing){image(true);refine()}},128)
 }
 function update(){
  // While orbiting or transitioning, the next animation tick picks up changes.
@@ -718,8 +759,9 @@ async function showPlace(key,initial=false){
  if(/^[ls]\d+$/.test(key)){
   level=Number(key.slice(1));fitted=key[0]==='s'&&level>=5
  }
+ near.clear()
  const arts=layers(key)
- wanted=arts
+ wanted=arts;looking++
  if(arts.some(name=>!groups.has(name)))$('#loading').hidden=false
  try{
   // Open the compact building and neighbourhood together. In full mode stream the district afterwards.
@@ -810,6 +852,16 @@ async function init(){
   gpu=new T.WebGLRenderer({canvas,antialias:false,powerPreference:lite?'low-power':'default',alpha:false,preserveDrawingBuffer:false})
   gpu.localClippingEnabled=true
   studio=light(gpu,scene,cam,lite)
+  visibility=sectors(cam,gpu,groups,()=>{},false,null,true)
+  // Leave out what lies beyond the frame, or is finer than the screen can show.
+  studio.quick.cull=()=>{
+   const plain=!/^([ls]\d+|unfold|assembly)$/.test(current)&&!active.road
+   studio.quick.on=plain
+   cam.updateMatrixWorld()
+   if(!!visibility.update.open===plain)visibility.invalidate()
+   visibility.update.open=!plain;visibility.update()
+  }
+  firstLook=firstDraw(gpu,scene,cam,(o,g)=>visibility.prime(o,g))
   controls=new OrbitControls(cam,stage);controls.target.set(169,80,19)
   controls.maxPolarAngle=Math.PI/2-.013;controls.minPolarAngle=.002
   controls.enableDamping=false;controls.rotateSpeed=.68;controls.zoomSpeed=.89

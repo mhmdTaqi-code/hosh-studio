@@ -1,7 +1,7 @@
 // The close model shares its tyre centres, colour and orientation with the
 // lighter city instance. Keep the original transform until the replacement loaded.
 import * as T from 'three'
-import {street,moved,streetMoved,shift,north} from './seam.js?v=104'
+import {street,moved,streetMoved,shift,north} from './seam.js?v=105'
 const paint=['f1f1ee','212429','878b91','626360','213650','992c27','ffb10a','8c6a43','b9ae9d'].map(k=>new T.Color('#'+k))
 const B=new T.Matrix4(),C=new T.Matrix4(),aside=new T.Vector3()
 

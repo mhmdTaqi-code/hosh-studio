@@ -1,29 +1,29 @@
 import {galleryField} from '../hospital/garden.js?v=102'
 import {clearReveals,clearThresholds,relocateSeat,guardFacade} from './openings.js?v=5'
-import {keepOutdoors} from './indoors.js?v=104'
+import {keepOutdoors} from './indoors.js?v=105'
 import {jambReturns} from './door-returns.js?v=103'
-import {doorways,collect} from './hinges.js?v=104'
-import {liftBank} from './lift.js?v=104'
-import {machines,removeTreads} from './conveyors.js?v=104'
+import {doorways,collect} from './hinges.js?v=105'
+import {liftBank} from './lift.js?v=105'
+import {machines,removeTreads} from './conveyors.js?v=105'
 import {approachLane,boarding,beginRide,advance} from './ride-path.js?v=66'
 let lifts,doors,movingStairs
-import {sectors} from './sectors.js?v=104'
-import {motorpool} from './motorpool.js?v=104'
+import {sectors} from './sectors.js?v=105'
+import {motorpool} from './motorpool.js?v=105'
 let visibility,depot
 import {nearbyImage} from './nearview.js?v=13'
 import {paper,flags} from './plot.js?v=1'
 import {grounding} from './contact.js?v=1'
 import {approach,closeBy,furnish} from './terrace.js?v=6'
 import * as T from 'three'
-import {riverLight} from './hydro.js?v=5'
-import {enrich,illumination,sundown} from './sunrooms.js?v=104'
+import {riverLight} from './hydro.js?v=105'
+import {enrich,illumination,sundown} from './sunrooms.js?v=105'
 import {readField} from './footing.js?v=100'
-import {load as mallMesh} from './maquette-load.js?v=104'
-import {load as clinicMesh} from '../hospital/read.js?v=104'
-import {light} from './maquette-light.js?v=104'
-import {gi,adopt,fetchLight,giKey,useLight,lightInfo,lightOn,sunFrame} from './gi.js?v=104'
-import {shift,north,front,street as streetSide,setStreet} from './seam.js?v=104'
-import {lean} from './lean.js?v=104'
+import {load as mallMesh} from './maquette-load.js?v=105'
+import {load as clinicMesh} from '../hospital/read.js?v=105'
+import {light} from './maquette-light.js?v=105'
+import {gi,adopt,fetchLight,giKey,useLight,lightInfo,lightOn,sunFrame} from './gi.js?v=105'
+import {shift,north,front,street as streetSide,setStreet} from './seam.js?v=105'
+import {lean} from './lean.js?v=105'
 import {shopSigns} from './signs.js?v=1'
 import {firstDraw,breathe} from './firstdraw.js?v=104'
 import {loadBatches,motionBudget,cadence} from './walk-budget.js?v=104'
@@ -308,6 +308,7 @@ function setup(){
  dynamicScale=motionBudget(sharp,mobileBudget,lamp.joins)
  if(!q.has('raw'))depot=motorpool(scene,mallMesh,()=>{visibility.invalidate();dirty=true},lite,()=>warm(true))
  visibility=sectors(cam,gpu,entries,()=>dirty=true,q.has("stats")&&!q.has("raw"),depot)
+ lamp.watch?.(visibility.look)
  firstLook=firstDraw(gpu,scene,cam,(o,g)=>visibility.prime(o,g))
  gpu.shadowMap.autoUpdate=false
  gpu.debug.checkShaderErrors=q.has('debug')
@@ -695,7 +696,7 @@ function label(){
   const isH=link.id==='toH'
   link.textContent=isH?t('المستشفى','Hospital'):t('البرج','Tower')
   link.setAttribute('aria-current',isH===med?'page':'false')
-  link.href='walk.html?v=104'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(isH?'gate':'gatefront')
+  link.href='walk.html?v=105'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(isH?'gate':'gatefront')
   link.title=isH===med?t('الرجوع للمدخل الرئيسي','Return to the entrance'):link.textContent
   link.onclick=isH===med?event=>{event.preventDefault();if(!assisted&&!lifts.riding)visit(isH?'gate':'gatefront')}:null
  }
@@ -1244,6 +1245,8 @@ function frame(now){
  const cab=lifts.tick(x,y,z,dt,auto)
  const belt=movingStairs.tick(x,y,z,now,walk||dirty,assisted,elapsed,!!nearby&&nearby.dir*Math.sin(yaw)>.25)
  const moved=walk||dirty||cab||belt||clock
+ // A door in motion opens new views: trust only the latest picture.
+ if(cab||clock)visibility.stir()
  if(!walk&&!assisted&&!sitting&&!lifts.riding&&ready)escalators()
  if(moved){
   updateCamera()
@@ -1257,6 +1260,7 @@ function frame(now){
   rest=false;dirty=false
   lastRendered=now
  }else if(!rest&&now-lastRendered>175){
+  if(!q.has('raw')&&!lifts.closed)visibility.update()
   lamp.paint(true);mapNow();rest=true;inspectRoom()
  }
  if(mobileBudget&&rest&&!dirty&&!cruise&&!held.size&&!drag&&!locked&&swipe===null&&!path.length&&!assisted&&!lifts.riding){
@@ -1323,7 +1327,7 @@ function crossSeam(inside,walk){
  nearby=null;path=[];entryLook=null;$('takeSeat').hidden=true
  label()
  stepAcross(inside,X,Y)
- updateCamera();lamp.shift?.(vec(k*shift.x,k*shift.y,k*shift.z))
+ const over=vec(k*shift.x,k*shift.y,k*shift.z);lamp.shift?.(over);visibility.shift(over);updateCamera()
  dirty=true;rest=false;mapNow();wakeWalk()
  for(const extra of [...(lite?['T/mansour','T/avenue']:['T/district','T/rahman','T/crossings']),...(inside?[]:['T/b1'])])if(!entries.has(extra))getGroup(extra).then(()=>warm(true)).then(()=>{
   if(serial===job){configure([...new Set([...readyExtras(),...(extra==='T/b1'?[]:[extra])])]);gpu.shadowMap.needsUpdate=true;dirty=true;wakeWalk()}

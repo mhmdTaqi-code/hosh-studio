@@ -2,8 +2,9 @@
 // Light falloff, edge contacts and floor reflections reuse the camera samples.
 // No second scene camera, planar mirror pass, network frames or ray tracing.
 import * as T from 'three'
-import {waterGrade} from './hydro.js?v=5'
-import {settle} from './settle.js?v=104'
+import {waterGrade} from './hydro.js?v=105'
+import {early} from './early.js?v=105'
+import {settle} from './settle.js?v=105'
 const vs=`
  varying vec2 st;
  void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}
@@ -264,7 +265,7 @@ export function develop(gpu,cam,lite){
   r.texture.minFilter=T.LinearMipmapLinearFilter
   return r
  }
- let moving,still,travel,earlier,best=1,ratio=1,aa=samples
+ let watcher=null,moving,still,travel,earlier,best=1,ratio=1,aa=samples
  function motion([scale,edges]){ratio=scale;aa=Math.min(samples,edges)}
  function resize(){
   const p=gpu.getDrawingBufferSize(new T.Vector2())
@@ -315,8 +316,9 @@ export function develop(gpu,cam,lite){
   earlier=travel;travel=last
   frame(travel,0)
   joined.begin(tw,th)
-  gpu.setRenderTarget(travel);gpu.render(scene,cam)
+  gpu.setRenderTarget(travel);early(gpu,scene,cam,()=>gpu.render(scene,cam))
   joined.end()
+  watcher?.(travel.depthTexture,tw,th)
   u.room.value=travel.texture;u.zTex.value=travel.depthTexture
   const full=u.visibilityAO.value,step=u.aoDelta.value.clone()
   u.aoDelta.value.set(1/shade.width,1/shade.height)
@@ -346,7 +348,7 @@ export function develop(gpu,cam,lite){
   if(stop&&(joined||best>1.093||restSamples!==samples))target=still??=buffer(Math.round(w*best),Math.round(h*best),restSamples)
   frame(target,stop?1:0)
   gpu.setRenderTarget(target)
-  gpu.render(scene,cam)
+  early(gpu,scene,cam,()=>gpu.render(scene,cam))
   gpu.setRenderTarget(null)
   u.room.value=target.texture;u.zTex.value=target.depthTexture
   gpu.setRenderTarget(visibility);gpu.render(screenAO,eye);gpu.setRenderTarget(null)
@@ -354,7 +356,7 @@ export function develop(gpu,cam,lite){
    surfaces.image(pass,eye,target)
    joined?.seed(()=>{u.age.value=8;quad.material=encoded;gpu.render(pass,eye);quad.material=material;u.age.value=0})
    afterStill=!!joined
-  }else gpu.render(pass,eye)
+  }else{watcher?.(target.depthTexture,target.width,target.height);gpu.render(pass,eye)}
  }
  // Have the driver build these side by side while the models are still arriving.
  function build(list,target){
@@ -363,6 +365,6 @@ export function develop(gpu,cam,lite){
  }
  build([material,joined?.showing],null)
  build([kernel,joined&&encoded,joined?.joining],visibility)
- return {paint,resize,lighting,motion,shift:v=>joined?.shift(v),forget:()=>joined?.forget(),joins:!!joined}
+ return {paint,resize,lighting,motion,shift:v=>joined?.shift(v),forget:()=>joined?.forget(),joins:!!joined,watch:f=>{watcher=f}}
 }
 

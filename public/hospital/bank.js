@@ -1,10 +1,14 @@
 import {walkURL} from '../tour/spawn.js?v=102'
 import * as T from 'three'
 import {OrbitControls} from '../tour/OrbitControls.js'
-import {load} from './read.js?v=104'
-import {machines} from '../tour/conveyors.js?v=104'
+import {load} from './read.js?v=105'
+import {machines} from '../tour/conveyors.js?v=105'
 let escalators
-import {light} from './light.js?v=100'
+import {light} from './light.js?v=105'
+import {sectors} from '../tour/sectors.js?v=105'
+import {settled} from '../tour/early.js?v=105'
+import {firstDraw} from '../tour/firstdraw.js?v=104'
+import {prepare} from '../tour/roam.js?v=105'
 import {frameSite} from './framing.js?v=1'
 import {beforeScene,cooldown,pace} from '../tour/preview-heat.js?v=3'
 import visits from './visits.js?v=99'
@@ -39,6 +43,7 @@ function advance(k,direction){
 const route=$('#route'),index=$('.index')
 let mode='model',current='',level=0,previous='site',nodes=[],scene,cam,renderer,orbit,sun,control,flight,spin,finalPaint=0,stamp=0,serial=0,time=0,last='site',tipTime=0
 const groups=new Map(),queue=new Map()
+let visibility=null,firstLook=null
 function message(str,err){
  if(err)window.modelIntro?.cancel()
  clearTimeout(tipTime);label.hidden=!str;$('#hint span').textContent=str||'';$('#hint i').hidden=!!err
@@ -80,7 +85,18 @@ function init(){
  orbit.enableDamping=false;orbit.zoomToCursor=false;orbit.dampingFactor=.083;orbit.screenSpacePanning=false
  orbit.rotateSpeed=.5;orbit.zoomSpeed=.91
  orbit.maxPolarAngle=Math.PI*.495;orbit.update()
- sun=light(renderer,scene,cam,lite);setSize()
+ sun=light(renderer,scene,cam,lite)
+ // Leave out what lies beyond the frame, or is finer than the screen can show.
+ visibility=sectors(cam,renderer,groups,()=>{},false,null,true)
+ sun.quick.cull=()=>{
+  const plain=mode==='model'
+  sun.quick.on=plain
+  cam.updateMatrixWorld()
+  if(!!visibility.update.open===plain)visibility.invalidate()
+  visibility.update.open=!plain;visibility.update()
+ }
+ firstLook=firstDraw(renderer,scene,cam,(o,g)=>visibility.prime(o,g))
+ setSize()
  orbit.addEventListener('change',refresh)
  orbit.addEventListener('start',()=>{pauseMotion();moved=true;flight=null;spin=null;refresh()})
  can.addEventListener('webglcontextlost',e=>{e.preventDefault();message(tr('تعذّر عرض المجسّم، جرّب إعادة فتح الجولة','Graphics paused. Please reopen the tour.'),true)})
@@ -88,7 +104,7 @@ function init(){
 }
 function request(id){
  if(!queue.has(id))queue.set(id,load(id,lite).then(group=>{
-  groups.set(id,group);scene.add(group);group.visible=false;return group
+  groups.set(id,settled(group));scene.add(group);group.visible=false;return group
  }).catch(e=>{queue.delete(id);throw e}))
  return queue.get(id)
 }
@@ -108,7 +124,22 @@ async function loadCloseup(){
  if(campus&&d<125&&info.decor&&!groups.has('inside'))list.push('inside')
  if(!list.length&&closeCampus===campus&&closeCity===city)return
  try{
+  const fresh=list.filter(k=>!groups.has(k))
   await Promise.all(list.map(request))
+  for(const k of fresh){
+   // Hand the part to the graphics card in small pieces, unseen, while the light one still shows.
+   const g=groups.get(k)
+   if(g.visible)continue
+   await prepare(renderer,scene,cam,g)
+   await firstLook(true,new Set(g.children))
+  }
+  if(!escalators){
+   escalators=machines(scene,true,lite,true);escalators.zone('',0)
+   const plant=scene.getObjectByName('Passenger movement'),all=new Set()
+   plant.traverse(o=>all.add(o))
+   await prepare(renderer,scene,cam,plant)
+   await firstLook(true,all)
+  }
   if(ticket!==detailTicket||id!==serial||!moved||!aerial())return
   closeCampus=campus;closeCity=city
   toggleParts();renderer.shadowMap.needsUpdate=true;refresh()
@@ -236,6 +267,7 @@ function toggleParts(){
    o.visible=on
   }
  }
+ visibility?.invalidate()
 }
 // On the long elevations, keep the ribbon windows, the bay and the
 // skylights clear. Mark the adjacent approaches; exact anchors stay on

@@ -1,8 +1,10 @@
+import {early} from './early.js?v=105'
+import {roam} from './roam.js?v=105'
 import * as T from 'three'
-import {develop} from './finish-pass.js?v=104'
-import {flowCache} from './hydro.js?v=5'
+import {develop} from './finish-pass.js?v=105'
+import {flowCache} from './hydro.js?v=105'
 import {skyProbe} from './sky-probe.js?v=1'
-import {sunFrame} from './gi.js?v=104'
+import {sunFrame} from './gi.js?v=105'
 // View-space ambient occlusion, evaluated only when the camera is at rest.
 const vertex=`
  varying vec2 vUv;
@@ -35,7 +37,7 @@ const fragment=`
    float reach=min(9.,-.022*p.z);
    for(int i=0;i<18;i++){
      float fi=float(i)/17.;
-     vec2 delta=pixels*dir*(1.65+fi*fi*scale);
+     vec2 delta=pixels*floor(dir*(1.65+fi*fi*scale)+.5);
      vec3 d=at(vUv+delta)-p;
      float dist=max(.000012,length(d));
      float shadow=max(0.,dot(n,d)/dist-.082);
@@ -92,6 +94,7 @@ export function light(gpu,scene,cam,lite,walk=false){
    invProjection:{value:cam.projectionMatrixInverse},pixels:{value:new T.Vector2()},scale:{value:20}
   },vertexShader:vertex,fragmentShader:fragment,depthWrite:false,depthTest:false})
  pass.add(new T.Mesh(new T.PlaneGeometry(2,2),shader))
+ const walkless=walk?null:roam(gpu,cam,{pass,eye,shader,lite})
  let w,h,buffer
  function resize(width,height,ratio,travelRatio=ratio){
    if(optic){optic.resize();w=h=1;return}
@@ -138,7 +141,7 @@ export function light(gpu,scene,cam,lite,walk=false){
    scene.background=clear
    gpu.shadowMap.needsUpdate=true
  }
- const surfaces=flowCache(gpu,scene,cam,lite)
+ const surfaces=flowCache(gpu,scene,cam,lite),quick={on:false}
  function paint(still,targetPoint,cameraOnly=false){
    if(resting()){surfaces.stop();return}
    surfaces.stop()
@@ -148,6 +151,8 @@ export function light(gpu,scene,cam,lite,walk=false){
     if(origin.distanceTo(targetPoint)>span*.183||cover>span*1.18||cover<span*.635)fit(targetPoint,cover)
    }
    if(!w||!h)return
+   // After the sun has been refitted, so that all casters are there when it needs them.
+   quick.cull?.()
    if(optic){optic.paint(still,scene,surfaces);return}
    if(buffer){
     const ratio=still?buffer.ratio:buffer.travelRatio
@@ -157,19 +162,14 @@ export function light(gpu,scene,cam,lite,walk=false){
     }
    }
    if(!still){
-    gpu.setRenderTarget(null)
-    // Geometry is stationary during the exterior sweep. exposure() invalidates
-    // the shadow map on a layer change, forcing a fresh world-matrix traversal.
-    if(!cameraOnly||gpu.shadowMap.needsUpdate){gpu.render(scene,cam);return}
-    const auto=scene.matrixWorldAutoUpdate
-    scene.matrixWorldAutoUpdate=false
-    try{gpu.render(scene,cam)}finally{scene.matrixWorldAutoUpdate=auto}
+    walkless.paint(scene,quick.on)
     return
    }
    gpu.setRenderTarget(target)
-   gpu.render(scene,cam)
+   if(quick.on)early(gpu,scene,cam,()=>gpu.render(scene,cam));else gpu.render(scene,cam)
    gpu.setRenderTarget(null)
    surfaces.image(pass,eye,target)
+   walkless.rest(target)
  }
- return {resize,exposure,paint,probe,motion:optic?.motion,joins:!!optic?.joins,shift:v=>optic?.shift(v),forget:()=>optic?.forget(),sun,hemi,fill,lighting:optic?.lighting}
+ return {quick,resize,exposure,paint,probe,motion:optic?.motion,joins:!!optic?.joins,shift:v=>optic?.shift(v),forget:()=>optic?.forget(),watch:f=>optic?.watch(f),sun,hemi,fill,lighting:optic?.lighting}
 }

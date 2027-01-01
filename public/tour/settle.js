@@ -6,7 +6,7 @@ import * as T from 'three'
 const vs='varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}'
 const join=`
  uniform sampler2D now;uniform highp sampler2D zTex,zOld;uniform sampler2D past;
- uniform vec2 low,full,nudge,nudged,proj,clipZ;uniform mat4 toPast;uniform float fresh,most;
+ uniform vec2 low,full,nudge,nudged,proj,clipZ,middle;uniform mat4 toPast;uniform float fresh,most;
  varying vec2 st;
  float depth(vec2 t){return clipZ.y/(clipZ.x-texture2D(zTex,t).x);}
  // Five taps of a bicubic filter: repeated resampling must not soften the image.
@@ -38,7 +38,7 @@ const join=`
   // beside it. The one whose colour agrees with today's picture is right.
   float z0=depth(u);
   float z1=min(min(depth(u+vec2(e.x,e.y)),depth(u-vec2(e.x,e.y))),min(depth(u+vec2(e.x,-e.y)),depth(u+vec2(-e.x,e.y))));
-  vec4 ray=vec4((st*2.-1.)/proj,-1.,0.);
+  vec4 ray=vec4((st*2.-1.+middle)/proj,-1.,0.);
   vec4 q=toPast*vec4(ray.xyz*z0,1.);
   vec2 back=q.xy/q.w*.5+.5;
   if(z1<z0*.985){
@@ -83,10 +83,10 @@ const show=`
  }`
 const halton=(i,b)=>{let f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r}
 const nudges=Array.from({length:24},(_,i)=>[halton(i+1,2)-.5,halton(i+1,3)-.5])
-export function settle(gpu,cam,type){
+export function settle(gpu,cam,type,stride=2){
  const pass=new T.Scene(),eye=new T.OrthographicCamera(-1,1,1,-1,0,1)
  const u={now:{value:null},zTex:{value:null},zOld:{value:null},nudged:{value:new T.Vector2()},past:{value:null},low:{value:new T.Vector2()},full:{value:new T.Vector2()},nudge:{value:new T.Vector2()},
-  proj:{value:new T.Vector2()},clipZ:{value:new T.Vector2()},toPast:{value:new T.Matrix4()},fresh:{value:1},most:{value:9},crisp:{value:.13}}
+  middle:{value:new T.Vector2()},proj:{value:new T.Vector2()},clipZ:{value:new T.Vector2()},toPast:{value:new T.Matrix4()},fresh:{value:1},most:{value:9},crisp:{value:.13}}
  const make=fragmentShader=>new T.ShaderMaterial({uniforms:u,vertexShader:vs,fragmentShader,depthTest:false,depthWrite:false,toneMapped:false})
  const joining=make(join),showing=make(show),quad=new T.Mesh(new T.PlaneGeometry(2,2),joining)
  quad.frustumCulled=false;pass.add(quad)
@@ -116,8 +116,8 @@ export function settle(gpu,cam,type){
    // A held camera may gather more frames than a walking one.
    const calm=known&&now.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).equals(was)
    u.now.value=picture;u.zTex.value=depth;u.zOld.value=before;u.past.value=a.texture
-   u.proj.value.copy(proj);u.clipZ.value.copy(clipZ);u.most.value=calm?18:5
-   u.fresh.value=known&&place.distanceTo(cam.position)<2?0:1
+   u.middle.value.set(cam.projectionMatrix.elements[8],cam.projectionMatrix.elements[9]);u.proj.value.copy(proj);u.clipZ.value.copy(clipZ);u.most.value=calm?18:5
+   u.fresh.value=known&&place.distanceTo(cam.position)<stride?0:1
    u.toPast.value.multiplyMatrices(was,cam.matrixWorld)
    quad.material=joining;gpu.setRenderTarget(b);gpu.render(pass,eye);gpu.setRenderTarget(null)
    ;[a,b]=[b,a]

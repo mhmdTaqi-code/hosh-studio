@@ -1,5 +1,7 @@
 import * as T from 'three'
-import {flowCache} from '../tour/hydro.js?v=5'
+import {early} from '../tour/early.js?v=105'
+import {roam} from '../tour/roam.js?v=105'
+import {flowCache} from '../tour/hydro.js?v=105'
 import {skyProbe} from '../tour/sky-probe.js?v=1'
 // View-space ambient occlusion, evaluated only when the camera is at rest.
 const vertex=`
@@ -90,6 +92,7 @@ export function light(gpu,scene,cam,lite){
    invProjection:{value:cam.projectionMatrixInverse},pixels:{value:new T.Vector2()},scale:{value:20}
   },vertexShader:vertex,fragmentShader:fragment,depthWrite:false,depthTest:false})
  pass.add(new T.Mesh(new T.PlaneGeometry(2,2),shader))
+ const moving=roam(gpu,cam,{pass,eye,shader,lite})
  let w,h
  function resize(){
    const p=gpu.getDrawingBufferSize(new T.Vector2())
@@ -126,7 +129,7 @@ export function light(gpu,scene,cam,lite){
    scene.background=city?daylight:clear
    gpu.shadowMap.needsUpdate=true
  }
- const surfaces=flowCache(gpu,scene,cam,lite)
+ const surfaces=flowCache(gpu,scene,cam,lite),quick={on:false}
  function paint(still,targetPoint){
    if(document.hidden||resting()){surfaces.stop();return}
    surfaces.stop()
@@ -136,11 +139,14 @@ export function light(gpu,scene,cam,lite){
     if(origin.distanceTo(targetPoint)>span*.183||cover>span*1.18||cover<span*.635)fit(targetPoint,cover)
    }
    if(!w||!h)return
-   if(!still){gpu.setRenderTarget(null);gpu.render(scene,cam);return}
+   // After the sun has been refitted, so that all casters are there when it needs them.
+   quick.cull?.()
+   if(!still){moving.paint(scene,quick.on);return}
    gpu.setRenderTarget(target)
-   gpu.render(scene,cam)
+   if(quick.on)early(gpu,scene,cam,()=>gpu.render(scene,cam));else gpu.render(scene,cam)
    gpu.setRenderTarget(null)
    surfaces.image(pass,eye,target)
+   moving.rest(target)
  }
- return {resize,exposure,paint}
+ return {quick,resize,exposure,paint}
 }
