@@ -5,7 +5,7 @@
  <title>امشِ بالمشروع | محمد تقي</title>
  <meta name="theme-color" content="#101e35">
  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
- <link rel="stylesheet" href="walk.css?v=96">
+ <link rel="stylesheet" href="walk.css?v=106">
  <link rel="icon" href="data:,">
  <script type="importmap">{"imports":{"three":"./three.module.min.js"}}</script>
 </head>
@@ -20,6 +20,8 @@
  <symbol id="iPlaces" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zm6-2v16m6-14v16"/></symbol>
  <symbol id="iGame" viewBox="0 0 24 24"><circle cx="13.8" cy="4" r="1.68"/><path d="m6 13 1-4 5-2 3 5 4 1m-7-6-2 7 5 3v4m-5-7-1 4-4 3"/></symbol>
  <symbol id="iMouse" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 7v3"/></symbol>
+ <symbol id="iSound" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.2a8.2 8.2 0 0 1 0 11.6"/></symbol>
+ <symbol id="iMute" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5m0-5-5 5"/></symbol>
  <symbol id="iSun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.45 1.45m11.3 11.3 1.45 1.45M4.9 19.1l1.45-1.45m11.3-11.3 1.45-1.45"/></symbol>
  <symbol id="iMoon" viewBox="0 0 24 24"><path d="M21.2 14A9.43 9.43 0 0 1 10 2.8 9.42 9.42 0 1 0 21.2 14Z"/></symbol>
 </svg>
@@ -35,7 +37,7 @@
    <button id="inspect" aria-keyshortcuts="V"><svg viewBox="0 0 24 24"><path d="M2 8Q2 6 4 6H7L9 3H15L17 6H20Q22 6 22 8V18Q22 20 20 20H4Q2 20 2 18Z"/><circle cx="12" cy="12.6" r="4.35"/></svg><b></b><kbd>V</kbd></button>
    <button class="round" id="more" aria-expanded="false" aria-controls="tools" aria-label="أدوات المشي"><svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
    <div id="tools" hidden>
-   <button id="music" class="round" aria-pressed="false" aria-label="تشغيل الموسيقى"><svg viewBox="0 0 24 24"><path d="M9 17V6L20 3V15M9 10L20 7"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5"/></svg></button>
+   <button id="sound" class="round" aria-haspopup="dialog"><svg><use href="#iSound"/></svg></button>
    <button id="sun"  class="round"><svg><use href="#iMoon"/></svg></button>
    <button id="guide" class="round"><svg><use href="#iHelp"/></svg></button>
    <button id="reset" class="round"><svg><use href="#iHome"/></svg></button>
@@ -73,6 +75,6 @@
   <div id="content"></div>
  </dialog>
 </main>
-<script type="module" src="walk.js?v=105"></script>
+<script type="module" src="walk.js?v=106"></script>
 </body>
 </html>

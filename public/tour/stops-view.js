@@ -498,7 +498,7 @@ async function mapView(){
  const tag=serial
  try{
   if(V[focused]?.group==='mall'){
-   const {openCourt}=await import('./court-map.js?v=105')
+   const {openCourt}=await import('./court-map.js?v=106')
    await openCourt($('#district'),V,focused,en,go,()=>serial===tag)
    return
   }

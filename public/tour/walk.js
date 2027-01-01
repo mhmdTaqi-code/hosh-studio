@@ -26,6 +26,7 @@ import {shift,north,front,street as streetSide,setStreet} from './seam.js?v=105'
 import {lean} from './lean.js?v=105'
 import {shopSigns} from './signs.js?v=1'
 import {firstDraw,breathe} from './firstdraw.js?v=104'
+import {walked,onLawn,sound,change as setSound,sample,watch as onSound} from './sound.js?v=106'
 import {loadBatches,motionBudget,cadence} from './walk-budget.js?v=104'
 const q=new URLSearchParams(location.search)
 const $=s=>document.getElementById(s),en=q.has('en')||q.get('lang')==='en',t=(a,b)=>en?b:a
@@ -696,7 +697,7 @@ function label(){
   const isH=link.id==='toH'
   link.textContent=isH?t('المستشفى','Hospital'):t('البرج','Tower')
   link.setAttribute('aria-current',isH===med?'page':'false')
-  link.href='walk.html?v=105'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(isH?'gate':'gatefront')
+  link.href='walk.html?v=106'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(isH?'gate':'gatefront')
   link.title=isH===med?t('الرجوع للمدخل الرئيسي','Return to the entrance'):link.textContent
   link.onclick=isH===med?event=>{event.preventDefault();if(!assisted&&!lifts.riding)visit(isH?'gate':'gatefront')}:null
  }
@@ -1097,6 +1098,13 @@ function forwardRun(f,now){
  if(blend&&!running){running=true;runLabel()}
  return blend
 }
+// What the visitor walks on, for the sound of the steps.
+function underfoot(){
+ if(mode==='parking')return 'deck'
+ if(mode==='square'||mode==='high'&&lv===39||atGarden())return 'pave'
+ if(field?.rules&&outdoor())return onLawn(x,y)?'lawn':'pave'
+ return 'hall'
+}
 function move(dt,now){
  if(menu.open||document.hidden)return false
  if(lifts.riding){
@@ -1152,6 +1160,7 @@ function move(dt,now){
  if(!onFoot){xv=yv=0}
  if(onFoot&&escalators(xv,yv))return true
  const delta=onFoot?step(xv*dt,yv*dt):0
+ walked(delta,dt,now,underfoot)
  if((path.length||cruise)&&delta<dt*.13&&Math.hypot(tx,ty)>.153){
   if((motion+=dt)>(cruise?.6:1.262)){cancel();dirty=true;tell(t('توقّف المسار عند حاجز','An obstacle blocks this route'))}
  }else motion=0
@@ -1576,6 +1585,7 @@ addEventListener('keydown',e=>{
  if(c==='KeyT')changeSun()
  if(c==='KeyL')levels()
  if(c==='KeyH')guide()
+ if(c==='KeyN')muteAll()
  if(c==='KeyC'&&!e.repeat){e.preventDefault();takeSeat()}
 })
 addEventListener('keyup',e=>{
@@ -1776,6 +1786,7 @@ function guide(){
   ['صور قريبة','View a scene','اضغط V أو زر الكاميرا وقرّب التفاصيل بإصبعين أو بعجلة الماوس. كمّل المشي يرجعك لنفس موقعك.','Press V or tap the camera for nearby views. Pinch or scroll for detail. Resume returns you to the same spot.'],
   ['بالموبايل','On your phone','حرّك الدائرة للمشي. ثبّت ↑ ثانيتين للجري التلقائي، واسحب للتلفّت. اضغط الدائرة للتوقّف.','Drag to walk. Hold ↑ for 2 seconds to keep running. Swipe to look around. Tap the stick to stop.'],
   ['اختار مسارك','Find a route','انقر مرتين على الأرض أو اختار مكان من الخريطة M. استخدم زر الوجهات للانتقال لمكان ثاني.','Double-tap the floor or choose a point on the map with M. Use Places for another scene.'],
+  ['الصوت','Sound','من زر النقاط الثلاث اضغط السماعة: شغّل أو أطفئ صوت المشي والموسيقى وغيّر قوّة كل واحد. زر N يكتم الكل.','Open the three dots and tap the speaker to switch footsteps and music on or off and set their levels. N mutes everything.'],
   ['بين الطوابق','Between floors','بالبرج والمستشفى، قرّب من المصعد واضغط E. اختار طابقك من داخل الكابينة، وبعد الوصول اطلع بـ E. امشِ باتجاه السهم الأخضر ووقف على الدرجة. السلّم يوصلك تلقائياً. زر L يفتح قائمة الطوابق.','Press E at a lift to enter, select a floor, then press E to exit. Follow the green arrow onto the escalator. It carries you automatically. L opens the floor list.']
  ]){el('h3',t(a,b));el('p',t(c,d))}
 }
@@ -1786,36 +1797,51 @@ ui()
 $('projects').setAttribute('aria-label',t('بدّل المشروع','Change project'))
 $('more').title=t('أدوات المشي','Walk controls')
 $('more').setAttribute('aria-label',$('more').title)
-// Start only from a real button press. Do not fetch the track on page load.
-const music=$('music'),track=new Audio()
-track.preload='none';track.loop=true;track.volume=.45
-function musicState(){
- const label=track.paused?t('تشغيل الموسيقى','Play music'):t('إيقاف الموسيقى','Pause music')
- music.title=label;music.setAttribute('aria-label',label)
- music.setAttribute('aria-pressed',String(!track.paused))
+// Sound settings: each sound has its own switch and level, and one switch rules them all.
+function soundIcon(){
+ const on=sound().on&&(sound().steps||sound().music),b=$('sound')
+ b.querySelector('use').setAttribute('href',on?'#iSound':'#iMute')
+ b.title=t('الصوت','Sound');b.setAttribute('aria-label',b.title)
 }
-musicState()
-track.onplay=track.onpause=musicState
-let resumeMusic=false
-function playMusic(){
- track.play().catch(e=>{
-  if(e.name!=='AbortError')tell(t('اضغط لتشغيل الموسيقى من جديد','Tap to retry music'))
-  musicState()
- })
+soundIcon();onSound(soundIcon)
+function muteAll(){
+ setSound('on',!sound().on)
+ tell(sound().on?t('اشتغل الصوت','Sound on'):t('انكتم الصوت','Sound off'),1500)
 }
-music.onclick=()=>{
- resumeMusic=false
- if(!track.src)track.src=new URL('./river-light.mp3',import.meta.url).href
- if(track.paused)playMusic()
- else track.pause()
+function soundPanel(){
+ if(!show(t('الصوت','Sound'),'sound'))return
+ const rows=[]
+ const row=(key,name,note,level)=>{
+  const d=el('div','');d.className='sound-row'
+  const l=el('label','',d),words=el('span','',l)
+  el('b',name,words);if(note)el('small',note,words)
+  const s=el('input','',l);s.type='checkbox';s.setAttribute('role','switch')
+  s.onchange=()=>{setSound(key,s.checked);if(key!=='music'&&s.checked&&sound().steps)sample(underfoot())}
+  let r,out
+  if(level){
+   const line=el('div','',d);line.className='level'
+   r=el('input','',line);r.type='range';r.min=0;r.max=100;r.step=5
+   r.setAttribute('aria-label',t('قوة ','Level of ')+name)
+   out=el('output','',line)
+   r.oninput=()=>{setSound(level,+r.value);if(key==='steps')sample(underfoot())}
+  }
+  rows.push(()=>{
+   const now=sound();s.checked=now[key]
+   d.classList.toggle('off',key!=='on'&&!(now.on&&now[key]))
+   if(r){r.value=now[level];r.style.setProperty('--at',now[level]+'%');out.textContent=now[level]+'%'}
+  })
+ }
+ row('on',t('كل الأصوات','All sound'),document.documentElement.classList.contains('touch-ui')||document.body.classList.contains('touch-ui')?'':t('زر N يكتم ويرجّع الصوت وأنت تمشي','Press N to mute while you walk'))
+ row('steps',t('صوت المشي','Footsteps'),t('يتغيّر ويا الأرضية وسرعة المشي','Follows the floor and your pace'),'stepsLevel')
+ row('music',t('الموسيقى','Music'),'','musicLevel')
+ drawSound=()=>{for(const r of rows)r()}
+ drawSound()
 }
-document.addEventListener('visibilitychange',()=>{
- if(document.hidden){resumeMusic=!track.paused;track.pause()}
- else if(resumeMusic){resumeMusic=false;playMusic()}
-})
-addEventListener('pagehide',()=>{resumeMusic=false;track.pause()})
+let drawSound=()=>{}
+onSound(()=>{if(menu.open&&box.className==='sound')drawSound()})
+$('sound').onclick=soundPanel
 function more(on){$('tools').hidden=!on;$('more').setAttribute('aria-expanded',String(on))}
 $('more').onclick=()=>more($('tools').hidden)
-document.addEventListener('click',e=>{if(!e.target.closest('#more,#music'))more(false)})
+document.addEventListener('click',e=>{if(!e.target.closest('#more'))more(false)})
 document.addEventListener('keydown',e=>{if(e.code==='Escape')more(false)})
 try{await beforeScene();setup();await openPlace(keyFromURL(true),true)}catch(e){fallback(e)}
