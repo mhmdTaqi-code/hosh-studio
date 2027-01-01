@@ -21,7 +21,7 @@ function mount(){
     const node=document.createElement('div')
     node.setAttribute('role','navigation')
     node.className='project-links'
-    for(const id of ['hospital','tower']){
+    for(const id of ['hospital','tower','nafas']){
       const a=document.createElement('a')
       a.dataset.destination=id
       if(id===project) {
@@ -39,14 +39,14 @@ function mount(){
     const language=en?'en':'ar'
     const active=txt('معرض المشروع','Project gallery')
     const kinds={photo:txt('صور','Photos'),film:txt('فيلم','Film'),model:txt('مجسّم','Model'),floor:txt('مخطط','Plan')}
-    const names={hospital:txt('المستشفى','Hospital'),tower:txt('البرج','Tower')}
+    const names={hospital:txt('المستشفى','Hospital'),tower:txt('البرج','Tower'),nafas:txt('نَفَس','Nafas')}
     const mode=model?(/^#[ls]\d+$/.test(location.hash)?'floor':'model'):route?.dataset.mode||'photo'
     const floor=Number(location.hash.match(/^#(?:level-|[ls])(\d+)/)?.[1]||0)
     // The tower's Revit index begins with the basement (l0); hospital level 0 is ground.
     const level=hospital?Math.min(10,floor+1):Math.max(0,Math.min(9,floor-1))
     const dashboard='../review/?lang='+language+'#'+project+'/site'
     const quality=params.has('full')?'&full':'&lite'
-    const flags='?v=66'+(en?'&en=1':'')
+    const flags='?v=109'+(en?'&en=1':'')
     function opposite(kind){
       const spatial=kind==='model'||kind==='floor'
       const suffix=flags+(spatial?quality+(params.has('home')?'&home=1':''):kind==='film'?'&look=film':'')
@@ -60,6 +60,14 @@ function mount(){
       group.setAttribute('aria-label',txt('المشروع','Project'))
       for(const link of group.children){
         const id=link.dataset.destination
+        if(id==='nafas'){
+          const label=names[id]+' · '+txt('المجسّم','3D model')
+          link.href='../nafas/model.html?lang='+language+'&v=109#overview'
+          link.title=label
+          link.setAttribute('aria-label',label)
+          link.querySelector('span').textContent=names[id]
+          continue
+        }
         const home=id===project
         const spatial=home&&group===normal&&['floor','model'].includes(kind)
         const label=names[id]+' · '+(spatial?txt('المنظر الأساسي','Overview'):home?active:kinds[kind])

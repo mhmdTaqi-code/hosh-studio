@@ -15,6 +15,8 @@ import {paper} from './plot.js?v=108'
 import {grounding} from './contact.js?v=1'
 import {approach,closeBy,furnish} from './terrace.js?v=6'
 import * as T from 'three'
+import {cityView} from '../nafas/sky-city.js?v=109'
+let skylineView
 import {riverLight} from './hydro.js?v=108'
 import {enrich,illumination,sundown} from './sunrooms.js?v=108'
 import {readField} from './footing.js?v=108'
@@ -302,7 +304,9 @@ function deck(){
  return lv?t('الطابق ','Level ')+lv:t('الأرضي','Ground')
 }
 function setup(){
- scene=new T.Scene();scene.fog=new T.FogExp2('#e7e1d7',.001)
+ scene=new T.Scene()
+ skylineView=cityView(scene,()=>{dirty=true;wakeWalk()},null)
+ scene.fog=new T.FogExp2('#e7e1d7',.001)
  cam=new T.PerspectiveCamera(62,1,.052,2450)
  cam.up.set(0,0,1)
  gpu=new T.WebGLRenderer({canvas:host,alpha:false,antialias:false,powerPreference:sharp?'high-performance':'low-power'})
@@ -697,11 +701,11 @@ function radiance(snap=false){
 function label(){
  const med=mode==='clinic'
  const fromStair=['escalator','malldown','upperstep','upperdown','hospitalstep','hospitaldown'].includes(site)
- for(const link of document.querySelectorAll('#projects a')){
+ for(const link of [$('toH'),$('toT')]){
   const isH=link.id==='toH'
   link.textContent=isH?t('المستشفى','Hospital'):t('البرج','Tower')
   link.setAttribute('aria-current',isH===med?'page':'false')
-  link.href='walk.html?v=106'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(isH?'gate':'gatefront')
+  link.href='walk.html?v=109'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(isH?'gate':'gatefront')
   link.title=isH===med?t('الرجوع للمدخل الرئيسي','Return to the entrance'):link.textContent
   link.onclick=isH===med?event=>{event.preventDefault();if(!assisted&&!lifts.riding)visit(isH?'gate':'gatefront')}:null
  }
@@ -743,7 +747,7 @@ async function openPlace(id,first=false,arrival=null,portal=null){
  const building=mobileBudget&&clinic?['H/shell','H/inside','H/grounds','H/structure','H/equipment']:sources()
  // Retain nearby streets while walking. Load city-scale detail only for dedicated off-site stops.
  const compactView=lite&&!nearStreet&&mode!=='parking'
- const extras=mode==='parking'?[]:clinic?[compactView?'H/context':'H/district']:
+ const extras=mode==='parking'?[]:mode==='high'&&lv>4?['T/mansour']:clinic?[compactView?'H/context':'H/district']:
   !compactView?['T/district','T/rahman','T/crossings']:
   mode==='square'?['T/mansour','T/avenue']:mode==='high'?['T/mansour','T/rahman']:['T/mansour','T/avenue']
  if(compactView)building.splice(1,0,extras[0])
@@ -1078,6 +1082,7 @@ function updateCamera(){
  }
  cam.lookAt(cam.position.x+Math.sin(yaw)*Math.cos(pitch),cam.position.y+Math.cos(yaw)*Math.cos(pitch),cam.position.z+Math.sin(pitch))
  cam.updateMatrixWorld()
+ skylineView(cam.position,mode==='high'||(mode==='clinic'&&lv>=4),twilight)
  if(!q.has('raw')&&!lifts.closed)visibility.update()
 }
 const down=k=>held.has(k)?1:0
@@ -1663,6 +1668,15 @@ function places(){
   section(t('المصاعد والإطلالة','Lifts and outlook'),['elevators1','elevators2','high4','bayseat'])
   section(t('الحديقة والسرداب','Garden and basement'),tower)
  }
+ const links=el('nav','')
+ links.setAttribute('aria-label',$('projects').getAttribute('aria-label'))
+ links.className='other-projects'
+ for(const a of $('projects').children){
+  if(a.getAttribute('aria-current')==='page')continue
+  const link=el('a',a.textContent,links)
+  link.href=a.href
+  el('span','↗',link).setAttribute('aria-hidden','true')
+ }
 }
 function sunTip(){
  const s=twilight?t('ضوء النهار','Daylight'):t('ضوء المساء','Evening light')
@@ -1826,6 +1840,9 @@ $('close').onclick=()=>menu.close();menu.addEventListener('click',e=>{if(e.targe
 menu.onclose=()=>{host.focus({preventScroll:true});resumeWalk()}
 ui()
 $('projects').setAttribute('aria-label',t('بدّل المشروع','Change project'))
+$('toN').textContent=t('نَفَس','Nafas')
+$('toN').href='../nafas/model.html?lang='+(en?'en':'ar')+'&v=109#walk/shade'
+$('toN').title=t('المشي في نَفَس','Walk in Nafas')
 $('more').title=t('أدوات المشي','Walk controls')
 $('more').setAttribute('aria-label',$('more').title)
 // Sound settings: each sound has its own switch and level, and one switch rules them all.

@@ -1,4 +1,4 @@
-/* Same two positions in each viewer. The house marks the current gallery. */
+/* Consistent order in each viewer. The house marks the current gallery. */
 .project-links {
   display:flex;align-items:center;justify-content:center;gap:2px;flex:none;
   border-radius:36px;padding:3px;border:1px solid #fffbef38;
@@ -14,7 +14,7 @@
 .project-links a:hover,.project-links a:focus-visible {background:#a6ccff;color:#142747;outline:0}
 .project-links svg {width:16px;height:16px;stroke-width:1.8}
 
-/* Keep the two projects alongside the original viewer controls. */
+/* Keep the project tabs alongside the original viewer controls. */
 [data-project-bar=hospital] #atlas>header {gap:12px}
 [data-project-bar=hospital] #tabs {position:static;transform:none;margin-inline:auto}
 [data-project-bar=hospital] #identity {margin-inline-end:0}

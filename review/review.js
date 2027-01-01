@@ -1,7 +1,7 @@
-import {walkURL} from '../tour/spawn.js?v=99'
+import {walkURL} from '../tour/spawn.js?v=109'
 const $=id=>document.getElementById(id)
 const params=new URLSearchParams(location.search),en=params.has('en')||params.get('lang')==='en',lang=en?'en':'ar',t=(a,b)=>en?b:a
-const version=89,options='?v='+version+(en?'&en=1':'')
+const version=109,options='?v='+version+(en?'&en=1':'')
 const towerViews={northface:'city',skysite:'city',gates:'arrival',spine:'along',skywalk:'skywalk',lounge:'tower',reception:'arrival',entry:'inside',parvis:'arrival',passage:'crossview',portico:'inside',precinct:'tower',saipa:'street',flyover:'city'}
 // Photos and model cameras can change while the main Walk action remains at the entrance.
 const list=[
@@ -324,8 +324,9 @@ function showProject(item){
  const nafas=item.id==='nafas'
  if(nafas){
   $('model').hidden=$('walk').hidden=false
-  $('model').href='../nafas/model.html?lang='+lang
-  $('walk').href=$('model').href+'#walk/shade'
+  const model='../nafas/model.html?lang='+lang
+  $('model').href=model+'#overview'
+  $('walk').href=model+'#walk/shade'
   $('walk').querySelector('span').textContent=t('امشِ تحت الشبكة','Walk under the canopy')
  }
  more.classList.toggle('more',!study||nafas)

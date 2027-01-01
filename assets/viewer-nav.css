@@ -59,15 +59,28 @@ html[data-studio=tower] #modes [aria-current]::before{background:#1b53cf}
  html[data-studio=tower] #story #choices{margin-top:4px}
  html[data-studio] #atlas #hint{top:calc(var(--bar) + 18px + env(safe-area-inset-top))}
 }
-@media(max-width:375px){html[data-studio] header .studio-modes>*{font-size:11px}html[data-studio] header .project-links a{padding-inline:10px}}
-@media(max-height:530px) and (min-width:575px){
+@media(max-width:460px){
+ html[data-studio] body>header,html[data-studio] #atlas:not(.clean)>header{grid-template-columns:auto 1fr auto;column-gap:6px}
+ html[data-studio] header .project-links a{padding-inline:clamp(7px,calc(8vw - 18px),15px)}
+}
+@media(max-width:375px){
+ html[data-studio] header .studio-modes>*{font-size:11px}
+ html[data-studio] header .project-links a{font-size:13px}
+}
+@media(max-height:570px) and (min-width:480px){
  html[data-studio]{--bar:50px}
  html[data-studio] body>header,html[data-studio] #atlas:not(.clean)>header{display:flex;padding-inline:7px;gap:6px}
- html[data-studio] header .studio-modes{display:flex;padding:0;flex:1;gap:0;border:0}
+ html[data-studio] header .studio-modes{display:flex;padding:0;flex:1;gap:0;border:0;justify-content:safe center;overflow-x:auto;scrollbar-width:none}
  html[data-studio] header .studio-modes>*{height:34px;min-height:34px;padding:0 7px;font-size:12px;gap:0}
  html[data-studio] header .studio-modes svg,html[data-studio] body>header #about,html[data-studio] #utils #expand,html[data-studio] body>header #expandView{display:none}
  html[data-studio] header .project-links a{font-size:12px;padding-inline:8px;min-height:28px}
  html[data-studio=tower] #story{max-width:45vw}
 }
 
+/* Keep every mode available in a short landscape viewport. */
+@media(max-height:570px) and (min-width:480px) and (max-width:600px){
+ html[data-studio]:root header .studio-modes>*{flex:1;min-width:34px;padding:0}
+ html[data-studio]:root header .studio-modes svg{display:block;width:18px;height:18px}
+ html[data-studio]:root header .studio-modes span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
 html[data-studio] #atlas .action#motion,html[data-studio] #story #orbit{background:#1b53cf;color:white}
