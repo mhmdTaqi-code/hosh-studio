@@ -40,9 +40,15 @@ export class Field{
   }
   return out
  }
- segment(x,y,a,b){
+ segment(x,y,a,b,shortcut=false){
   const n=Math.ceil(Math.hypot(a-x,b-y)*(this.inset?19:this.res*1.55))
-  for(let j=1;j<=n;j++)if(!this.safe(x+(a-x)*j/n,y+(b-y)*j/n))return false
+  // A smoothed diagonal can graze a blocked cell between samples. Keep
+  // one extra clearance unit (2.5 cm) inside shortcuts only. Preserve
+  // the original waypoints and final door or lift landing clearance.
+  for(let j=1;j<=n;j++){
+   const needed=this.limit+(shortcut&&j<n?1:0)
+   if(this.room(x+(a-x)*j/n,y+(b-y)*j/n)<needed)return false
+  }
   return true
  }
  // Lazy A* on a sparse metric lattice. Candidate edges are sampled on the original clearance field.
@@ -99,7 +105,7 @@ export class Field{
     const smooth=[];let cx=x,cy=y
     for(let j=path.length-1;j>=0;){
      let p=Math.max(0,j-25)
-     while(p<j&&!this.segment(cx,cy,...path[p]))p++
+     while(p<j&&!this.segment(cx,cy,...path[p],p+1<j))p++
      smooth.push(path[p]);[cx,cy]=path[p];j=p-1
     }
     return smooth
