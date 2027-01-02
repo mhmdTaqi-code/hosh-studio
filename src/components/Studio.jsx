@@ -124,12 +124,12 @@ export function Intro({ settings }) {
   </header>;
 }
 
-// Keep touch devices free of background WebGL contexts, even in landscape.
-function useDesktop() {
-  const [desktop, setDesktop] = useState(false);
+// Touch devices only opt into the one lightweight river preview.
+function usePreviewMode() {
+  const [mode, setMode] = useState("off");
   useEffect(() => {
     const wide = matchMedia("(min-width: 960px) and (pointer:fine) and (hover:hover)");
-    const update = () => setDesktop(wide.matches && !navigator.connection?.saveData);
+    const update = () => setMode(navigator.connection?.saveData ? "off" : wide.matches ? "all" : "river");
     update();
     wide.addEventListener("change",update);
     navigator.connection?.addEventListener?.("change",update);
@@ -138,12 +138,12 @@ function useDesktop() {
       navigator.connection?.removeEventListener?.("change",update);
     };
   }, []);
-  return desktop;
+  return mode;
 }
 
-function NafasCard({project, live, paused}) {
+function NafasCard({project, live, paused, preview}) {
   const { lang, isAr:ar } = useI18n();
-  const story = "/nafas/model.html?lang="+lang+"&v=112";
+  const story = "/nafas/model.html?lang="+lang+"&v=113";
   const repo = "https://github.com/mhmdTaqi-code/nafas-baghdad";
   const name = ar ? project.titleAr : project.title;
   return <article className="project-card river-project" id="nafas" aria-labelledby="nafas-name">
@@ -153,6 +153,10 @@ function NafasCard({project, live, paused}) {
         <span className="place"><Icon name="pin"/>{ar?"الرصافة، بغداد":"Al Rusafa, Baghdad"}</span>
       </div>
     </a>
+    {preview && <button type="button" className="river-preview" onClick={() => preview(live)}>
+      <Icon name={live?"photo":"cube"}/>
+      {live ? (ar?"صور":"Photos") : <>{ar?"معاينة":"Preview"} <bdi dir="ltr">3D</bdi></>}
+    </button>}
     <div className="river-info">
       <a className="project-open" href={story}>
         <div className="project-caption">
@@ -181,12 +185,13 @@ function NafasCard({project, live, paused}) {
 
 export function TourPicker({ projects, playback, nafas }) {
   const { lang, isAr: ar } = useI18n();
-  const desktop = useDesktop();
+  const mode = usePreviewMode();
   const { paused, toggle:toggleMotion } = playback;
   const [images, setImages] = useState(() => new URLSearchParams(location.search).get("view") !== "3d");
   const [supported, setSupported] = useState(() => typeof WebGL2RenderingContext !== "undefined" && typeof DecompressionStream !== "undefined");
-  const canPreview = desktop && supported;
-  const live = canPreview && !images;
+  const canPreview = mode==="all" && supported;
+  const riverOnly = mode==="river" && supported && !!nafas;
+  const live = (canPreview || riverOnly) && !images;
   const setPreview = photos => {
     const url = new URL(location.href);
     if (photos) url.searchParams.set("view","photos");
@@ -199,7 +204,7 @@ export function TourPicker({ projects, playback, nafas }) {
     let active = true;
     const fallback = () => { if (active) setSupported(false); };
     document.addEventListener("portfolio-model-error",fallback);
-    import(/* @vite-ignore */ asset("/spin.js?v=112")).catch(fallback);
+    import(/* @vite-ignore */ asset("/spin.js?v=113")).catch(fallback);
     return () => {
       active = false;
       document.removeEventListener("portfolio-model-error",fallback);
@@ -221,15 +226,15 @@ export function TourPicker({ projects, playback, nafas }) {
           </div>}
         </div>
       </div>
-      {nafas && <NafasCard project={nafas} live={live} paused={paused}/>}
+      {nafas && <NafasCard project={nafas} live={live} paused={paused} preview={riverOnly ? setPreview : null}/>}
       <div className="project-pair">{features.map(f => {
         const p = projects.find(p => p.id === f.id);
         if (!p) return null;
         const name = pick(ar,p.title,p.titleAr);
         return <article key={f.key} className={"project-card "+f.key} aria-labelledby={f.key+"-name"}>
           <a className="project-open" href={model(f,ar)} aria-label={ar ? "افتح مجسّم "+name+" 3D" : "Open 3D model of "+name}>
-            <div className="project-poster" data-orbit={live ? f.key : undefined}>
-              <PhotoReel project={p} group={f.key} paused={live || paused}/>
+            <div className="project-poster" data-orbit={live && canPreview ? f.key : undefined}>
+              <PhotoReel project={p} group={f.key} paused={(live && canPreview) || paused}/>
               <span className="place"><Icon name="pin"/>{f.district[ar ? 1 : 0]}{ar ? "، بغداد" : ", Baghdad"}</span>
             </div>
             <div className="project-caption">

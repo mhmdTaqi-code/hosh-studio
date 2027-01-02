@@ -718,7 +718,7 @@ function label(){
   const isH=link.id==='toH'
   link.textContent=isH?t('المستشفى','Hospital'):t('البرج','Tower')
   link.setAttribute('aria-current',isH===med?'page':'false')
-  link.href='walk.html?v=112'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(isH?'gate':'gatefront')
+  link.href='walk.html?v=113'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(isH?'gate':'gatefront')
   link.title=isH===med?t('الرجوع للمدخل الرئيسي','Return to the entrance'):link.textContent
   link.onclick=isH===med?event=>{event.preventDefault();if(!assisted&&!lifts.riding)visit(isH?'gate':'gatefront')}:null
  }
@@ -1894,7 +1894,7 @@ menu.onclose=()=>{host.focus({preventScroll:true});resumeWalk()}
 ui()
 $('projects').setAttribute('aria-label',t('بدّل المشروع','Change project'))
 $('toN').textContent=t('نَفَس','Nafas')
-$('toN').href='../nafas/model.html?lang='+(en?'en':'ar')+'&v=112#walk/shade'
+$('toN').href='../nafas/model.html?lang='+(en?'en':'ar')+'&v=113#walk/shade'
 $('toN').title=t('المشي في نَفَس','Walk in Nafas')
 $('more').title=t('أدوات المشي','Walk controls')
 $('more').setAttribute('aria-label',$('more').title)

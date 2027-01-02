@@ -351,8 +351,10 @@ body{color:var(--navy)}
  .study-grid>.study:only-child .study-body{padding:0}
 }
 
-.river-project{display:grid;grid-template-columns: minmax(0,1.75fr) minmax(359px,1fr);margin-bottom:clamp(20px,2.2vw,36px);scroll-margin-top:100px}
+.river-project{position:relative;display:grid;grid-template-columns: minmax(0,1.75fr) minmax(359px,1fr);margin-bottom:clamp(20px,2.2vw,36px);scroll-margin-top:100px}
 .river-project .project-poster {height:100%;min-height:310px;aspect-ratio:auto}
+#top .river-project .river-preview{position:absolute;top:10px;inset-inline-end:10px;z-index:3;padding-inline:13px;gap:6px;color:white;background:#102445ed;border:1px solid #ffffff65;border-radius:24px;font-size:14px;box-shadow:0 2px 8px #1024451c}
+.river-preview svg{width:17px;height:17px}
 .river-info {display:flex;flex-direction:column}
 .river-project .project-caption{padding-bottom:8px}
 .river-copy {padding:0 22px}
