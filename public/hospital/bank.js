@@ -1,4 +1,4 @@
-import {walkURL} from '../tour/spawn.js?v=109'
+import {walkURL} from '../tour/spawn.js?v=112'
 import * as T from 'three'
 import {OrbitControls} from '../tour/OrbitControls.js'
 import {load} from './read.js?v=105'
@@ -10,6 +10,7 @@ import {settled} from '../tour/early.js?v=105'
 import {firstDraw} from '../tour/firstdraw.js?v=104'
 import {prepare} from '../tour/roam.js?v=105'
 import {frameSite} from './framing.js?v=1'
+import {meshLane,afterView,motionBudget} from '../tour/orbit-stream.js?v=112'
 import {beforeScene,cooldown,pace} from '../tour/preview-heat.js?v=3'
 import visits from './visits.js?v=99'
 import {detail} from '../tour/deep.js?v=3'
@@ -17,6 +18,8 @@ const $=x=>document.querySelector(x),all=x=>[...document.querySelectorAll(x)],V=
 const prefix=new URL(location.href),q=prefix.searchParams,en=q.has('en')||q.get('lang')==='en'
 const compact=!q.has('full')&&matchMedia('(pointer:coarse),(max-width:760px)').matches
 const lite=q.has('lite')||compact||(!q.has('full')&&(navigator.deviceMemory||8)<5)
+const enqueue=meshLane(lite)
+let dragging=false,loadingContext=0,lastDrag=-Infinity
 const movement=matchMedia('(prefers-reduced-motion: reduce)')
 let slow=movement.matches
 const lang=pair=>pair[Number(en)],tr=(ar,eng)=>en?eng:ar,svg=id=>'<svg><use href="#'+id+'"/></svg>',pad=i=>('0'+i).slice(-2)
@@ -71,6 +74,7 @@ function setSize(){
  const w=stage.clientWidth,h=stage.clientHeight
  if(!w||!h||lastSize===w&&lastHeight===h)return
  cam.aspect=w/h;cam.updateProjectionMatrix()
+ resolution(false)
  renderer.setSize(w,h,false);sun.resize();lastSize=w;lastHeight=h;refresh()
 }
 function init(){
@@ -98,7 +102,13 @@ function init(){
  firstLook=firstDraw(renderer,scene,cam,(o,g)=>visibility.prime(o,g))
  setSize()
  orbit.addEventListener('change',refresh)
- orbit.addEventListener('start',()=>{pauseMotion();moved=true;flight=null;spin=null;refresh()})
+ orbit.addEventListener('start',()=>{
+  if(compact){dragging=true;pins.style.visibility='hidden'}
+  pauseMotion();moved=true;flight=null;spin=null;refresh()
+ })
+ orbit.addEventListener('end',()=>{
+  if(compact){dragging=false;pins.style.visibility='';refresh()}
+ })
  can.addEventListener('webglcontextlost',e=>{e.preventDefault();message(tr('تعذّر عرض المجسّم، جرّب إعادة فتح الجولة','Graphics paused. Please reopen the tour.'),true)})
  can.addEventListener('webglcontextrestored',()=>location.reload())
 }
@@ -113,7 +123,9 @@ function request(id){
 const aerial=()=>mode==='model'&&current==='site'&&!q.has('full')
 let closeCampus=false,closeCity=false,openDistance=0,detailTicket=0
 async function loadCloseup(){
+ if(loadingContext===serial||dragging)return
  const ticket=++detailTicket,id=serial
+ const valid=()=>ticket===detailTicket&&id===serial&&moved&&aerial()
  const {x,y}=orbit.target,d=cam.position.distanceTo(orbit.target)
  const outside=x< -220||x>145||y<38||y>175
  const campus=!outside&&d<Math.max(240,openDistance*(closeCampus?.77:.61))
@@ -125,14 +137,16 @@ async function loadCloseup(){
  if(!list.length&&closeCampus===campus&&closeCity===city)return
  try{
   const fresh=list.filter(k=>!groups.has(k))
-  await Promise.all(list.map(request))
+  await Promise.all(list.map(k=>enqueue(()=>request(k),valid)))
   for(const k of fresh){
+   if(!valid()||dragging)return
    // Hand the part to the graphics card in small pieces, unseen, while the light one still shows.
    const g=groups.get(k)
    if(g.visible)continue
    await prepare(renderer,scene,cam,g)
    await firstLook(true,new Set(g.children))
   }
+  if(!valid()||dragging)return
   if(!escalators){
    escalators=machines(scene,true,lite,true);escalators.zone('',0)
    const plant=scene.getObjectByName('Passenger movement'),all=new Set()
@@ -140,7 +154,7 @@ async function loadCloseup(){
    await prepare(renderer,scene,cam,plant)
    await firstLook(true,all)
   }
-  if(ticket!==detailTicket||id!==serial||!moved||!aerial())return
+  if(!valid()||dragging)return
   closeCampus=campus;closeCity=city
   toggleParts();renderer.shadowMap.needsUpdate=true;refresh()
  }catch(e){console.warn(e)}
@@ -339,10 +353,6 @@ let playing=false,siteFrame=null,phase=0,lastTick=0,interacted=false,moved=false
 function switchMotion(on){
  playing=on
  lastTick=0
- if(compact&&renderer){
-  const ratio=Math.min(devicePixelRatio,on?1.12:1.4)
-  if(renderer.getPixelRatio()!==ratio){renderer.setPixelRatio(ratio);sun.resize()}
- }
  const text=on?tr('إيقاف الحركة','Pause motion'):tr('تشغيل الحركة','Play motion')
  motion.title=text
  motion.setAttribute('aria-label',text)
@@ -381,12 +391,21 @@ function fitSite(p,a){
  return siteFrame.fov
 }
 addEventListener('baghdad-surface',()=>refresh())
+const travelBudget=motionBudget(compact)
+function resolution(moving){
+ if(!compact)return
+ // Only the moving buffer changes. Retain the full-size ambient occlusion
+ // target between gestures and restore the original ratio on the last paint.
+ const ratio=Math.min(devicePixelRatio,moving?(playing?1.12:1):1.4)*travelBudget(moving)
+ if(renderer.getPixelRatio()!==ratio)renderer.setPixelRatio(ratio)
+}
 function refresh(){
  if(!renderer||mode==='photo'||document.hidden||cooldown())return
  if(!stamp)stamp=requestAnimationFrame(draw)
  clearTimeout(finalPaint)
  if(!playing)finalPaint=setTimeout(()=>{
-  if(!flight&&!spin&&!playing&&renderer&&mode!=='photo'&&!document.hidden){
+  if(!flight&&!spin&&!playing&&!dragging&&renderer&&mode!=='photo'&&!document.hidden){
+   resolution(false)
    sun.paint(true,orbit.target);placePins(true)
    if(moved&&aerial())loadCloseup()
   }
@@ -397,6 +416,8 @@ document.addEventListener('visibilitychange',()=>{lastTick=0;refresh()})
 function draw(t){
  stamp=0
  if(!renderer||mode==='photo'||document.hidden||cooldown())return
+ if(dragging&&t-lastDrag<pace(32)){stamp=requestAnimationFrame(draw);return}
+ lastDrag=t
  if(playing&&siteFrame){
   if(lastTick&&t-lastTick<pace(compact?32:21)){stamp=requestAnimationFrame(draw);return}
   if(lastTick)phase+=Math.min(90,t-lastTick)*Math.PI/11500
@@ -420,7 +441,8 @@ function draw(t){
  cam.near=visits[current]?.inside?.036:Math.max(.075,Math.min(22,dist*.022))
  cam.far=Math.max(3000,dist*7.5);cam.updateProjectionMatrix()
  orbit.update();cam.updateMatrixWorld()
- sun.paint(false,orbit.target);placePins()
+ resolution(dragging||playing||flight||spin)
+ sun.paint(false,orbit.target);if(!dragging)placePins()
  if(siteFrame && current==='site' && label.hidden && !cooldown())window.modelIntro?.ready()
  if(flight||spin||playing)refresh()
 }
@@ -510,12 +532,31 @@ async function start(){
     else if(aerial()||!groups.has('district'))list.push('context')
    }
    if(list.some(k=>!groups.has(k)))message(tr('تحميل المجسّم','Opening model'))
-   if(direct)window.modelIntro?.begin(list)
-   await Promise.all(list.map(request))
+   const later=lite&&aerial()&&list.includes('context')&&!groups.has('context')
+   const primary=later?list.filter(k=>k!=='context'):list
+   const valid=()=>id===serial
+   if(direct)window.modelIntro?.begin(primary)
+   await Promise.all(primary.map(k=>enqueue(()=>request(k),valid)))
    if(id!==serial)return
    toggleParts();screenPins(key)
    if(direct&&!slow&&!interacted&&!q.has('embed')&&q.get('look')!=='film')switchMotion(true)
    can.hidden=false;photos.hidden=true;point(key,!!fresh)
+   if(later){
+    loadingContext=id
+    message('')
+    try{
+     if(!await afterView(valid,()=>dragging))return
+     const g=await enqueue(()=>request('context'),valid)
+     if(!valid()||!g)return
+     await prepare(renderer,scene,cam,g)
+     if(!valid())return
+     await firstLook(true,new Set(g.children))
+     if(!await afterView(valid,()=>dragging))return
+     toggleParts();renderer.shadowMap.needsUpdate=true;refresh()
+    }catch(error){console.warn('Site context',error)}
+    finally{if(loadingContext===id)loadingContext=0}
+    return
+   }
   }
   message('')
  }catch(e){

@@ -143,7 +143,7 @@ function useDesktop() {
 
 function NafasCard({project, live, paused}) {
   const { lang, isAr:ar } = useI18n();
-  const story = "/nafas/model.html?lang="+lang+"&v=109";
+  const story = "/nafas/model.html?lang="+lang+"&v=112";
   const repo = "https://github.com/mhmdTaqi-code/nafas-baghdad";
   const name = ar ? project.titleAr : project.title;
   return <article className="project-card river-project" id="nafas" aria-labelledby="nafas-name">
@@ -199,7 +199,7 @@ export function TourPicker({ projects, playback, nafas }) {
     let active = true;
     const fallback = () => { if (active) setSupported(false); };
     document.addEventListener("portfolio-model-error",fallback);
-    import(/* @vite-ignore */ asset("/spin.js?v=80")).catch(fallback);
+    import(/* @vite-ignore */ asset("/spin.js?v=112")).catch(fallback);
     return () => {
       active = false;
       document.removeEventListener("portfolio-model-error",fallback);

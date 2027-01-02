@@ -1,6 +1,7 @@
 // Three study models. Only the visible exterior is downloaded. A single clock draws
 // one card at a time; all the depth work for the sunlight is done on its first draw.
 import {beforeScene,resting,cooldown,pace} from './tour/preview-heat.js?v=2'
+import {meshLane} from './tour/orbit-stream.js?v=112'
 // Both fronts face the camera. Ease at each end to avoid a mechanical bounce.
 function viewpoint(m){
  const wave=Math.sin(m.phase)
@@ -10,6 +11,24 @@ function viewpoint(m){
  return [angle,tilt]
 }
 const smallGPU=matchMedia('(pointer:coarse),(max-width:740px)')
+const enqueue=meshLane(smallGPU.matches)
+let inline=typeof Worker==='undefined'
+async function decodeFront(blob){
+ if(!inline){
+  let worker
+  try{
+   worker=new Worker(new URL('./front-decode.js?v=112',import.meta.url),{type:'module'})
+   return await new Promise((resolve,reject)=>{
+    worker.onmessage=({data})=>data.error?reject(Error(data.error)):resolve(data)
+    worker.onerror=e=>{e.preventDefault();reject(Error('Front worker unavailable'))}
+    worker.onmessageerror=reject
+    worker.postMessage(blob)
+   })
+  }catch{inline=true}
+  finally{worker?.terminate()}
+ }
+ return (await import('./front-decode.js?v=112')).decodeFront(blob)
+}
 const still=matchMedia('(prefers-reduced-motion: reduce)')
 // Keep the portfolio usable on data saver and browsers without 3D support.
 // All cards share the module load, started only for a visible model.
@@ -30,10 +49,19 @@ const watch=new IntersectionObserver(entries=>{
  }
  wake()
 })
+function eligible(m){
+ return m.visible&&!document.hidden&&panels.get(m.el)===m&&supportsModels&&!navigator.connection?.saveData&&!document.querySelector?.('#model[data-images=true]')
+}
 function startIfVisible(m) {
- if(!m.visible || m.start || !supportsModels || navigator.connection?.saveData || document.querySelector?.('#model[data-images=true]'))return
+ if(m.start||!eligible(m))return
  m.start=true
- prepare(m).catch(()=>{if(panels.get(m.el)===m)unavailable(m)})
+ enqueue(async()=>{
+  await prepare(m)
+  // Let the card upload its buffers and paint before the next decode.
+  if(smallGPU.matches&&m.ready&&m.visible)await new Promise(ok=>requestAnimationFrame(ok))
+ },()=>eligible(m)).catch(()=>{if(panels.get(m.el)===m)unavailable(m)}).finally(()=>{
+  if(!m.ready&&!m.failed){m.start=false;startIfVisible(m)}
+ })
 }
 function unavailable(m) {
  m.failed=true
@@ -58,7 +86,7 @@ function observe(){
 new MutationObserver(observe).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-orbit']})
 observe()
 function wake(){if(!drawing&&!document.hidden&&!cooldown()){drawing=true;requestAnimationFrame(tick)}}
-for(const ev of ['visibilitychange','pageshow','preview-resume'])addEventListener(ev,()=>{for(const m of panels.values())m.last=0;wake()})
+for(const ev of ['visibilitychange','pageshow','preview-resume'])addEventListener(ev,()=>{for(const m of panels.values()){m.last=0;startIfVisible(m)}wake()})
 const stopped=()=>document.querySelector('.project-motion')?.getAttribute('aria-pressed')==='true'
 still.addEventListener('change',()=>{for(const m of panels.values())m.last=0;wake()})
 document.addEventListener('portfolio-motion',()=>{for(const m of panels.values()){m.last=0;startIfVisible(m)}wake()})
@@ -77,31 +105,27 @@ let cool
 async function prepare(m){
  cool??=beforeScene({portfolio:true})
  const {med,el,river}=m
- const [[T,{facade}],result]=await Promise.all([
-  frontEngine(),fetch('./models/'+el.dataset.orbit+'-front.bin?v=74')
- ])
- if(!result.ok)throw Error('Unavailable model')
- const blob=await result.blob()
- const sig=new Uint8Array(await blob.slice(0,2).arrayBuffer())
- const data=await (sig[0]===31?new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))):blob).arrayBuffer()
- if(!el.isConnected||panels.get(el)!==m)return
- const [n,ni]=new Uint32Array(data,0,2)
- const [hw,hh]=new Uint16Array(data,8,2)
- const xyz=new Int16Array(data,12,n*3),pos=new Float32Array(n*3)
- for(let j=0;j<n;j++){pos[j*3]=xyz[j]/125;pos[j*3+1]=xyz[n+j]/125;pos[j*3+2]=xyz[n*2+j]/125}
+ m.source??=fetch('./models/'+el.dataset.orbit+'-front.bin?v=74',{priority:'low'}).then(result=>{
+  if(!result.ok)throw Error('Unavailable model')
+  return result.blob()
+ })
+ const [[T,{facade}],blob]=await Promise.all([frontEngine(),m.source])
+ if(!eligible(m))return
+ const {pos,colors,ix,normal,shade:ao,hw,hh,sphere}=await decodeFront(blob)
+ await cool
+ if(!eligible(m))return
+ m.source=null
  const mesh=new T.BufferGeometry()
  mesh.setAttribute('position',new T.BufferAttribute(pos,3))
- const packed=new T.InterleavedBuffer(new Uint8Array(data,12+6*n,4*n),4)
+ mesh.setAttribute('normal',new T.BufferAttribute(normal,3))
+ mesh.boundingSphere=new T.Sphere(new T.Vector3().fromArray(sphere),sphere[3])
+ const packed=new T.InterleavedBuffer(colors,4)
  mesh.setAttribute('color',new T.InterleavedBufferAttribute(packed,3,0,true))
  mesh.setAttribute('finishType',new T.InterleavedBufferAttribute(packed,1,3,false))
- const ix=new Uint32Array(data.slice(12+10*n,12+10*n+4*ni))
- const occlusion=new T.DataTexture(new Uint8Array(data,12+10*n+4*ni),768,512,T.RedFormat)
+ const occlusion=new T.DataTexture(ao,768,512,T.RedFormat)
  occlusion.magFilter=occlusion.minFilter=T.LinearFilter
  occlusion.needsUpdate=true
  mesh.setIndex(new T.BufferAttribute(ix,1))
- mesh.computeVertexNormals()
- await cool
- if(!el.isConnected||panels.get(el)!==m)return
  const scene=new T.Scene(),cam=new T.OrthographicCamera(-1,1,1,-1,1,1800)
  cam.up.set(0,0,1)
  const renderer=m.renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'})
