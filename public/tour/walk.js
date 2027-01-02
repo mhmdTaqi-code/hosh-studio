@@ -15,11 +15,11 @@ import {paper} from './plot.js?v=108'
 import {grounding} from './contact.js?v=1'
 import {approach,closeBy,furnish} from './terrace.js?v=6'
 import * as T from 'three'
-import {cityView} from '../nafas/sky-city.js?v=109'
+import {cityView} from '../nafas/sky-city.js?v=110'
 let skylineView
 import {riverLight} from './hydro.js?v=108'
 import {enrich,illumination,sundown} from './sunrooms.js?v=108'
-import {readField} from './footing.js?v=108'
+import {readField} from './footing.js?v=110'
 import {load as mallMesh} from './maquette-load.js?v=108'
 import {load as clinicMesh} from '../hospital/read.js?v=105'
 import {light} from './maquette-light.js?v=108'
@@ -57,7 +57,7 @@ if(mobileBudget&&['','#gate','#gatefront'].includes(location.hash)){
   initialMaps.set(key,readField(key).catch(()=>null))
  }
 }
-const [seats,passengers,bed]=await Promise.all([fetch('./passages/seats.json',{cache:'no-cache'}).then(r=>r.json()),collect(),fetch('./passages/bedlifts.json?v=1').then(a=>a.json())])
+const [seats,passengers,bed]=await Promise.all([fetch('./passages/seats.json?v=110',{cache:'no-cache'}).then(r=>r.json()),collect(),fetch('./passages/bedlifts.json?v=1').then(a=>a.json())])
 const partitions=jambReturns(passengers[2])
 const sites={
  centralcab:['مصعد الردهة','Central lift · B','clinic0',15.077,114.116,15.06,118.018,.042,'centralcab'],
@@ -268,7 +268,8 @@ function ground(X,Y){
  if(X>110&&X<162&&Y>300&&Y<354){
   const a=X-144.8065,b=Y-333.0331,u=-.51631*a+.8564*b,v=-.8564*a-.51631*b
   if(Math.abs(u)<1.889&&v>14.435&&v<19.705){
-   const h=Math.min(1,Math.max(0,(v-14.435)/1.503),Math.max(0,(19.705-v)/1.606))
+   // Taper the walking surface at both sides of the Manawi steps.
+   const h=Math.min(1,(1.889-Math.abs(u))/1.22,Math.max(0,(v-14.435)/1.503),Math.max(0,(19.705-v)/1.606))
    return -.484+.615*(h*.67+.33*Math.ceil(4*h)*.25)
   }
  }
@@ -705,7 +706,7 @@ function label(){
   const isH=link.id==='toH'
   link.textContent=isH?t('المستشفى','Hospital'):t('البرج','Tower')
   link.setAttribute('aria-current',isH===med?'page':'false')
-  link.href='walk.html?v=109'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(isH?'gate':'gatefront')
+  link.href='walk.html?v=110'+(isH?'&hospital':'')+(lite?'&lite':'&full')+(en?'&en=1':'')+(twilight?'&sunset':'')+(q.has('touch')?'&touch':'')+'#'+(isH?'gate':'gatefront')
   link.title=isH===med?t('الرجوع للمدخل الرئيسي','Return to the entrance'):link.textContent
   link.onclick=isH===med?event=>{event.preventDefault();if(!assisted&&!lifts.riding)visit(isH?'gate':'gatefront')}:null
  }
@@ -1444,7 +1445,7 @@ function goTo(a,b,goal='',run=cruise){
    clearTimeout(retire)
    const grids=worker?null:[smallGrid(fo),smallGrid(fo.inset)]
    if(!worker){
-    worker=new Worker(new URL('./waypoints.js?v=102',import.meta.url),{type:'module'})
+    worker=new Worker(new URL('./waypoints.js?v=110',import.meta.url),{type:'module'})
     worker.onmessage=({data})=>{
      clearTimeout(retire);retire=setTimeout(stopRouter,19600)
      if(data.id===routeID)finish?.(data.path)
@@ -1841,7 +1842,7 @@ menu.onclose=()=>{host.focus({preventScroll:true});resumeWalk()}
 ui()
 $('projects').setAttribute('aria-label',t('بدّل المشروع','Change project'))
 $('toN').textContent=t('نَفَس','Nafas')
-$('toN').href='../nafas/model.html?lang='+(en?'en':'ar')+'&v=109#walk/shade'
+$('toN').href='../nafas/model.html?lang='+(en?'en':'ar')+'&v=110#walk/shade'
 $('toN').title=t('المشي في نَفَس','Walk in Nafas')
 $('more').title=t('أدوات المشي','Walk controls')
 $('more').setAttribute('aria-label',$('more').title)
