@@ -1,28 +1,51 @@
 // Keep the two download/decompression pipelines busy without inflating the
 // district and every interior batch together on a phone.
-export async function loadBatches(keys,load,current){
+export async function loadBatches(keys,load,current,streams=2){
  let cursor=0
  async function next(){
   while(cursor<keys.length&&current())await load(keys[cursor++])
  }
- await Promise.all([next(),next()])
+ await Promise.all(Array.from({length:Math.min(keys.length,streams)},next))
+}
+
+// Only the approach can be seen from these street-level starts. Direct visits
+// inside, including a lift or escalator arrival, always get their full room.
+export function arrivalBatches(keys,mobile,zone,stop,nearStreet){
+ const deferred=mobile&&zone==='clinic'&&(stop==='gate'||nearStreet)?
+  ['H/inside','H/equipment']:[]
+ return {front:keys.filter(key=>!deferred.includes(key)),later:deferred.filter(key=>keys.includes(key))}
+}
+
+// Yield through a real paint before a background job can start decoding or
+// submitting meshes. No outstanding timer should keep a background tab alive.
+export async function afterPaint(current){
+ await new Promise(done=>requestAnimationFrame(()=>setTimeout(done,0)))
+ return current()
 }
 
 // Frames are joined on the full screen grid, so a walking picture stays sharp at
 // any of these scales; only how fast it settles changes. Without that pass the
-// scale is the sharpness, so it never goes under nine tenths.
+// scale is the sharpness. Reserve the last rung for sustained severe stalls.
 export function motionBudget(sharp=false,touch=false,joins=false){
- const steps=joins?(touch?[[.72,0],[.62,0],[.54,0]]:[[.77,0],[.67,0],[.58,0],[.5,0]]):touch?[[1,0],[.9,0]]:sharp?[[1,4],[1,2],[.9,2]]:[[1,2],[.9,2]]
- let level=joins?1:0,frames=0,sum=0,easy=0,lastMotion=-Infinity
+ const steps=joins?(touch?[[.72,0],[.62,0],[.54,0],[.46,0]]:[[.77,0],[.67,0],[.58,0],[.5,0]]):touch?[[1,0],[.9,0],[.76,0]]:sharp?[[1,4],[1,2],[.9,2]]:[[1,2],[.9,2]]
+ let level=joins?1:0,frames=0,sum=0,easy=0,lastMotion=-Infinity,lag=0
  return (now,ms,moving,goal=16.8)=>{
-  if(!moving){if(now-lastMotion>150)frames=sum=0;return steps[level]}
-  if(now-lastMotion<200&&ms<140){
+  if(!moving){if(now-lastMotion>150)frames=sum=lag=0;return steps[level]}
+  // The former 140 ms outlier rejection skipped *every* sample on a 5 fps
+  // device. Reject an isolated stall, not a sustained run of late frames.
+  const gap=now-lastMotion,severe=touch&&gap<800&&ms>Math.max(55,goal*1.75)
+  if(!severe)lag=0
+  if(severe&&++lag>=3){
+   level=Math.min(steps.length-1,level+1)
+   lag=frames=sum=easy=0
+  }else if(gap<200&&ms<140){
    sum+=ms
    if(++frames>=16){
     const mean=sum/frames
     frames=sum=0
-    if(mean>goal*1.22){easy=0;if(level<steps.length-1)level++}
-    else if(mean<goal*1.04){if(++easy>22&&level){level--;easy=0}}
+    const normal=steps.length-(touch?2:1)
+    if(mean>goal*1.22){easy=0;if(level<normal)level++}
+    else if(mean<goal*1.04){if(++easy>(level>normal?3:22)&&level){level--;easy=0}}
    }
   }
   lastMotion=now

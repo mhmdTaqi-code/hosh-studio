@@ -1,11 +1,12 @@
 import {streetLight,references} from './nightpass.js?v=1'
 import {registerTunnels} from './nisour.js?v=1'
 import {includeRoads,frameRoad,fromRoad,studyActions} from './route-study.js?v=1'
-import {walkURL} from './spawn.js?v=109'
+import {walkURL} from './spawn.js?v=112'
+import {meshLane,afterView,motionBudget} from './orbit-stream.js?v=112'
 import * as T from 'three'
 import {OrbitControls} from './OrbitControls.js'
 import {load,bounds} from './maquette-load.js?v=108'
-import {light} from './maquette-light.js?v=108'
+import {light} from './maquette-light.js?v=112'
 import {sectors} from './sectors.js?v=105'
 import {settled} from './early.js?v=105'
 import {firstDraw} from './firstdraw.js?v=104'
@@ -30,6 +31,8 @@ const narrowLandscape=matchMedia('(max-height:570px) and (min-width:480px)')
 const constrained=compact.matches||matchMedia('(pointer:coarse)').matches||(navigator.deviceMemory||8)<5
 const lite=q.has('lite')||(!q.has('full')&&constrained)
 const onDemand=lite||!q.has('full')
+const enqueue=meshLane(lite),travelBudget=motionBudget(lite&&constrained)
+let loadingDistrict=0
 const data=await Promise.all([fetch('./mesh/survey.json',{cache:'no-store'}).then(r=>r.json()),fetch('./library.json',{cache:'no-store'}).then(r=>r.json())]).catch(error=>{window.modelIntro?.failed();throw error})
 const [survey,{views}]=data
 const nav=[
@@ -358,7 +361,7 @@ const parts={
 }
 let looking=0
 async function refine(){
- if(!overview(current)||!ok||fault||flyLock||playing||current!==getKey())return
+ if(!overview(current)||!ok||fault||flyLock||playing||moving||loadingDistrict===job||current!==getKey())return
  seen.setFromProjectionMatrix(through.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse))
  const want=Object.keys(parts).filter(id=>{
   const [box,far]=parts[id],d=box.distanceToPoint(cam.position)
@@ -371,13 +374,14 @@ async function refine(){
  wanted=[...new Set([...layers(current),...arts,...Object.keys(parts).filter(k=>groups.has(k))])]
  try{
   for(const id of arts){
-   const g=await have(id);if(ticket!==looking||token!==job||!g)return
+   const valid=()=>ticket===looking&&token===job&&!moving
+   const g=await enqueue(()=>have(id),valid);if(!valid()||!g)return
    // Hand the part to the graphics card in small pieces, unseen, while the light one still shows.
    if(!g.visible){
     await prepare(gpu,scene,cam,g)
     await firstLook(true,new Set(g.children))
    }
-   if(ticket!==looking||token!==job)return
+   if(!valid())return
   }
  }catch(e){console.warn('Close view',e);return}
  swap(want)
@@ -499,7 +503,7 @@ function shape(key,active,arts){
  }
  if(active.road)frameRoad(groups.get('crossings'),active,cam.aspect)
  if(active.under)streetLight(active.under,groups)
- const neighbourhood=arts.includes('district')||arts.includes('mansour')
+ const neighbourhood=arts.includes('district')||arts.includes('mansour')||arts.includes('skyline')
  const city=inCourt(key)||neighbourhood||arts.includes('spire')&&key!=='assembly'
  tuneGlass()
  const inside=inCourt(key)||active.under||['plan','original','b1'].includes(arts[0])
@@ -657,7 +661,7 @@ function image(final=false,cameraOnly=false){
   scene.fog.far=Math.max(1128,d+722)
  }
  // The renderer updates the camera's world matrix before projecting the pins.
- studio.paint(final,controls.target,cameraOnly||moving)
+ studio.paint(final,controls.target,cameraOnly||moving,travelBudget(!final&&(moving||playing||flyLock)))
  if(current==='tower'&&!flyLock&&!document.hidden&&!cooldown())window.modelIntro?.ready()
  if(!flyLock&&!(onDemand&&moving))drawPins()
 }
@@ -764,15 +768,18 @@ async function showPlace(key,initial=false){
  wanted=arts;looking++
  if(arts.some(name=>!groups.has(name)))$('#loading').hidden=false
  try{
-  // Open the compact building and neighbourhood together. In full mode stream the district afterwards.
+  // On phones let the skyline open on its own, then prepare the detailed
+  // surrounding blocks off-screen. Keep desktop and full mode unchanged.
   const firstModel=!prior&&key==='tower'
-  const primary=firstModel&&!onDemand?arts.slice(0,2):arts
+  const later=firstModel&&lite&&arts[0]==='skyline'&&arts[1]==='mansour'
+  const primary=later?arts.slice(0,1):firstModel&&!onDemand?arts.slice(0,2):arts
+  const valid=()=>token===job&&!fault
   if(firstModel){
    window.modelIntro?.begin(primary)
-   await Promise.all(primary.map(have))
+   await Promise.all(primary.map(id=>enqueue(()=>have(id),valid)))
   }
   else for(const id of primary){
-   await have(id)
+   await enqueue(()=>have(id),valid)
    if(token!==job)return
   }
   if(token!==job)return
@@ -782,6 +789,21 @@ async function showPlace(key,initial=false){
   buttonState(key);shape(key,active,primary)
   if(prior&&(inCourt(prior)||inCourt(key)||places[prior]?.under||active.under)&&!reduced())canvas.animate([{opacity:.26},{opacity:1}],{duration:270,easing:'ease-out'})
   cameraPose(initial||!prior||places[prior]?.under||inCourt(prior)||(/^([ls])\d+$/.test(key)&&/^[ls]\d+$/.test(prior)&&Math.abs(+key.slice(1)- +prior.slice(1))>3))
+  if(later){
+   loadingDistrict=token
+   try{
+    if(!await afterView(valid,()=>moving||flyLock))return
+    const g=await enqueue(()=>have('mansour'),valid)
+    if(!valid()||!g)return
+    await prepare(gpu,scene,cam,g)
+    if(!valid())return
+    await firstLook(true,new Set(g.children))
+    if(!await afterView(valid,()=>moving||flyLock))return
+    shape(key,active,arts);gpu.shadowMap.needsUpdate=true;update()
+   }catch(err){console.warn('3D context',err)}
+   finally{if(loadingDistrict===token)loadingDistrict=0}
+   return
+  }
   if(firstModel){
    const ready=primary.slice()
    for(const id of arts.slice(primary.length)){

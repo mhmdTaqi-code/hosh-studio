@@ -142,7 +142,7 @@ export function light(gpu,scene,cam,lite,walk=false){
    gpu.shadowMap.needsUpdate=true
  }
  const surfaces=flowCache(gpu,scene,cam,lite),quick={on:false}
- function paint(still,targetPoint,cameraOnly=false){
+ function paint(still,targetPoint,cameraOnly=false,motionScale=1){
    if(resting()){surfaces.stop();return}
    surfaces.stop()
    if(still&&domain&&targetPoint){
@@ -155,7 +155,7 @@ export function light(gpu,scene,cam,lite,walk=false){
    quick.cull?.()
    if(optic){optic.paint(still,scene,surfaces);return}
    if(buffer){
-    const ratio=still?buffer.ratio:buffer.travelRatio
+    const ratio=still?buffer.ratio:buffer.travelRatio*motionScale
     if(buffer.applied!==ratio){
      gpu.setDrawingBufferSize(buffer.width,buffer.height,ratio)
      buffer.applied=ratio
