@@ -6,11 +6,12 @@ import {buildings,bays,levelName,worldXY} from '../../public/nafas/circulation.j
 import {finish,paper,landscape} from './plan-style.mjs'
 import {ponds} from '../../public/nafas/garden-pools.js'
 import {plans} from '../../public/nafas/floorplans.js'
+import {gardenRoot} from '../../public/nafas/ground-fix.js'
 import {furnish} from '../../public/nafas/furnish.js'
 const dir='public/nafas/data/'
 const buf=fs.readFileSync((process.argv[2]||'..')+'/nafas.raw')
 const [palette]=JSON.parse(fs.readFileSync((process.argv[2]||'..')+'/nafas-palette.json'))
-const roots=JSON.parse(fs.readFileSync((process.argv[2]||'..')+'/roots.json'))
+const roots=JSON.parse(fs.readFileSync((process.argv[2]||'..')+'/roots.json')).map(gardenRoot)
 const P=new Float32Array(buf.buffer,buf.byteOffset,buf.length/4)
 const outlines={art:[]}
 furnish(null,outlines)

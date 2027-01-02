@@ -29,7 +29,11 @@ def fittings():
     for i,b in enumerate(plan['obstacles']):
         yield 'item',i,b['x'],b['y'],(b['u']+b['l'])/2,b['c'],b['s'],b['w']-.236,b['d']-.236,max(.004,(b['u']-b['l'])*.5-.026)
 groups=collections.defaultdict(list)
-for q in fittings():groups[math.floor(q[2]/36),math.floor(q[3]/36)].append(q)
+for q in fittings():
+    # Fixed benches already occur in this mesh. Keep them in the pairwise
+    # and circulation tests below, without intersecting them with themselves.
+    if q[0]=='item' and plan['obstacles'][q[1]].get('surveyed'):continue
+    groups[math.floor(q[2]/36),math.floor(q[3]/36)].append(q)
 errors=collections.Counter()
 for (a,b),lst in groups.items():
     cover=np.flatnonzero((hi[:,0]>36*a-9)&(lo[:,0]<36*a+45)&(hi[:,1]>36*b-9)&(lo[:,1]<36*b+45))
