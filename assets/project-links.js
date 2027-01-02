@@ -46,7 +46,7 @@ function mount(){
     const level=hospital?Math.min(10,floor+1):Math.max(0,Math.min(9,floor-1))
     const dashboard='../review/?lang='+language+'#'+project+'/site'
     const quality=params.has('full')?'&full':'&lite'
-    const flags='?v=112'+(en?'&en=1':'')
+    const flags='?v=113'+(en?'&en=1':'')
     function opposite(kind){
       const spatial=kind==='model'||kind==='floor'
       const suffix=flags+(spatial?quality+(params.has('home')?'&home=1':''):kind==='film'?'&look=film':'')
@@ -62,7 +62,7 @@ function mount(){
         const id=link.dataset.destination
         if(id==='nafas'){
           const label=names[id]+' · '+txt('المجسّم','3D model')
-          link.href='../nafas/model.html?lang='+language+'&v=112#overview'
+          link.href='../nafas/model.html?lang='+language+'&v=113#overview'
           link.title=label
           link.setAttribute('aria-label',label)
           link.querySelector('span').textContent=names[id]

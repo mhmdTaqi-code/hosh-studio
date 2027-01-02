@@ -5,7 +5,7 @@ import {meshLane} from './tour/orbit-stream.js?v=112'
 // Both fronts face the camera. Ease at each end to avoid a mechanical bounce.
 function viewpoint(m){
  const wave=Math.sin(m.phase)
- if(m.river)return [.12+.46*wave,.58-.052*wave*wave]
+ if(m.river)return [.04+.57*wave,.81-.154*wave*wave]
  const angle=m.med?-.121+.507*wave:Math.PI+.054+.469*wave
  const tilt=m.med?.622-.054*wave*wave:.304+.047*wave
  return [angle,tilt]
@@ -105,7 +105,7 @@ let cool
 async function prepare(m){
  cool??=beforeScene({portfolio:true})
  const {med,el,river}=m
- m.source??=fetch('./models/'+el.dataset.orbit+'-front.bin?v=74',{priority:'low'}).then(result=>{
+ m.source??=fetch(river?'./models/nafas-front.bin?v=113':'./models/'+el.dataset.orbit+'-front.bin?v=74',{priority:'low'}).then(result=>{
   if(!result.ok)throw Error('Unavailable model')
   return result.blob()
  })
@@ -151,7 +151,7 @@ async function prepare(m){
  scene.add(hemi,sun,bounce)
  const face=facade(occlusion,new T.Vector2(hw,hh),med)
  const volume=new T.Mesh(mesh,face);volume.castShadow=volume.receiveShadow=true;scene.add(volume)
- const floor=river?-5.5:med?-.734:.005,width=hw*2,length=hh*2
+ const floor=river?-2.45:med?-.734:.005,width=hw*2,length=hh*2
  const plinth=(w,h,z,d,color)=>{
    const base=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshLambertMaterial({color}))
    base.position.z=z-d*.5;base.receiveShadow=base.castShadow=true;scene.add(base)
@@ -165,7 +165,7 @@ async function prepare(m){
   uniforms:{dims:{value:new T.Vector2(width/2,length/2)}}}))
  shade.position.set(med?4:-4,med?3:-3,floor-6.56);scene.add(shade)
  const corners=[]
- for(const z of [floor-6.53,river?16:med?8:12])for(const i of [-1,1])for(const j of [-1,1])corners.push(new T.Vector3(i*width/2,j*length/2,z))
+ for(const z of [floor-6.53,river?23:med?8:12])for(const i of [-1,1])for(const j of [-1,1])corners.push(new T.Vector3(i*width/2,j*length/2,z))
  if(!river)for(const z of med?[56]:[68,212])for(const i of [-1,1])for(const j of [-1,1])corners.push(new T.Vector3((med?78:-112)+i*(med?22:23),(med?10:-33)+j*(med?38:21),z))
  const point=new T.Vector3(),extent=new T.Box3()
  m.draw=now=>{

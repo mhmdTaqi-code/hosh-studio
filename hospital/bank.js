@@ -1,4 +1,4 @@
-import {walkURL} from '../tour/spawn.js?v=112'
+import {walkURL} from '../tour/spawn.js?v=113'
 import * as T from 'three'
 import {OrbitControls} from '../tour/OrbitControls.js'
 import {load} from './read.js?v=105'
